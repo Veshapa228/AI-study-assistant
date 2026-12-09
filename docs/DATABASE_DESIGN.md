@@ -38,10 +38,12 @@ usable tokens.
 | `subjects` | id, user_id, name, description | Unique `(user_id, name)` |
 | `documents` | id, user_id, subject_id, original_filename, file_type, size_bytes, sha256, storage_key, status, error_message, page_count, language, processed_at | Unique `(user_id, sha256)` for duplicate detection |
 | `processing_jobs` | id, document_id, status, attempts, locked_at, last_error | Claimed with `SELECT … FOR UPDATE SKIP LOCKED` |
-| `document_chunks` | id, document_id, user_id, chunk_index, content, page_start, page_end, token_count, embedding `vector(N)`, embedding_model, search_vector `tsvector` | Unique `(document_id, chunk_index)`; `user_id` duplicated for owner-filtered vector search |
+| `document_chunks` | id, document_id, user_id, chunk_index, content, page_start, page_end, token_count, embedding `vector(1024)`, embedding_model, search_vector `tsvector` | Unique `(document_id, chunk_index)`; `user_id` duplicated for owner-filtered vector search |
+| `llm_usage` | id, user_id, operation, provider, model, input_tokens, output_tokens, estimated_cost, created_at | Embedding usage recorded in Phase 5; chat usage in Phase 6 |
 
-`N` (embedding dimension) is fixed by the embedding model chosen in Phase 5. Changing the model
-requires a migration and re-embedding; `embedding_model` records which model produced each vector.
+`N = 1024` for Cohere `embed-multilingual-v3.0` (ADR 0009). Changing the model requires a
+migration and re-embedding; `embedding_model` records which model produced each vector.
+`search_vector` uses PostgreSQL `simple` config so Georgian and English keywords both index.
 
 ### Chat (Phase 6–7)
 
@@ -135,3 +137,5 @@ enforces this — two heads mean two branches added migrations in parallel).
 | `b33c58197d20` | 2.5 | Enable the `vector` extension (pgvector 1.0.0) |
 | `118f2e6c4851` | 3.1 | Create `users`, `user_sessions`, `security_tokens`, `login_attempts` |
 | `00180c63fc60` | 3.7 | Create `admin_role_changes` |
+| `73bbbe4c6417` | 4.3 | Create `subjects`, `documents`, `processing_jobs`, `document_chunks` |
+| `a1b2c3d4e5f6` | 5 | Chunk embeddings, HNSW, `search_vector`, `llm_usage` |

@@ -14,8 +14,10 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     CheckConstraint,
+    Computed,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -27,12 +29,16 @@ from sqlalchemy import (
     Uuid,
     text,
 )
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.data.models.base import Base
 from app.data.models.mixins import CreatedAtMixin, TimestampMixin
 from app.documents.types import DocumentFormat
 from app.domain.enums import DocumentStatus, JobStatus
+
+# Must match Settings.embedding_dimensions / ADR 0009 (Cohere embed-multilingual-v3.0).
+EMBEDDING_DIMENSIONS = 1024
 
 
 def _values(enum: type[DocumentFormat | DocumentStatus | JobStatus]) -> str:
@@ -123,10 +129,7 @@ class ProcessingJob(TimestampMixin, Base):
 
 
 class DocumentChunk(CreatedAtMixin, Base):
-    """A retrievable piece of a document's text with its page range.
-
-    The embedding and full-text search columns are added in Phase 5.
-    """
+    """A retrievable piece of a document's text with page range, embedding and keyword index."""
 
     __tablename__ = "document_chunks"
     __table_args__ = (
@@ -141,6 +144,14 @@ class DocumentChunk(CreatedAtMixin, Base):
             name="uq_document_chunks_document_id_chunk_index",
         ),
         CheckConstraint("chunk_index >= 0", name="chunk_index_non_negative"),
+        Index(
+            "ix_document_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_with={"m": 16, "ef_construction": 64},
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+        Index("ix_document_chunks_search_vector", "search_vector", postgresql_using="gin"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -150,3 +161,11 @@ class DocumentChunk(CreatedAtMixin, Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     page_start: Mapped[int | None] = mapped_column(Integer)
     page_end: Mapped[int | None] = mapped_column(Integer)
+    token_count: Mapped[int | None] = mapped_column(Integer)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
+    embedding_model: Mapped[str | None] = mapped_column(String(100))
+    # ``simple`` config: no language stemmer, works for Georgian and English keywords.
+    search_vector: Mapped[str | None] = mapped_column(
+        TSVECTOR,
+        Computed("to_tsvector('simple', coalesce(content, ''))", persisted=True),
+    )

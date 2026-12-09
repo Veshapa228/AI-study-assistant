@@ -6,6 +6,7 @@ Alembic's autogenerate compares that metadata with the database.
 
 from app.data.models.base import Base
 from app.data.models.document import Document, DocumentChunk, ProcessingJob, Subject
+from app.data.models.usage import LlmUsage
 from app.data.models.user import (
     AdminRoleChange,
     LoginAttempt,
@@ -19,6 +20,7 @@ __all__ = [
     "Base",
     "Document",
     "DocumentChunk",
+    "LlmUsage",
     "LoginAttempt",
     "ProcessingJob",
     "SecurityToken",

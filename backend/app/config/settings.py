@@ -10,6 +10,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 Environment = Literal["development", "test", "production"]
 LogFormat = Literal["text", "json"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+EmbeddingProvider = Literal["cohere", "fake"]
 
 
 class Settings(BaseSettings):
@@ -99,10 +100,31 @@ class Settings(BaseSettings):
         description="A running job older than this is treated as abandoned by a crashed worker.",
     )
 
+    # Embeddings (ADR 0009). Dimension must match document_chunks.embedding vector(N).
+    embedding_provider: EmbeddingProvider = "cohere"
+    embedding_model: str = "embed-multilingual-v3.0"
+    embedding_dimensions: int = Field(default=1024, ge=8, le=4096)
+    embedding_batch_size: int = Field(default=96, ge=1, le=96)
+    embedding_timeout_seconds: float = Field(default=60.0, ge=1.0, le=300.0)
+    cohere_api_key: SecretStr | None = None
+    # Soft monthly embedding token budget per user (NFR-COST-1); chat quotas arrive in Phase 6.
+    embedding_monthly_token_quota: int = Field(default=2_000_000, ge=1000)
+    retrieval_default_limit: int = Field(default=8, ge=1, le=50)
+
     @model_validator(mode="after")
     def _check_chunk_overlap(self) -> Self:
         if self.document_chunk_overlap_chars >= self.document_chunk_size_chars:
             raise ValueError("DOCUMENT_CHUNK_OVERLAP_CHARS must be smaller than the chunk size")
+        return self
+
+    @model_validator(mode="after")
+    def _check_embedding_dimensions(self) -> Self:
+        # Keep schema and settings aligned with ADR 0009 until a migration changes N.
+        if self.embedding_dimensions != 1024:
+            raise ValueError(
+                "EMBEDDING_DIMENSIONS must be 1024 for embed-multilingual-v3.0 "
+                "(change requires a migration and ADR update)"
+            )
         return self
 
     @field_validator("log_level", mode="before")
