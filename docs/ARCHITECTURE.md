@@ -72,6 +72,12 @@ Shared modules:
 | `frontend/js/components/` | Reusable UI: toasts, modals, loaders, chat message renderer, uploader |
 | `frontend/js/utils/` | Safe DOM helpers, validation, formatting |
 | `frontend/js/pages/` | One entry module per HTML page |
+| `frontend/js/i18n/` | Interface translations (`en`, `ka`) and the `t(key)` lookup function (FR-I18N-1) |
+
+**Translations (FR-I18N-1):** every interface string is looked up by key, never hard-coded in
+pages. The API returns stable error `code`s (e.g. `NOT_FOUND`) with an English `message`; the
+frontend shows the translated message for the code. Emails are rendered on the backend in the
+user's saved `ui_language`. Dates and numbers are formatted with the browser's `Intl` API.
 
 User-controlled and AI-generated content is rendered with `textContent` / `createElement`, never
 `innerHTML`. A Content-Security-Policy blocks inline scripts.

@@ -18,8 +18,8 @@ document-grounded chat with source citations, generated notes, quizzes, flashcar
 progress tracking. Every user's data is private and isolated from every other user.
 
 **Audience:** university and high-school students.
-**Languages:** user interface in English; document content, questions, and answers in English or
-Georgian.
+**Languages:** user interface in English or Georgian (user's choice); document content, questions,
+and answers in English or Georgian.
 
 ---
 
@@ -68,6 +68,7 @@ Georgian.
 | FR-QUIZ-1 | Generate quizzes with multiple-choice and true/false questions. | User chooses the number of questions. Output is validated before storage. |
 | FR-QUIZ-2 | Take quizzes and receive scores. | Each answer shows the correct answer, an explanation, and a source citation. Retakes create new attempts. |
 | FR-FLASH-1 | Generate flashcard decks and review them. | Cards can be marked "known" or "still learning". |
+| FR-FLASH-2 | Spaced repetition with Leitner boxes. | Every card is in box 1–5; new cards are due immediately. "Known" moves a due card up one box (box 5 stays in box 5); "still learning" moves it to box 1. The next due date is the review time plus the box interval: 1, 3, 7, 14, 30 days for boxes 1–5 (configurable). Decks and the dashboard show the number of due cards. A review session presents due cards; practising cards that are not due is allowed but does not change their schedule. |
 | FR-PROG-1 | Progress dashboard. | Shows quiz scores over time per subject, weak topics, flashcard status, and study activity including streaks. |
 | FR-PROG-2 | "Continue studying" on the home dashboard. | Shows the most recently opened subject, document, note, quiz, or deck with a link back to it and a suggested next action. No completion percentage is shown, because the application does not measure one. |
 | FR-USAGE-1 | Per-user AI usage limits. | When a limit is reached, AI actions return `429` with a clear message; the rest of the app keeps working. |
@@ -78,6 +79,7 @@ Web search is used **only in chat**; study tools use only the user's documents.
 
 | ID | Requirement | Acceptance criteria |
 |---|---|---|
+| FR-I18N-1 | Interface in English and Georgian. | All interface text, validation and error messages, and emails exist in both languages. The choice is saved on the account and applies on every device and in emails; before login the browser's preferred language is used (Georgian if preferred, otherwise English) and can be switched. Dates and numbers are formatted for the chosen language. The interface language does not change the language of AI answers (FR-CHAT-5). |
 | FR-UI-1 | Light and dark themes. | Follows the operating system preference until the user chooses; the choice is remembered in the browser (not sent to the server). Both themes meet WCAG AA contrast. |
 | FR-SEARCH-1 | Global search across the user's own materials. | Matches the names and titles of subjects, documents, notes, quizzes, and flashcard decks; case-insensitive; works for Georgian text. Returns only the user's own items, grouped by type, each linking to the item. Searching inside document text is the job of chat (FR-CHAT-1). |
 | FR-NOTIF-1 | In-app notifications for background work. | A notification is created when a document finishes processing or fails, and when generated notes, quizzes, or flashcard decks are ready or fail. Users see an unread count and can list notifications, mark one or all as read, and delete them. Notifications are private to their owner. No email notifications. |
@@ -105,10 +107,9 @@ Web search is used **only in chat**; study tools use only the user's documents.
 
 ## 4. Out of scope (first version)
 
-OCR for scanned documents; spaced-repetition scheduling (cards have no "due" dates); sharing
-between users; social login; Georgian user interface; editing generated materials (delete and
-regenerate instead); payments; native mobile or desktop apps; profile photos; study reminders and
-email notifications; full-text search inside documents from the search bar.
+OCR for scanned documents; sharing between users; social login; editing generated materials
+(delete and regenerate instead); payments; native mobile or desktop apps; profile photos; study
+reminders and email notifications; full-text search inside documents from the search bar.
 
 ---
 
@@ -128,4 +129,5 @@ email notifications; full-text search inside documents from the search bar.
 
 | Date | Change | Reason |
 |---|---|---|
-| 2026-12-09 | Added FR-ADMIN-2, FR-PROG-2, FR-UI-1, FR-SEARCH-1, FR-NOTIF-1; extended the out-of-scope list | UI design review (Google Stitch export). Design elements outside the specification (spaced-repetition "due" cards, Georgian interface option, profile photos, study reminders) are removed from the screens. |
+| 2026-12-09 | Added FR-ADMIN-2, FR-PROG-2, FR-UI-1, FR-SEARCH-1, FR-NOTIF-1; extended the out-of-scope list | UI design review (Google Stitch export). Design elements outside the specification (profile photos, study reminders) are removed from the screens. |
+| 2026-12-09 | Added FR-I18N-1 (Georgian interface) and FR-FLASH-2 (Leitner spaced repetition); removed both from the out-of-scope list | Developer decision after the design review: both features appear in the design. Leitner boxes were chosen because they match the design's two review buttons. |

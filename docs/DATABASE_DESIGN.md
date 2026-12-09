@@ -22,7 +22,7 @@
 
 | Table | Columns (key) | Constraints / notes |
 |---|---|---|
-| `users` | id, email, display_name, password_hash, role (`user`/`admin`), is_active, email_verified_at, last_login_at, created_at, updated_at | Unique index on `lower(email)` |
+| `users` | id, email, display_name, password_hash, role (`user`/`admin`), is_active, ui_language (`en`/`ka`), email_verified_at, last_login_at, created_at, updated_at | Unique index on `lower(email)` |
 | `user_sessions` | id, user_id, token_hash, csrf_token_hash, created_at, last_seen_at, expires_at | `token_hash` unique; cascade on user delete |
 | `security_tokens` | id, user_id, purpose (`verify_email`/`reset_password`), token_hash, expires_at, used_at | Single use; cascade on user delete |
 | `login_attempts` | id, email_normalized, attempted_at, succeeded | Index on `(email_normalized, attempted_at)` |
@@ -60,7 +60,7 @@ requires a migration and re-embedding; `embedding_model` records which model pro
 | `quiz_attempts` | id, quiz_id, user_id, started_at, completed_at, score, max_score |
 | `quiz_answers` | id, attempt_id, question_id, given_answer, is_correct |
 | `flashcard_decks` | id, user_id, subject_id, document_id (nullable), title |
-| `flashcards` | id, deck_id, front, back, topic, status (`learning`/`known`), review_count, last_reviewed_at |
+| `flashcards` | id, deck_id, front, back, topic, status (`learning`/`known`), leitner_box (1–5), due_at, review_count, last_reviewed_at | Index on `(deck_id, due_at)` for due-card queries (FR-FLASH-2) |
 | `study_events` | id, user_id, event_type, subject_id, created_at |
 | `llm_usage` | id, user_id, operation, provider, model, input_tokens, output_tokens, estimated_cost, created_at |
 
