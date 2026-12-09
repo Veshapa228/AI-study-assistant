@@ -1,7 +1,7 @@
 # Testing — AI Study Assistant
 
-> **Status: 📋 Planned.** The test suite is created in Phase 2 (step 2.4). Commands below become
-> valid once that step is merged; this file will then be updated with actual results.
+> **Status: 🚧 In progress.** Unit and API tests exist since step 2.4. Database integration,
+> isolation, AI, and end-to-end tests are added in later phases as their features are built.
 
 ## 1. Strategy
 
@@ -36,16 +36,19 @@ These must exist and pass for every user-owned resource type:
 - Every bug fix includes a regression test.
 - CI runs the full automated suite on every pull request.
 
-## 4. Running tests (available after step 2.4)
+## 4. Running checks
 
 ```powershell
 # From the project root
-uv run pytest            # all tests
-uv run pytest -m "not live"   # exclude live provider tests (CI default)
+uv run pytest                  # all tests
+uv run pytest -m "not live"    # exclude live provider tests (CI default)
+uv run ruff check              # lint
+uv run ruff format --check     # formatting
+uv run mypy                    # static type check (strict)
 ```
 
 ## 5. Results log
 
 | Date | Phase | Result |
 |---|---|---|
-| — | — | No tests yet |
+| 2026-12-09 | 2.4 | 23 passed (unit + API tests, no database required); ruff and mypy strict clean |

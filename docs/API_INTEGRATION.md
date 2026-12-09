@@ -64,8 +64,8 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 
 | Area | Method and path | Auth | Requirement |
 |---|---|---|---|
-| Health | `GET /health` | — | NFR-REL-1 |
-| Health | `GET /health/ready` | — | NFR-REL-1 |
+| Health ✅ | `GET /health` → `200 {"status": "ok"}` | — | NFR-REL-1 |
+| Health ✅ | `GET /health/ready` → `200` or `503 {"status", "checks": {"database"}}` | — | NFR-REL-1 |
 | Auth | `POST /auth/register` | — | FR-AUTH-1 |
 | Auth | `POST /auth/verify-email` | — | FR-AUTH-2 |
 | Auth | `POST /auth/login` | — | FR-AUTH-3, FR-AUTH-5 |
