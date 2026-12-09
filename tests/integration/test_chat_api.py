@@ -200,8 +200,12 @@ def test_stream_answer_with_citations_and_history(user_a: UserClient) -> None:
     assert secret in tokens or "Based on your materials" in tokens
 
     sources_event = next(payload for name, payload in events if name == "sources")
-    assert sources_event["items"]
-    assert sources_event["items"][0]["source_type"] == "document"
+    source_items = sources_event["items"]
+    assert isinstance(source_items, list)
+    assert source_items
+    first_source = source_items[0]
+    assert isinstance(first_source, dict)
+    assert first_source["source_type"] == "document"
 
     done = next(payload for name, payload in events if name == "done")
     assert done["message_id"]
