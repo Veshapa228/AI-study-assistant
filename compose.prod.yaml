@@ -1,0 +1,47 @@
+# Production override (ADR 0012).
+#
+# From the project root on the VPS (PowerShell or bash):
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build --wait
+#
+# Requires .env with APP_ENV=production, HTTPS APP_ORIGIN, DOMAIN, real AI keys,
+# and SMTP credentials. Database port stays unpublished (compose.yaml default).
+#
+# Do NOT combine with compose.dev.yaml: Mailpit, published Postgres, and auto-reload
+# live only in the dev override and are absent from this file + compose.yaml.
+
+services:
+  app:
+    environment:
+      APP_ENV: production
+      LOG_FORMAT: json
+      # Compose network hostname; public URL is APP_ORIGIN / Caddy DOMAIN.
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    # Keep the app reachable only on the host loopback for admin checks;
+    # public traffic goes through Caddy on 80/443.
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+
+  worker:
+    environment:
+      APP_ENV: production
+      LOG_FORMAT: json
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+
+  caddy:
+    image: caddy:2.10-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env (e.g. study.example.com)}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

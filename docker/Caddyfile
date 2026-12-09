@@ -1,0 +1,7 @@
+# Production reverse proxy (ADR 0012).
+# DOMAIN comes from the compose environment (e.g. study.example.com).
+
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:8000
+}
