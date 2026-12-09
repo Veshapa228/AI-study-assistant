@@ -127,8 +127,20 @@ App remains on `127.0.0.1:8000` for local admin checks; public users hit Caddy o
 .\scripts\backup-postgres.ps1 -OutputDir D:\backups\study-assistant
 ```
 
+Restore smoke test (disposable DB recommended):
+
+```powershell
+docker compose -f compose.yaml -f compose.prod.yaml cp `
+  .\backups\study-assistant-YYYYMMDD-HHMMSS.sql.gz db:/tmp/restore.sql.gz
+docker compose -f compose.yaml -f compose.prod.yaml exec -T db `
+  sh -c 'gunzip -c /tmp/restore.sql.gz | psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
 Also copy or snapshot the Docker volume `uploads`. Schedule both; periodically restore
-`pg_dump` output into a disposable database to verify the backup.
+into a temporary database before trusting a backup.
+
+Mailpit is **not** started in production: it exists only in `compose.dev.yaml`. Use
+`compose.yaml` + `compose.prod.yaml` alone on the VPS.
 
 ### Least privilege (follow-up)
 

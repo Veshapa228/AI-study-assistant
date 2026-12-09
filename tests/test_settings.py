@@ -1,9 +1,17 @@
 """Tests for configuration loading."""
 
+from collections.abc import Callable
+
 import pytest
 from pydantic import ValidationError
 
-from app.config.settings import Settings
+from app.config.settings import (
+    ChatProvider,
+    EmbeddingProvider,
+    LogFormat,
+    Settings,
+    WebSearchProvider,
+)
 from tests.conftest import UNREACHABLE_DATABASE_URL
 
 
@@ -25,49 +33,60 @@ def test_values_are_read_from_environment(monkeypatch: pytest.MonkeyPatch) -> No
     assert settings.log_level == "DEBUG"
 
 
-def _production_kwargs(**overrides: object) -> dict[str, object]:
-    values: dict[str, object] = {
-        "_env_file": None,
-        "database_url": UNREACHABLE_DATABASE_URL,
-        "app_env": "production",
-        "app_origin": "https://study.example.com",
-        "log_format": "json",
-        "smtp_use_tls": True,
-        "embedding_provider": "cohere",
-        "chat_provider": "openai",
-        "web_search_provider": "tavily",
-        "cohere_api_key": "cohere-test-key",
-        "openai_api_key": "openai-test-key",
-        "tavily_api_key": "tavily-test-key",
-    }
-    values.update(overrides)
-    return values
+def _production_settings(
+    *,
+    app_origin: str = "https://study.example.com",
+    log_format: LogFormat = "json",
+    smtp_use_tls: bool = True,
+    embedding_provider: EmbeddingProvider = "cohere",
+    chat_provider: ChatProvider = "openai",
+    web_search_provider: WebSearchProvider = "tavily",
+    cohere_api_key: str | None = "cohere-test-key",
+    openai_api_key: str | None = "openai-test-key",
+    tavily_api_key: str | None = "tavily-test-key",
+) -> Settings:
+    return Settings(
+        _env_file=None,
+        database_url=UNREACHABLE_DATABASE_URL,
+        app_env="production",
+        app_origin=app_origin,
+        log_format=log_format,
+        smtp_use_tls=smtp_use_tls,
+        embedding_provider=embedding_provider,
+        chat_provider=chat_provider,
+        web_search_provider=web_search_provider,
+        cohere_api_key=cohere_api_key,
+        openai_api_key=openai_api_key,
+        tavily_api_key=tavily_api_key,
+    )
 
 
 def test_production_settings_accept_hardened_config() -> None:
-    settings = Settings(**_production_kwargs())
+    settings = _production_settings()
     assert settings.is_production
     assert settings.app_origin.startswith("https://")
 
 
 @pytest.mark.parametrize(
-    ("overrides", "match"),
+    ("factory", "match"),
     [
-        ({"app_origin": "http://study.example.com"}, "APP_ORIGIN"),
-        ({"log_format": "text"}, "LOG_FORMAT"),
-        ({"smtp_use_tls": False}, "SMTP_USE_TLS"),
-        ({"embedding_provider": "fake"}, "EMBEDDING_PROVIDER"),
-        ({"chat_provider": "fake"}, "CHAT_PROVIDER"),
-        ({"web_search_provider": "fake"}, "WEB_SEARCH_PROVIDER"),
-        ({"cohere_api_key": None}, "COHERE_API_KEY"),
-        ({"openai_api_key": "   "}, "OPENAI_API_KEY"),
+        (lambda: _production_settings(app_origin="http://study.example.com"), "APP_ORIGIN"),
+        (lambda: _production_settings(log_format="text"), "LOG_FORMAT"),
+        (lambda: _production_settings(smtp_use_tls=False), "SMTP_USE_TLS"),
+        (lambda: _production_settings(embedding_provider="fake"), "EMBEDDING_PROVIDER"),
+        (lambda: _production_settings(chat_provider="fake"), "CHAT_PROVIDER"),
+        (lambda: _production_settings(web_search_provider="fake"), "WEB_SEARCH_PROVIDER"),
+        (lambda: _production_settings(cohere_api_key=None), "COHERE_API_KEY"),
+        (lambda: _production_settings(openai_api_key="   "), "OPENAI_API_KEY"),
+        (lambda: _production_settings(tavily_api_key=None), "TAVILY_API_KEY"),
+        (lambda: _production_settings(tavily_api_key="  "), "TAVILY_API_KEY"),
     ],
 )
 def test_production_settings_reject_insecure_config(
-    overrides: dict[str, object], match: str
+    factory: Callable[[], Settings], match: str
 ) -> None:
     with pytest.raises(ValidationError, match=match):
-        Settings(**_production_kwargs(**overrides))
+        factory()
 
 
 def test_database_url_is_not_revealed_in_repr() -> None:

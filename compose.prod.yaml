@@ -5,6 +5,9 @@
 #
 # Requires .env with APP_ENV=production, HTTPS APP_ORIGIN, DOMAIN, real AI keys,
 # and SMTP credentials. Database port stays unpublished (compose.yaml default).
+#
+# Do NOT combine with compose.dev.yaml: Mailpit, published Postgres, and auto-reload
+# live only in the dev override and are absent from this file + compose.yaml.
 
 services:
   app:

@@ -183,6 +183,10 @@ class Settings(BaseSettings):
             raise ValueError("COHERE_API_KEY is required in production")
         if self.openai_api_key is None or not self.openai_api_key.get_secret_value().strip():
             raise ValueError("OPENAI_API_KEY is required in production")
+        if self.web_search_provider == "tavily" and (
+            self.tavily_api_key is None or not self.tavily_api_key.get_secret_value().strip()
+        ):
+            raise ValueError("TAVILY_API_KEY is required in production when using Tavily")
         return self
 
     @field_validator("log_level", mode="before")
