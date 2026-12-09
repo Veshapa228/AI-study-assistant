@@ -5,5 +5,19 @@ Alembic's autogenerate compares that metadata with the database.
 """
 
 from app.data.models.base import Base
+from app.data.models.user import (
+    AdminRoleChange,
+    LoginAttempt,
+    SecurityToken,
+    User,
+    UserSession,
+)
 
-__all__ = ["Base"]
+__all__ = [
+    "AdminRoleChange",
+    "Base",
+    "LoginAttempt",
+    "SecurityToken",
+    "User",
+    "UserSession",
+]

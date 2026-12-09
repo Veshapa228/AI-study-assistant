@@ -2,6 +2,7 @@
 // language picker and theme toggle. Pages contain empty <aside id="app-sidebar"> and
 // <header id="app-topbar"> landmarks; this module fills them, so navigation is defined once.
 
+import { logout } from '../api/auth.js';
 import { getLanguage, LANGUAGES, setLanguage, t, translatePage } from '../i18n/index.js';
 import { followSystemTheme, getTheme, toggleTheme } from '../theme.js';
 import { el, icon } from '../utils/dom.js';
@@ -16,7 +17,8 @@ const NAV_ITEMS = [
   { id: 'flashcards', icon: 'style' },
   { id: 'progress', icon: 'insights' },
 ];
-const ACCOUNT_ITEM = { id: 'account', icon: 'account_circle' };
+const ACCOUNT_ITEM = { id: 'account', href: '/account.html', icon: 'account_circle' };
+const ADMIN_ITEM = { id: 'admin', href: '/admin.html', icon: 'dns' };
 
 // Matches the CSS breakpoint where the drawer becomes a permanent sidebar.
 const wideScreen = window.matchMedia('(min-width: 768px)');
@@ -93,7 +95,13 @@ function createDrawer({ sidebar, column, backdrop }) {
   };
 }
 
-function buildSidebar(sidebar, activeNav, drawer) {
+function sidebarNavItems(user) {
+  const items = [...NAV_ITEMS];
+  if (user?.role === 'admin') items.push(ADMIN_ITEM);
+  return items;
+}
+
+function buildSidebar(sidebar, activeNav, drawer, user) {
   const closeButton = el(
     'button',
     {
@@ -113,7 +121,7 @@ function buildSidebar(sidebar, activeNav, drawer) {
     el(
       'ul',
       { className: 'nav-list' },
-      NAV_ITEMS.map((item) => navItem(item, activeNav)),
+      sidebarNavItems(user).map((item) => navItem(item, activeNav)),
     ),
   ]);
 
@@ -126,6 +134,15 @@ function buildSidebar(sidebar, activeNav, drawer) {
       el('ul', { className: 'nav-list' }, [navItem(ACCOUNT_ITEM, activeNav)]),
     ]),
   );
+}
+
+async function handleLogout() {
+  try {
+    await logout();
+  } catch {
+    // Session may already be invalid; still send the user to login.
+  }
+  window.location.assign('/login.html');
 }
 
 function buildTopbar(header, drawer) {
@@ -183,10 +200,20 @@ function buildTopbar(header, drawer) {
   document.addEventListener('app:themechange', renderThemeButton);
   document.addEventListener('app:languagechange', renderThemeButton);
 
+  const logoutButton = el(
+    'button',
+    {
+      className: 'button button--secondary topbar__logout',
+      attrs: { type: 'button', 'data-i18n': 'shell.logout' },
+      on: { click: () => handleLogout() },
+    },
+    [],
+  );
+
   header.replaceChildren(
     el('div', { className: 'topbar__inner' }, [
       menuButton,
-      el('div', { className: 'topbar__actions' }, [languagePicker, themeButton]),
+      el('div', { className: 'topbar__actions' }, [languagePicker, themeButton, logoutButton]),
     ]),
   );
 }
@@ -196,8 +223,9 @@ function buildTopbar(header, drawer) {
  * @param {object} options
  * @param {string} options.activeNav - Id of the current navigation item, e.g. 'dashboard'.
  * @param {string} options.titleKey - Translation key for the document title.
+ * @param {object} [options.user] - Signed-in user (role used for the admin nav link).
  */
-export function mountAppShell({ activeNav, titleKey }) {
+export function mountAppShell({ activeNav, titleKey, user = null }) {
   const sidebar = document.getElementById('app-sidebar');
   const header = document.getElementById('app-topbar');
   const column = document.querySelector('.app__column');
@@ -205,7 +233,7 @@ export function mountAppShell({ activeNav, titleKey }) {
   sidebar.before(backdrop);
 
   const drawer = createDrawer({ sidebar, column, backdrop });
-  buildSidebar(sidebar, activeNav, drawer);
+  buildSidebar(sidebar, activeNav, drawer, user);
   buildTopbar(header, drawer);
 
   const renderTitle = () => {

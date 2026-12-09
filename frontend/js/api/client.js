@@ -1,10 +1,18 @@
 // The single place where the frontend talks to the backend. Every request goes through
 // apiRequest(), which handles JSON, timeouts, network failures and the standard error format:
 //   { "error": { "code": "NOT_FOUND", "message": "...", "details": null } }
-// Phase 3 adds the CSRF header and the redirect to login on 401.
+// Session cookies are sent automatically (credentials: 'same-origin'). State-changing
+// requests include X-CSRF-Token from the readable csrf cookie (ADR 0002).
+//
+// HTTP 401 is thrown as ApiError (code NOT_AUTHENTICATED). This module does not redirect
+// to the login page; use auth.js (requireAuth, redirectIfAuthenticated) or handle 401 in
+// the calling page (e.g. login/register/me probes).
+
+import { readCsrfToken } from './csrf.js';
 
 const API_BASE = '/api/v1';
 const DEFAULT_TIMEOUT_MS = 15_000;
+const STATE_CHANGING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /** An unsuccessful API call. `code` is stable and used for translated messages. */
 export class ApiError extends Error {
@@ -54,6 +62,11 @@ export async function apiRequest(
   { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = {},
 ) {
   const headers = { Accept: 'application/json' };
+  const methodUpper = method.toUpperCase();
+  if (STATE_CHANGING.has(methodUpper)) {
+    const csrf = readCsrfToken();
+    if (csrf) headers['X-CSRF-Token'] = csrf;
+  }
   const timeout = AbortSignal.timeout(timeoutMs);
   const init = {
     method,

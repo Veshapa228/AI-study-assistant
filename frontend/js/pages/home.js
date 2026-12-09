@@ -1,6 +1,7 @@
 // Home page: application shell plus a live system-status card.
 // Becomes the student dashboard (FR-PROG-1) once accounts and study data exist.
 
+import { requireAuth } from '../api/auth.js';
 import { getReadiness } from '../api/health.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { getLanguage, t } from '../i18n/index.js';
@@ -8,7 +9,8 @@ import { el, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { formatTime } from '../utils/format.js';
 
-mountAppShell({ activeNav: 'dashboard', titleKey: 'home.documentTitle' });
+const user = await requireAuth();
+mountAppShell({ activeNav: 'dashboard', titleKey: 'home.documentTitle', user });
 
 const card = document.getElementById('status-card');
 const pills = {

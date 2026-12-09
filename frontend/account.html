@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Account — AI Study Assistant</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/assets/fonts/noto-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/account.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+
+    <div class="app">
+      <aside
+        id="app-sidebar"
+        class="sidebar"
+        aria-label="Primary navigation"
+        data-i18n-attr="aria-label:shell.primaryNavigation"
+      ></aside>
+
+      <div class="app__column">
+        <header id="app-topbar" class="topbar"></header>
+
+        <main id="main" class="page" tabindex="-1">
+          <section class="page-header" aria-labelledby="page-title">
+            <h1 id="page-title" data-i18n="account.title">Account settings</h1>
+          </section>
+
+          <div class="grid">
+            <section class="card" aria-labelledby="profile-title">
+              <h2 id="profile-title" data-i18n="account.profileTitle">Profile</h2>
+              <form id="profile-form" class="auth-form">
+                <div class="form-field">
+                  <label for="profile-email" data-i18n="auth.emailLabel">Email</label>
+                  <input id="profile-email" type="email" readonly />
+                </div>
+                <div class="form-field">
+                  <label for="profile-display-name" data-i18n="account.displayNameLabel"
+                    >Display name</label
+                  >
+                  <input
+                    id="profile-display-name"
+                    name="display_name"
+                    type="text"
+                    maxlength="100"
+                    required
+                  />
+                </div>
+                <div class="form-field">
+                  <label for="profile-language" data-i18n="account.languageLabel"
+                    >Interface language</label
+                  >
+                  <select id="profile-language" name="ui_language">
+                    <option value="en">English</option>
+                    <option value="ka">ქართული</option>
+                  </select>
+                </div>
+                <p id="profile-message" role="status" hidden></p>
+                <div class="form-actions">
+                  <button
+                    type="submit"
+                    class="button button--primary"
+                    data-i18n="account.saveProfile"
+                  >
+                    Save profile
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <section class="card" aria-labelledby="password-title">
+              <h2 id="password-title" data-i18n="account.passwordTitle">Password</h2>
+              <form id="password-form" class="auth-form">
+                <div class="form-field">
+                  <label for="password-current" data-i18n="account.currentPasswordLabel"
+                    >Current password</label
+                  >
+                  <input
+                    id="password-current"
+                    name="current_password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                  />
+                </div>
+                <div class="form-field">
+                  <label for="password-new" data-i18n="auth.newPasswordLabel">New password</label>
+                  <input
+                    id="password-new"
+                    name="new_password"
+                    type="password"
+                    autocomplete="new-password"
+                    required
+                  />
+                </div>
+                <p id="password-message" role="alert" hidden></p>
+                <div class="form-actions">
+                  <button
+                    type="submit"
+                    class="button button--secondary"
+                    data-i18n="account.changePassword"
+                  >
+                    Change password
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <section class="card" aria-labelledby="danger-title">
+              <h2 id="danger-title" data-i18n="account.dangerZone">Danger zone</h2>
+              <h3 class="text-title-md" data-i18n="account.deleteTitle">Delete account</h3>
+              <p class="text-body-sm text-muted" data-i18n="account.deleteDescription">
+                Permanently delete your account and all associated data. This cannot be undone.
+              </p>
+              <form id="delete-form" class="auth-form">
+                <div class="form-field">
+                  <label for="delete-password" data-i18n="account.deletePasswordLabel"
+                    >Confirm with your password</label
+                  >
+                  <input
+                    id="delete-password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                  />
+                </div>
+                <p id="delete-message" role="alert" hidden></p>
+                <div class="form-actions">
+                  <button
+                    type="submit"
+                    class="button button--secondary"
+                    data-i18n="account.deleteSubmit"
+                  >
+                    Delete my account
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

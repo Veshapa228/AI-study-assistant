@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Verify email — AI Study Assistant</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+  </head>
+  <body>
+    <main class="page" style="max-width: 32rem; margin: var(--space-section) auto">
+      <h1 class="text-headline-md" data-i18n="verify.title">Verify your email</h1>
+      <p id="verify-status" class="text-body-md" data-state="pending" data-i18n="verify.working">
+        Confirming your email…
+      </p>
+      <p id="verify-detail" class="text-body-sm text-muted" hidden></p>
+      <p id="verify-home" hidden>
+        <a class="button button--primary" href="/login.html" data-i18n="verify.goLogin"
+          >Go to log in</a
+        >
+      </p>
+    </main>
+    <script type="module" src="/js/pages/verify-email.js"></script>
+  </body>
+</html>

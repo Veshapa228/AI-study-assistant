@@ -36,6 +36,36 @@ class PermissionDeniedError(DomainError):
     code = "FORBIDDEN"
 
 
+class ValidationError(DomainError):
+    """A business rule rejected the input (e.g. password too short)."""
+
+    code = "VALIDATION_ERROR"
+
+
+class AuthenticationError(DomainError):
+    """Login failed or the session is missing/invalid."""
+
+    code = "NOT_AUTHENTICATED"
+
+
+class InvalidCurrentPasswordError(DomainError):
+    """The authenticated user submitted the wrong current password."""
+
+    code = "INVALID_CURRENT_PASSWORD"
+
+
+class ServiceUnavailableError(DomainError):
+    """A required external dependency failed (e.g. email delivery)."""
+
+    code = "SERVICE_UNAVAILABLE"
+
+
+class RateLimitError(DomainError):
+    """Too many attempts; the client should wait before retrying."""
+
+    code = "TOO_MANY_REQUESTS"
+
+
 class FileTooLargeError(DomainError):
     """Uploaded file exceeds the configured size limit (FR-DOC-1)."""
 

@@ -19,6 +19,7 @@ from app.api.routers import api_router
 from app.config.logging import configure_logging
 from app.config.settings import Settings, get_settings
 from app.data.db import Database
+from app.email.sender import MemoryEmailSender, SmtpEmailSender
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +56,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         pool_size=settings.database_pool_size,
         max_overflow=settings.database_max_overflow,
     )
+    # Tests use MemoryEmailSender so they never need a real SMTP server.
+    mailer = MemoryEmailSender() if settings.app_env == "test" else SmtpEmailSender(settings)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -73,6 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.database = database
+    app.state.mailer = mailer
 
     register_exception_handlers(app)
     app.add_middleware(

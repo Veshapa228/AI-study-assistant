@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     app_env: Environment = "development"
     log_level: LogLevel = "INFO"
     log_format: LogFormat = "text"
+    # Public origin of the app (scheme + host + port). Used to validate Origin on cookie auth.
+    app_origin: str = "http://127.0.0.1:8000"
 
     database_url: SecretStr = Field(
         description="SQLAlchemy URL, e.g. postgresql+psycopg://user:password@localhost:5432/db",
@@ -38,6 +40,27 @@ class Settings(BaseSettings):
     database_connect_timeout_seconds: int = Field(default=3, ge=1, le=30)
     database_pool_size: int = Field(default=5, ge=1, le=50)
     database_max_overflow: int = Field(default=10, ge=0, le=100)
+
+    # Authentication (ADR 0002). Timeouts are in seconds.
+    password_min_length: int = Field(default=12, ge=8, le=128)
+    session_idle_timeout_seconds: int = Field(default=7 * 24 * 3600, ge=60, le=90 * 24 * 3600)
+    session_absolute_timeout_seconds: int = Field(
+        default=30 * 24 * 3600,
+        ge=60,
+        le=365 * 24 * 3600,
+    )
+    security_token_ttl_seconds: int = Field(default=24 * 3600, ge=60, le=7 * 24 * 3600)
+    login_max_failures: int = Field(default=5, ge=1, le=50)
+    login_lockout_seconds: int = Field(default=15 * 60, ge=60, le=24 * 3600)
+
+    # Outbound email (Mailpit in development: host 127.0.0.1 from the host, mailpit from Docker).
+    smtp_host: str = "127.0.0.1"
+    smtp_port: int = Field(default=1025, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_use_tls: bool = False
+    smtp_timeout_seconds: int = Field(default=10, ge=1, le=60)
+    email_from: str = "AI Study Assistant <noreply@study-assistant.local>"
 
     document_max_upload_bytes: int = Field(
         default=20 * 1024 * 1024,

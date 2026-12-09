@@ -4,14 +4,25 @@ _Last updated: 2026-12-09_
 
 ## Current phase
 
-**Phase 4 — Subjects, documents, worker** (Luka) · branch `feature/document-processing`.
-Phase 3 — Authentication (Giorgi) runs in parallel on `feature/authentication`.
+**Phase 3 — Authentication** (Giorgi) · branch `feature/authentication` · [PR #3](https://github.com/Veshapa228/AI-study-assistant/pull/3)
 
 | Step | Description | Status |
 |---|---|---|
-| 4.1 | Document library: validation, extraction, chunking, file storage (`backend/app/documents/`) | 🔍 In review |
-| 4.2 | Subject/document API contracts in `docs/API_INTEGRATION.md` | 🔍 In review |
-| 4.3 | Database models and migrations (subjects, documents, jobs, chunks) | 📋 Waits for the Phase 3 `users` migration |
+| 3.1 | Users/sessions tables, Argon2 hashing, repositories | ✅ Done |
+| 3.2 | Register / login / logout API, session cookies, CSRF | ✅ Done |
+| 3.3 | Email verification (Mailpit) | ✅ Done |
+| 3.4 | Password reset + login rate limiting / lockout | ✅ Done |
+| 3.5 | Account change password, profile, delete account | ✅ Done |
+| 3.6 | Frontend: register, login, logout, account, guards | ✅ Done |
+| 3.7 | Admin list/disable/role/delete + bootstrap CLI | ✅ Done |
+
+**Phase 4 — Subjects, documents, worker** (Luka) · 4.1 merged to `main` via [PR #2](https://github.com/Veshapa228/AI-study-assistant/pull/2)
+
+| Step | Description | Status |
+|---|---|---|
+| 4.1 | Document library: validation, extraction, chunking, file storage | ✅ Merged |
+| 4.2 | Subject/document API contracts in `docs/API_INTEGRATION.md` | ✅ Merged (with 4.1) |
+| 4.3 | Database models and migrations (subjects, documents, jobs, chunks) | 📋 Waits for Phase 3 `users` on `main` |
 | 4.4 | Upload routes, worker queue, processing jobs | 📋 After 4.3 |
 
 ## Completed phases
@@ -20,6 +31,7 @@ Phase 3 — Authentication (Giorgi) runs in parallel on `feature/authentication`
 |---|---|
 | 1 — System planning | Approved 2026-12-09. Outputs recorded in `docs/`. |
 | 2 — Project foundation | Merged into `main` on 2026-12-09 ([PR #1](https://github.com/Veshapa228/AI-study-assistant/pull/1)). |
+| 4.1 — Document library | Merged into `main` on 2026-12-09 ([PR #2](https://github.com/Veshapa228/AI-study-assistant/pull/2)). |
 
 ## Implemented components
 
@@ -30,12 +42,20 @@ Phase 3 — Authentication (Giorgi) runs in parallel on `feature/authentication`
 | Logging | `backend/app/config/logging.py` | Text or JSON; every record carries the request ID |
 | Request-ID middleware | `backend/app/api/middleware.py` | `X-Request-ID` header, one log line per request (path only, no query string) |
 | Error handling | `backend/app/api/errors.py` | Standard error format; no stack traces or submitted values leaked |
-| Domain exceptions | `backend/app/domain/exceptions.py` | `NotFoundError`, `ConflictError`, `PermissionDeniedError`; document errors for Phase 4 |
+| Domain exceptions | `backend/app/domain/exceptions.py` | Auth + document errors (`AuthenticationError`, `InvalidCurrentPasswordError`, `FileTooLargeError`, …) |
 | Document processing | `backend/app/documents/` | Format detection from content, size and zip-bomb limits, per-page/slide extraction, cleanup, chunking with page ranges, `LocalFileStorage` (not used by any route yet) |
+| Auth service | `backend/app/application/auth.py` | Register, verify, login/lockout (timing-safe), reset, sessions |
+| Account service | `backend/app/application/account.py` | Change password, profile, delete account |
+| Admin service | `backend/app/application/admin.py` | List/disable/delete users, roles, usage |
+| Auth / account / admin API | `backend/app/api/routers/` | Cookie sessions + CSRF |
+| Email | `backend/app/email/` | SMTP + memory sender; EN/KA templates (HTML-escaped) |
+| Admin CLI | `scripts/create_admin.py` | First admin (never via the web UI) |
+| Frontend auth pages | `frontend/*.html`, `js/pages/` | Login, register, verify, reset, account, admin |
 | Database | `backend/app/data/db.py` | Engine with connection pool, session factory, connectivity check |
-| Dependencies | `backend/app/api/dependencies.py` | `DatabaseDep`, `DbSessionDep` |
+| Dependencies | `backend/app/api/dependencies.py` | `DatabaseDep`, `DbSessionDep`, auth deps |
 | Health endpoints | `backend/app/api/routers/health.py` | `GET /api/v1/health`, `GET /api/v1/health/ready` |
-| ORM base | `backend/app/data/models/base.py` | `Base` with constraint naming convention (no tables yet) |
+| ORM base | `backend/app/data/models/base.py` | `Base` with constraint naming convention |
+| Auth models | `backend/app/data/models/user.py` | Users, sessions, security tokens, login attempts, admin role audit |
 | Migrations | `alembic.ini`, `backend/migrations/` | URL read from settings; date-prefixed files; Ruff runs on new migrations |
 | Container image | `Dockerfile`, `.dockerignore` | Multi-stage uv build, non-root user, health check |
 | Local services | `compose.yaml`, `compose.dev.yaml`, `docker/postgres/init/` | PostgreSQL 18 + pgvector 1.0.0, Mailpit, test database, auto-reload |
@@ -44,9 +64,9 @@ Phase 3 — Authentication (Giorgi) runs in parallel on `feature/authentication`
 | Security headers | `backend/app/api/middleware.py` | Strict CSP, nosniff, no framing, HSTS in production, no caching of API responses |
 | Design tokens and CSS | `frontend/css/` | From the Stitch design system; light and dark themes (FR-UI-1) |
 | Fonts and icons | `frontend/assets/`, `scripts/` | Self-hosted Noto Sans (+ Georgian), Source Code Pro; 21-icon SVG sprite |
-| App shell | `frontend/js/components/app-shell.js` | Sidebar, top bar, mobile drawer, language and theme controls |
+| App shell | `frontend/js/components/app-shell.js` | Sidebar, top bar, mobile drawer, language and theme controls; logout; admin nav |
 | Translations | `frontend/js/i18n/` | English and Georgian, `t(key)`; browser preference before login (FR-I18N-1) |
-| API client | `frontend/js/api/client.js` | `apiRequest()`, `ApiError`; timeouts and network errors |
+| API client | `frontend/js/api/client.js` | `apiRequest()`, `ApiError`; timeouts, CSRF, network errors |
 | Home page | `frontend/index.html`, `frontend/js/pages/home.js` | Live system-status card (readiness check) |
 | Commit hooks | `.pre-commit-config.yaml` | No commits to `main`, large files, private keys, gitleaks, YAML/TOML/JSON, LF, Ruff, ESLint, Prettier |
 | CI | `.github/workflows/ci.yml` | Backend (Ruff, mypy, migrations, `alembic check`, pytest on PostgreSQL + pgvector), frontend, Docker image smoke test, gitleaks history scan |
@@ -59,10 +79,10 @@ Phase 3 — Authentication (Giorgi) runs in parallel on `feature/authentication`
 .cursor/rules/project.mdc   engineering rules for both developers' Cursor agents
 .github/                    CI workflow, Dependabot, pull request template
 .pre-commit-config.yaml     checks run before every commit
-backend/app/                FastAPI application (api, config, data, domain, schemas)
+backend/app/                FastAPI application (api, application, config, data, documents, domain, email, schemas, security)
 backend/migrations/         Alembic migration environment and versions
 frontend/                   HTML pages, CSS, JavaScript modules, self-hosted assets
-scripts/                    asset generators (fonts, icon sprite)
+scripts/                    asset generators (fonts, icon sprite), create_admin.py
 package.json, eslint.config.js, .prettierrc.json   JavaScript tooling (development only)
 tests/                      pytest test suite (tests/integration/ needs the database)
 docker/postgres/init/       database initialisation scripts (first start only)
@@ -84,6 +104,8 @@ See `docs/adr/` — ADRs 0001–0008 accepted on 2026-12-09.
 | Revision | Step | Change |
 |---|---|---|
 | `b33c58197d20` | 2.5 | Enable the `vector` extension. No tables yet. |
+| `118f2e6c4851` | 3.1 | Auth tables (`users`, sessions, security tokens, login attempts) |
+| `00180c63fc60` | 3.7 | `admin_role_changes` audit table |
 
 ## API changes
 
@@ -92,6 +114,7 @@ See `docs/adr/` — ADRs 0001–0008 accepted on 2026-12-09.
 | `GET /api/v1/health` (liveness) | 2.4 |
 | `GET /api/v1/health/ready` (readiness, checks database) | 2.4 |
 | `GET /api/v1/openapi.json`, `GET /docs` | 2.4 |
+| Auth, account, admin routes (`/api/v1/auth/*`, `/account/*`, `/admin/*`) | 3.x |
 
 ## Dependencies introduced
 
@@ -110,6 +133,8 @@ Python 3.12 (pinned in `.python-version`); exact versions locked in `uv.lock`.
 | ruff | dev | Linter and formatter | 2.3 |
 | mypy | dev | Static type checker | 2.3 |
 | pre-commit | dev | Runs checks automatically before each commit | 2.3 |
+| argon2-cffi | runtime | Password hashing (Argon2id) | 3.1 |
+| email-validator | runtime | Email normalisation / validation | 3.1 |
 | pypdf | runtime | PDF text extraction, page by page | 4.1 |
 | python-docx | runtime | Word (DOCX) text extraction, including tables | 4.1 |
 | python-pptx | runtime | PowerPoint (PPTX) text extraction, slide by slide | 4.1 |
@@ -125,22 +150,13 @@ Commit hooks (versions pinned in `.pre-commit-config.yaml`, added in 2.7): `pre-
 v6.0.0, `gitleaks` v8.30.1, `ruff-pre-commit` v0.17.6. CI actions (pinned by commit SHA):
 `actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `astral-sh/setup-uv` v10.4.2.
 
-Deferred until needed: `pgvector` Python package (Phase 5), `argon2-cffi` (Phase 3),
-`python-multipart` (Phase 3/4 upload routes).
+Deferred until needed: `pgvector` Python package (Phase 5), `python-multipart` (Phase 4 upload routes).
 
 ## Tests
 
-86 tests (pytest), all passing on 2026-12-09, 0 skipped. Step 4.1 added 39 tests (document library, new error codes, chunk settings):
-format detection from real PDF/DOCX/PPTX files, rejection of renamed executables, plain ZIPs and
-oversized Office archives, page and slide numbers, DOCX and PPTX tables, password-protected and
-damaged files, Georgian chunking without broken words, chunk overlap and page ranges, and storage
-keys that cannot escape the upload folder. Step 2.6 added frontend serving, content types,
-path traversal, security headers and English/Georgian translation key parity; ESLint and Prettier
-pass. Earlier tests: health and readiness, request IDs, error format
-(domain errors, 404, 405, 422 without echoing input, 500 without internal details), settings
-validation and secret handling, JSON logging, single migration head, and 7 integration tests on
-the real test database (migrations up/down/up, pgvector cosine distance, sessions, Georgian text,
-readiness `200`). Ruff and mypy (strict) pass.
+Phase 3 branch: auth suite green (73+ tests including lockout, reset, account, admin). Step 4.1 on
+`main` added 39 document-library tests. Combined count after merging Phase 3 onto `main` will be
+verified in CI. Ruff and mypy (strict) pass on each branch.
 
 Manually verified (step 2.5): all containers healthy; readiness `200` inside Docker; app runs as
 uid 10001; no `.env` or tests in the image; auto-reload works; data survives `docker compose down`.
@@ -155,33 +171,23 @@ speaker's review.
 
 ## Outstanding issues
 
-- Teammate (Luka070) has accepted the repository invitation; onboarding in step 2.8.
-- `main` has no branch protection yet (to be set up by the repository owner after the first CI
-  run: require a pull request with one approval and the four CI checks). GitHub may require a
-  paid plan for this on private repositories; if it is unavailable, the `no-commit-to-branch`
-  hook, CI and the review rule in `CONTRIBUTING.md` are the safeguards (a hook can be bypassed,
-  so this relies on discipline).
-- Stitch UI design received 2026-12-09 (22 screens + design system; kept outside the repository by
-  decision). It is converted to our own CSS in step 2.6 (tokens) and per feature in later phases.
-  Fonts (Noto Sans, Noto Sans Georgian) and icons are self-hosted. The specification was amended
-  (FR-ADMIN-2, FR-PROG-2, FR-UI-1, FR-SEARCH-1, FR-NOTIF-1, FR-I18N-1, FR-FLASH-2); Luka to
-  confirm in the PR review.
 - Sample study materials (English and Georgian) to be collected for testing and evaluation.
+- Production email provider decided in Phase 11.
+- Georgian UI and email strings need a native speaker's review.
 
 ## Task ownership
 
 | Area | Owner |
 |---|---|
-| Phase 2 foundation | Both (Giorgi implementing, Luka reviewing) |
-| Phase 3 authentication | Giorgi |
-| Phase 4 documents and worker | Luka |
+| Phase 2 foundation | Both (complete) |
+| Phase 3 authentication | Giorgi (`feature/authentication`, PR #3) |
+| Phase 4 documents and worker | Luka (4.1 on `main`; 4.3 waits for `users`) |
 
 ## Next approved task
 
-Giorgi: Phase 3 authentication (users migration and session routes) on `feature/authentication`.
-
-Luka: Continue Phase 4 extraction and chunking on `feature/document-processing`. Any migration that
-adds `documents.user_id` (subjects, documents, jobs, chunks) waits until Giorgi's `users` migration
-is on `main`, or branches from `feature/authentication` after coordinating with Giorgi.
+Luka re-reviews and merges [PR #3](https://github.com/Veshapa228/AI-study-assistant/pull/3) after
+the security review fixes (HTML-escaped emails, login timing equalization, wrong-password 403,
+restored progress doc). Then Luka continues Phase 4.3 with `documents.user_id` FK against `users`
+on `main`.
 
 Migration rule (agreed 2026-12-09): only one open pull request with a migration at a time.

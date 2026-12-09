@@ -1,8 +1,8 @@
 # API Integration — AI Study Assistant
 
-> **Status: 📋 Planned.** No endpoints are implemented yet. Once implemented, FastAPI's generated
+> **Status: 🚧 In progress.** Health and auth (register/login/logout/me) are implemented. FastAPI's
 > OpenAPI documentation (`/docs`) is the reference for the actual contract; this file records
-> conventions and agreed contracts **before** implementation so both developers can work in parallel.
+> conventions and agreed contracts so both developers can work in parallel.
 
 ## 1. Conventions
 
@@ -66,15 +66,18 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 |---|---|---|---|
 | Health ✅ | `GET /health` → `200 {"status": "ok"}` | — | NFR-REL-1 |
 | Health ✅ | `GET /health/ready` → `200` or `503 {"status", "checks": {"database"}}` | — | NFR-REL-1 |
-| Auth | `POST /auth/register` | — | FR-AUTH-1 |
-| Auth | `POST /auth/verify-email` | — | FR-AUTH-2 |
-| Auth | `POST /auth/login` | — | FR-AUTH-3, FR-AUTH-5 |
-| Auth | `POST /auth/logout` | 🔒 | FR-AUTH-3 |
-| Auth | `GET /auth/me` | 🔒 | FR-AUTH-3 |
-| Auth | `POST /auth/password-reset/request` | — | FR-AUTH-4 |
-| Auth | `POST /auth/password-reset/confirm` | — | FR-AUTH-4 |
-| Account | `PATCH /account/password` | 🔒 | FR-AUTH-6 |
-| Account | `DELETE /account` | 🔒 | FR-AUTH-6 |
+| Auth ✅ | `POST /auth/register` | — | FR-AUTH-1 |
+| Auth ✅ | `POST /auth/verify-email` | — | FR-AUTH-2 |
+| Auth ✅ | `POST /auth/login` | — | FR-AUTH-3, FR-AUTH-5 (`429` when locked) |
+| Auth ✅ | `POST /auth/logout` | 🔒 + CSRF | FR-AUTH-3 |
+| Auth ✅ | `GET /auth/me` | 🔒 | FR-AUTH-3 |
+| Auth ✅ | `POST /auth/password-reset/request` | — | FR-AUTH-4 (generic message always) |
+| Auth ✅ | `POST /auth/password-reset/confirm` | — | FR-AUTH-4 |
+| Account ✅ | `PATCH /account/password` | 🔒 + CSRF | FR-AUTH-6 (clears all sessions) |
+| Account ✅ | `PATCH /account/profile` | 🔒 + CSRF | FR-I18N-1 |
+| Account ✅ | `DELETE /account` | 🔒 + CSRF | FR-AUTH-6 |
+| Admin ✅ | `GET /admin/users`, `GET /admin/usage` | 🔒🛡️ | FR-ADMIN-1 |
+| Admin ✅ | `PATCH /admin/users/{id}`, `PATCH .../role`, `DELETE ...` | 🔒🛡️ | FR-ADMIN-1, FR-ADMIN-2 |
 | Subjects | `GET`, `POST /subjects`; `PATCH`, `DELETE /subjects/{id}` | 🔒 | FR-SUBJ-1 |
 | Documents | `GET /documents?subject_id=`; `POST /documents` | 🔒 | FR-DOC-1, FR-DOC-2, FR-DOC-5 |
 | Documents | `GET`, `DELETE /documents/{id}`; `POST /documents/{id}/retry` | 🔒 | FR-DOC-3, FR-DOC-5 |
@@ -90,11 +93,35 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 Detailed request/response schemas are added to this file in the phase that implements each area,
 before the frontend work for that area starts.
 
+### Auth cookies (ADR 0002)
+
+| Cookie | HttpOnly | Purpose |
+|---|---|---|
+| `session` (prod: `__Host-session`) | yes | Opaque session token |
+| `csrf` (prod: `__Host-csrf`) | no | Raw CSRF token; JS sends it as `X-CSRF-Token` on POST/PUT/PATCH/DELETE |
+
+`Origin` must equal `APP_ORIGIN` on state-changing requests in production. Login requires a
+verified email (`email_verified_at`). Register creates an unverified account and emails a
+one-time link to `{APP_ORIGIN}/verify-email.html?token=...` (Mailpit inbox in development:
+http://127.0.0.1:8025).
+
+### Auth bodies (steps 3.2–3.3)
+
+`POST /auth/register` → `201` `{ "user": { id, email, display_name, role, ui_language, email_verified_at }, "message": "..." }`
+(or `503` if the verification email cannot be sent — the account is not kept)
+
+`POST /auth/verify-email` `{ "token": "..." }` → `200` `{ "user": { ... } }` with `email_verified_at` set
+
+`POST /auth/login` → `200` `{ "user": { ... } }` + Set-Cookie for session and csrf
+
+`GET /auth/me` → `200` `{ "user": { ... } }`
+
+`POST /auth/logout` → `204` (requires CSRF) + clears cookies
+
 ## 4. Subjects and documents (Phase 4 contracts)
 
-> **Status:** Contracts agreed before route implementation. Giorgi implements session/auth first;
-> Luka implements the document processing library and these endpoints afterward. All routes require
-> a valid session (`🔒`).
+> **Status:** Contracts agreed before route implementation. Document library (4.1) is on `main`;
+> upload routes wait for the Phase 3 `users` migration. All routes require a valid session (`🔒`).
 
 ### Shared resource shapes
 
@@ -186,6 +213,7 @@ upload request. They set the document to `failed` with an `error_message`:
 List queries always filter by the authenticated owner; `subject_id` is optional (all subjects).
 
 ## 5. Contract change process
+
 
 1. Propose the change in the pull request description (and update this file).
 2. The other developer reviews it — especially if their frontend or backend code depends on it.

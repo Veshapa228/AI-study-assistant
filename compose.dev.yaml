@@ -36,9 +36,17 @@ services:
       - backend
     environment:
       APP_ENV: development
+      # Inside the Compose network the SMTP host is the mailpit service name.
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
       # File-change events from Windows folders do not reach Linux containers;
       # polling makes --reload work with the bind mount below.
       WATCHFILES_FORCE_POLLING: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
     volumes:
       - ./backend:/app/backend:ro
       # Frontend files are read from disk on every request: edits appear on browser refresh.

@@ -5,6 +5,10 @@ GitHub is the single source of truth: Cursor subscriptions do not share chats, c
 Decisions are recorded in `docs/` (and `docs/adr/`) so both developers and their AI agents work
 from the same information.
 
+**Cursor rules:** both developers use the same file, `.cursor/rules/project.mdc`, from this
+repository. Do not create a second rules file. After `git pull`, Cursor picks up any updates
+automatically.
+
 ## First-time setup (once per computer, PowerShell)
 
 Install Git, Docker Desktop, [uv](https://docs.astral.sh/uv/) and Node.js 22.13 or newer, then:
@@ -19,9 +23,12 @@ Copy-Item .env.example .env               # then choose your own database passwo
 docker compose -f compose.yaml -f compose.dev.yaml up -d --build --wait
 uv run alembic upgrade head
 uv run pytest                             # everything should pass, nothing skipped
+# Optional: create the first administrator (never via the web UI)
+uv run python scripts/create_admin.py --email admin@example.com --password 'your-long-password' --name Admin
 ```
 
-Open http://127.0.0.1:8000. Each developer has an independent local database.
+Open http://127.0.0.1:8000 (unauthenticated visitors are sent to `/login.html`).
+Mailpit inbox: http://127.0.0.1:8025. Each developer has an independent local database.
 
 ## Branching model
 
