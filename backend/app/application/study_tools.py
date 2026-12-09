@@ -19,6 +19,7 @@ from app.ai.study_prompts import (
     build_notes_prompt,
     build_quiz_prompt,
 )
+from app.application.notifications import NotificationService
 from app.application.progress import ProgressService
 from app.application.retrieval import RetrievalService
 from app.config.settings import Settings
@@ -36,7 +37,13 @@ from app.data.models.usage import LlmUsage
 from app.data.repositories.documents import DocumentRepository
 from app.data.repositories.study import FlashcardRepository, NoteRepository, QuizRepository
 from app.data.repositories.subjects import SubjectRepository
-from app.domain.enums import DocumentStatus, FlashcardStatus, QuestionType, StudyEventType
+from app.domain.enums import (
+    DocumentStatus,
+    FlashcardStatus,
+    NotificationEventType,
+    QuestionType,
+    StudyEventType,
+)
 from app.domain.exceptions import NotFoundError, ServiceUnavailableError, ValidationError
 
 logger = logging.getLogger(__name__)
@@ -60,6 +67,7 @@ class StudyToolsService:
         self._subjects = SubjectRepository(session)
         self._retrieval = RetrievalService(session, settings, embeddings)
         self._progress = ProgressService(session)
+        self._notifications = NotificationService(session)
 
     # --- Notes (FR-NOTE-1) -------------------------------------------------
 
@@ -120,6 +128,14 @@ class StudyToolsService:
             resource_type="note",
             resource_id=note.id,
             resource_title=note.title,
+        )
+        self._notifications.create(
+            user_id,
+            NotificationEventType.NOTE_READY,
+            resource_type="note",
+            resource_id=note.id,
+            resource_title=note.title,
+            href=f"/notes.html?id={note.id}",
         )
         return note
 
@@ -215,6 +231,14 @@ class StudyToolsService:
             resource_type="quiz",
             resource_id=quiz.id,
             resource_title=quiz.title,
+        )
+        self._notifications.create(
+            user_id,
+            NotificationEventType.QUIZ_READY,
+            resource_type="quiz",
+            resource_id=quiz.id,
+            resource_title=quiz.title,
+            href=f"/quizzes.html?id={quiz.id}",
         )
         return quiz, questions
 
@@ -391,6 +415,14 @@ class StudyToolsService:
             resource_type="deck",
             resource_id=deck.id,
             resource_title=deck.title,
+        )
+        self._notifications.create(
+            user_id,
+            NotificationEventType.DECK_READY,
+            resource_type="deck",
+            resource_id=deck.id,
+            resource_title=deck.title,
+            href=f"/flashcards.html?id={deck.id}",
         )
         return deck, cards
 

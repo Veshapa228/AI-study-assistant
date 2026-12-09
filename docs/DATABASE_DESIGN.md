@@ -65,6 +65,7 @@ migration and re-embedding; `embedding_model` records which model produced each 
 | `flashcard_decks` | id, user_id, subject_id, document_id (nullable), title |
 | `flashcards` | id, deck_id, front, back, topic, status (`learning`/`known`), leitner_box (1–5), due_at, review_count, last_reviewed_at | Index on `(deck_id, due_at)` for due-card queries (FR-FLASH-2) |
 | `study_events` | id, user_id, event_type, subject_id, resource_type, resource_id, resource_title, created_at | Index `(user_id, created_at)` for streaks / Continue studying (FR-PROG-1/2) |
+| `notifications` | id, user_id, event_type, resource_type, resource_id, resource_title, href, read_at, created_at | Private inbox (FR-NOTIF-1); partial index on unread |
 | `llm_usage` | id, user_id, operation, provider, model, input_tokens, output_tokens, estimated_cost, created_at |
 
 **Weak topics** are computed by query (wrong answers grouped by `topic`), not stored.

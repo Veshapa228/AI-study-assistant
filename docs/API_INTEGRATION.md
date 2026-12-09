@@ -89,6 +89,7 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 | Flashcards ✅ | `GET`, `POST /decks`; `GET`, `DELETE /decks/{id}`; `GET /decks/{id}/review`; `PATCH /flashcards/{id}` | 🔒 | FR-FLASH-1/2 |
 | Progress ✅ | `GET /progress/summary`; `GET /progress/weak-topics` | 🔒 | FR-PROG-1, FR-PROG-2 |
 | Search ✅ | `GET /search?q=` | 🔒 | FR-SEARCH-1 |
+| Notifications | `GET /notifications`; `GET /notifications/unread-count`; `POST .../read`; `POST .../read-all`; `DELETE .../{id}` | 🔒 | FR-NOTIF-1 |
 | Admin | `GET /admin/users`; `PATCH`, `DELETE /admin/users/{id}`; `GET /admin/usage` | 🔒🛡️ | FR-ADMIN-1 |
 
 Detailed request/response schemas are added to this file in the phase that implements each area,
@@ -337,7 +338,24 @@ Quiz and deck links use `?id=` so the target page can open that resource directl
 Results are owner-scoped and case-insensitive; Georgian titles match by substring.
 Only names/titles (and document filenames) are searched — not subject descriptions or bodies.
 
-## 8. Contract change process
+## 8. Notifications (Phase 11 contracts)
+
+> **Status:** Implemented. Session required. Created when a document becomes ready/failed and when
+> notes/quizzes/decks are generated successfully (FR-NOTIF-1). Sync generation failures still return
+> the normal API error; failure event types are reserved for future durable async jobs.
+
+| Method | Path | Success |
+|---|---|---|
+| `GET` | `/notifications?limit&offset` | `200` `{ items, total, unread_count }` |
+| `GET` | `/notifications/unread-count` | `200` `{ unread_count }` |
+| `POST` | `/notifications/{id}/read` | `200` notification |
+| `POST` | `/notifications/read-all` | `200` `{ updated }` |
+| `DELETE` | `/notifications/{id}` | `204` |
+
+`event_type` values: `document_ready`, `document_failed`, `note_ready`, `note_failed`,
+`quiz_ready`, `quiz_failed`, `deck_ready`, `deck_failed`. Frontend translates via `notif.event.*`.
+
+## 9. Contract change process
 
 
 1. Propose the change in the pull request description (and update this file).

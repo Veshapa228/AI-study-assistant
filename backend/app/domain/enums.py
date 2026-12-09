@@ -91,3 +91,16 @@ class StudyEventType(StrEnum):
     FLASHCARD_REVIEWED = "flashcard_reviewed"
     SUBJECT_OPENED = "subject_opened"
     DOCUMENT_OPENED = "document_opened"
+
+
+class NotificationEventType(StrEnum):
+    """In-app notification kinds for background and generation work (FR-NOTIF-1)."""
+
+    DOCUMENT_READY = "document_ready"
+    DOCUMENT_FAILED = "document_failed"
+    NOTE_READY = "note_ready"
+    NOTE_FAILED = "note_failed"
+    QUIZ_READY = "quiz_ready"
+    QUIZ_FAILED = "quiz_failed"
+    DECK_READY = "deck_ready"
+    DECK_FAILED = "deck_failed"

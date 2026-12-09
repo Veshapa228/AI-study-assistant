@@ -46,6 +46,7 @@ ICONS = sorted(
         "light_mode",
         "menu",
         "menu_book",
+        "notifications",
         "picture_as_pdf",
         "progress_activity",
         "quiz",
