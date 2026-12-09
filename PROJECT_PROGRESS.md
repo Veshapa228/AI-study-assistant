@@ -12,7 +12,7 @@ _Last updated: 2026-12-10_
 | 9.2 | Record activity from notes/quizzes/decks/subjects/documents | ✅ Done |
 | 9.3 | Progress API: summary + weak-topics (FR-PROG-1/2) | ✅ Done |
 | 9.4 | Home dashboard UI (Continue studying, streak, charts) | ✅ Done |
-| 9.5 | Isolation tests + docs + PR — **do not merge without review** | 🔄 In progress |
+| 9.5 | Isolation tests + docs + [PR #9](https://github.com/Veshapa228/AI-study-assistant/pull/9) — **do not merge without review** | 🔄 In progress |
 
 ## Completed phases
 
