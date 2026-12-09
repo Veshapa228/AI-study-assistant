@@ -1,0 +1,5 @@
+Alembic migrations for the AI Study Assistant. See alembic.ini for common commands and
+docs/DATABASE_DESIGN.md for the schema and migration history.
+
+Rules: one developer creates a migration at a time; every migration is reviewed in a pull
+request; never edit a migration that has already been merged — create a new one instead.

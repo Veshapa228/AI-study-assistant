@@ -1,0 +1,151 @@
+# Continuous integration: every pull request and every push to main must pass these jobs.
+# The jobs run in parallel on fresh GitHub-hosted Linux machines.
+#
+# Third-party actions are pinned to a full commit SHA (with the version in a comment): a tag
+# like v7 can be moved to different code, a commit SHA cannot. Dependabot proposes updates.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# The workflow only needs to read the code; it cannot push or change repository settings.
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the older, now outdated run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend — lint, types, migrations, tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    services:
+      # Same image as compose.yaml, so tests run against the production database version.
+      db:
+        image: pgvector/pgvector:1.0.0-pg18-trixie
+        env:
+          POSTGRES_USER: study_assistant
+          # Throwaway credential for a database that exists only inside this CI run and is
+          # reachable only from the runner. It protects nothing and is not a real secret.
+          POSTGRES_PASSWORD: ci-only-throwaway
+          POSTGRES_DB: study_assistant_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U study_assistant -d study_assistant_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql+psycopg://study_assistant:ci-only-throwaway@127.0.0.1:5432/study_assistant_test
+      TEST_DATABASE_URL: postgresql+psycopg://study_assistant:ci-only-throwaway@127.0.0.1:5432/study_assistant_test
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13" # same uv as the Dockerfile
+          enable-cache: true
+
+      - name: Install dependencies exactly as locked
+        run: uv sync --locked
+
+      - name: Ruff lint
+        run: uv run ruff check --output-format=github
+
+      - name: Ruff format
+        run: uv run ruff format --check
+
+      - name: mypy (strict)
+        run: uv run mypy
+
+      - name: Apply migrations to an empty database
+        run: uv run alembic upgrade head
+
+      - name: Models and migrations are in sync
+        run: uv run alembic check
+
+      - name: Tests (unit and integration; never live provider calls)
+        run: uv run pytest -m "not live"
+
+  frontend:
+    name: Frontend — ESLint, Prettier
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+
+      - name: Install dev tools exactly as locked
+        run: npm ci
+
+      - name: Lint and format check
+        run: npm run check
+
+  docker:
+    name: Docker image — build and start
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the production image
+        run: docker build --tag ai-study-assistant:ci .
+
+      - name: Image runs as a non-root user
+        run: test "$(docker run --rm ai-study-assistant:ci id -u)" = "10001"
+
+      - name: Container starts and serves the API and the frontend
+        run: |
+          # Liveness does not need a database; the URL only has to be well-formed.
+          docker run --detach --name app --publish 127.0.0.1:8000:8000 \
+            --env DATABASE_URL=postgresql+psycopg://unused:unused@127.0.0.1:1/unused \
+            ai-study-assistant:ci
+          # Until uvicorn listens, Docker's port proxy accepts and then resets connections, so
+          # every error is retried (not only "connection refused").
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 \
+            http://127.0.0.1:8000/api/v1/health
+          curl --fail --silent --show-error http://127.0.0.1:8000/ | grep --quiet "<!doctype html>"
+
+      - name: Container logs
+        if: always()
+        run: docker logs app || true
+
+  secrets:
+    name: Secret scan — gitleaks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history: a secret deleted in a later commit is still leaked
+
+      - name: Install gitleaks (checksum verified)
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl --fail --silent --show-error --location --remote-name "${base}/${archive}"
+          curl --fail --silent --show-error --location --remote-name \
+            "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " ${archive}\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum --check
+          tar --extract --gzip --file "${archive}" gitleaks
+
+      - name: Scan the full Git history
+        run: ./gitleaks git --redact --verbose .

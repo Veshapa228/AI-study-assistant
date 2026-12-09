@@ -1,0 +1,27 @@
+# Dependabot opens pull requests that update dependencies. Each one runs through CI and is
+# reviewed like any other change. Monthly and grouped, so a two-person team is not flooded.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      javascript-dev-tools:
+        patterns: ["*"]

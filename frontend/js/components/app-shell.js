@@ -1,0 +1,219 @@
+// Application shell shared by every signed-in page: sidebar navigation, top bar, mobile drawer,
+// language picker and theme toggle. Pages contain empty <aside id="app-sidebar"> and
+// <header id="app-topbar"> landmarks; this module fills them, so navigation is defined once.
+
+import { getLanguage, LANGUAGES, setLanguage, t, translatePage } from '../i18n/index.js';
+import { followSystemTheme, getTheme, toggleTheme } from '../theme.js';
+import { el, icon } from '../utils/dom.js';
+
+// Items without `href` are not built yet and are shown as "Soon".
+const NAV_ITEMS = [
+  { id: 'dashboard', href: '/', icon: 'dashboard', activeIcon: 'dashboard-fill' },
+  { id: 'subjects', icon: 'menu_book' },
+  { id: 'chat', icon: 'forum' },
+  { id: 'notes', icon: 'description' },
+  { id: 'quizzes', icon: 'quiz' },
+  { id: 'flashcards', icon: 'style' },
+  { id: 'progress', icon: 'insights' },
+];
+const ACCOUNT_ITEM = { id: 'account', icon: 'account_circle' };
+
+// Matches the CSS breakpoint where the drawer becomes a permanent sidebar.
+const wideScreen = window.matchMedia('(min-width: 768px)');
+
+function navItem(item, activeId) {
+  const label = el('span', {
+    className: 'nav-link__label',
+    attrs: { 'data-i18n': `nav.${item.id}` },
+  });
+
+  if (!item.href) {
+    const placeholder = el(
+      'span',
+      {
+        className: 'nav-link',
+        attrs: { 'aria-disabled': 'true', 'data-i18n-attr': 'title:shell.comingSoonHint' },
+      },
+      [
+        icon(item.icon),
+        label,
+        el('span', { className: 'badge', attrs: { 'data-i18n': 'shell.comingSoon' } }),
+      ],
+    );
+    return el('li', {}, [placeholder]);
+  }
+
+  const isActive = item.id === activeId;
+  const attrs = { href: item.href, 'data-i18n-attr': `title:nav.${item.id}` };
+  if (isActive) attrs['aria-current'] = 'page';
+  const link = el('a', { className: 'nav-link', attrs }, [
+    icon(isActive ? (item.activeIcon ?? item.icon) : item.icon),
+    label,
+  ]);
+  return el('li', {}, [link]);
+}
+
+function createDrawer({ sidebar, column, backdrop }) {
+  let menuButton = null;
+  let isOpen = false;
+
+  function open() {
+    isOpen = true;
+    sidebar.classList.add('is-open');
+    backdrop.hidden = false;
+    column.inert = true; // keyboard focus and screen readers stay inside the drawer
+    menuButton?.setAttribute('aria-expanded', 'true');
+    sidebar.querySelector('.sidebar__close')?.focus();
+  }
+
+  function close({ restoreFocus = true } = {}) {
+    if (!isOpen) return;
+    isOpen = false;
+    sidebar.classList.remove('is-open');
+    backdrop.hidden = true;
+    column.inert = false;
+    menuButton?.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) menuButton?.focus();
+  }
+
+  backdrop.addEventListener('click', () => close());
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') close();
+  });
+  wideScreen.addEventListener('change', (event) => {
+    if (event.matches) close({ restoreFocus: false });
+  });
+
+  return {
+    open,
+    close,
+    setMenuButton(button) {
+      menuButton = button;
+    },
+  };
+}
+
+function buildSidebar(sidebar, activeNav, drawer) {
+  const closeButton = el(
+    'button',
+    {
+      className: 'icon-button sidebar__close',
+      attrs: { type: 'button', 'data-i18n-attr': 'aria-label:shell.closeMenu' },
+      on: { click: () => drawer.close() },
+    },
+    [icon('close')],
+  );
+
+  const brand = el('a', { className: 'brand', attrs: { href: '/' } }, [
+    el('span', { className: 'brand__mark' }, [icon('auto_stories')]),
+    el('span', { className: 'brand__name', attrs: { 'data-i18n': 'app.name' } }),
+  ]);
+
+  const mainNav = el('nav', { attrs: { 'data-i18n-attr': 'aria-label:shell.mainMenu' } }, [
+    el(
+      'ul',
+      { className: 'nav-list' },
+      NAV_ITEMS.map((item) => navItem(item, activeNav)),
+    ),
+  ]);
+
+  sidebar.replaceChildren(
+    el('div', { className: 'sidebar__section' }, [
+      el('div', { className: 'sidebar__brand' }, [brand, closeButton]),
+      mainNav,
+    ]),
+    el('div', { className: 'sidebar__section sidebar__section--bottom' }, [
+      el('ul', { className: 'nav-list' }, [navItem(ACCOUNT_ITEM, activeNav)]),
+    ]),
+  );
+}
+
+function buildTopbar(header, drawer) {
+  const menuButton = el(
+    'button',
+    {
+      className: 'icon-button topbar__menu-button',
+      attrs: {
+        type: 'button',
+        'aria-controls': 'app-sidebar',
+        'aria-expanded': 'false',
+        'data-i18n-attr': 'aria-label:shell.openMenu',
+      },
+      on: { click: () => drawer.open() },
+    },
+    [icon('menu')],
+  );
+  drawer.setMenuButton(menuButton);
+
+  const languageSelect = el(
+    'select',
+    {
+      className: 'select',
+      attrs: { id: 'language-select' },
+      on: { change: (event) => setLanguage(event.target.value) },
+    },
+    LANGUAGES.map(({ code, name }) =>
+      el('option', { text: name, attrs: { value: code, lang: code } }),
+    ),
+  );
+  languageSelect.value = getLanguage();
+
+  const languagePicker = el('div', { className: 'language-picker' }, [
+    el('label', {
+      className: 'visually-hidden',
+      attrs: { for: 'language-select', 'data-i18n': 'shell.language' },
+    }),
+    icon('translate'),
+    languageSelect,
+  ]);
+
+  const themeButton = el('button', {
+    className: 'icon-button',
+    attrs: { type: 'button', id: 'theme-toggle' },
+    on: { click: toggleTheme },
+  });
+  const renderThemeButton = () => {
+    const isDark = getTheme() === 'dark';
+    const label = t(isDark ? 'shell.themeToLight' : 'shell.themeToDark');
+    themeButton.replaceChildren(icon(isDark ? 'light_mode' : 'dark_mode'));
+    themeButton.setAttribute('aria-label', label);
+    themeButton.title = label;
+  };
+  renderThemeButton();
+  document.addEventListener('app:themechange', renderThemeButton);
+  document.addEventListener('app:languagechange', renderThemeButton);
+
+  header.replaceChildren(
+    el('div', { className: 'topbar__inner' }, [
+      menuButton,
+      el('div', { className: 'topbar__actions' }, [languagePicker, themeButton]),
+    ]),
+  );
+}
+
+/**
+ * Render the shell around the current page and translate the page.
+ * @param {object} options
+ * @param {string} options.activeNav - Id of the current navigation item, e.g. 'dashboard'.
+ * @param {string} options.titleKey - Translation key for the document title.
+ */
+export function mountAppShell({ activeNav, titleKey }) {
+  const sidebar = document.getElementById('app-sidebar');
+  const header = document.getElementById('app-topbar');
+  const column = document.querySelector('.app__column');
+  const backdrop = el('div', { className: 'drawer-backdrop', attrs: { hidden: '' } });
+  sidebar.before(backdrop);
+
+  const drawer = createDrawer({ sidebar, column, backdrop });
+  buildSidebar(sidebar, activeNav, drawer);
+  buildTopbar(header, drawer);
+
+  const renderTitle = () => {
+    document.title = t(titleKey);
+  };
+  renderTitle();
+  document.addEventListener('app:languagechange', renderTitle);
+
+  translatePage();
+  followSystemTheme();
+}

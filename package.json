@@ -1,0 +1,21 @@
+{
+  "name": "ai-study-assistant-frontend-tooling",
+  "private": true,
+  "description": "Development tools (lint and format) for the vanilla JavaScript frontend. Nothing here is shipped to the browser.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write frontend eslint.config.js package.json .prettierrc.json",
+    "format:check": "prettier --check frontend eslint.config.js package.json .prettierrc.json",
+    "check": "npm run lint && npm run format:check"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.2"
+  }
+}
