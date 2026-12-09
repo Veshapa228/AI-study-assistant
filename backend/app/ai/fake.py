@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
 
 from app.ai.types import EmbeddingInputType, EmbeddingResult
 
+_TOKEN = re.compile(r"\S+")
+
 
 class FakeEmbeddingClient:
-    """Hash-based unit vectors: same text → same vector; enough for isolation and wiring tests."""
+    """Bag-of-words style unit vectors so overlapping text ranks nearer than unrelated text."""
 
     def __init__(self, *, dimensions: int = 1024, model: str = "fake-embed-v1") -> None:
         if dimensions < 8:
@@ -26,9 +29,9 @@ class FakeEmbeddingClient:
         return self._dimensions
 
     def embed(self, texts: list[str], *, input_type: EmbeddingInputType) -> EmbeddingResult:
-        del input_type  # Fake ignores asymmetry; real Cohere uses input_type.
+        del input_type
         vectors = [_unit_vector(text, self._dimensions) for text in texts]
-        input_tokens = sum(max(1, len(text.split())) for text in texts)
+        input_tokens = sum(max(1, len(_TOKEN.findall(text))) for text in texts)
         return EmbeddingResult(
             vectors=vectors,
             model=self._model,
@@ -38,13 +41,13 @@ class FakeEmbeddingClient:
 
 
 def _unit_vector(text: str, dimensions: int) -> list[float]:
-    digest = hashlib.sha256(text.encode("utf-8")).digest()
-    values: list[float] = []
-    while len(values) < dimensions:
-        digest = hashlib.sha256(digest).digest()
-        for byte in digest:
-            values.append((byte / 255.0) * 2.0 - 1.0)
-            if len(values) >= dimensions:
-                break
+    values = [0.0] * dimensions
+    tokens = _TOKEN.findall(text.lower()) or ["_empty_"]
+    for token in tokens:
+        digest = hashlib.sha256(token.encode("utf-8")).digest()
+        for offset in range(0, min(len(digest), 16)):
+            index = digest[offset] % dimensions
+            sign = 1.0 if digest[(offset + 1) % len(digest)] % 2 == 0 else -1.0
+            values[index] += sign
     norm = math.sqrt(sum(v * v for v in values)) or 1.0
     return [v / norm for v in values]

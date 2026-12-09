@@ -1,0 +1,303 @@
+import { requireAuth } from '../api/auth.js';
+import {
+  createConversation,
+  deleteConversation,
+  listConversations,
+  listMessages,
+  streamMessage,
+} from '../api/chat.js';
+import { mountAppShell } from '../components/app-shell.js';
+import { t } from '../i18n/index.js';
+import { el, icon } from '../utils/dom.js';
+import { errorMessage } from '../utils/errors.js';
+
+const newChatButton = document.getElementById('new-chat');
+const listLoading = document.getElementById('chat-list-loading');
+const listError = document.getElementById('chat-list-error');
+const listEmpty = document.getElementById('chat-list-empty');
+const listEl = document.getElementById('chat-list');
+const panelTitle = document.getElementById('chat-panel-title');
+const messagesEl = document.getElementById('chat-messages');
+const chatError = document.getElementById('chat-error');
+const form = document.getElementById('chat-form');
+const input = document.getElementById('chat-input');
+const sendButton = document.getElementById('chat-send');
+
+/** @type {Array<{id: string, title: string, scope_type: string, updated_at: string}>} */
+let conversations = [];
+/** @type {string|null} */
+let activeId = null;
+let sending = false;
+
+function showChatError(message) {
+  chatError.textContent = message;
+  chatError.hidden = !message;
+}
+
+function showListError(message) {
+  listError.textContent = message;
+  listError.hidden = !message;
+}
+
+function setSending(value) {
+  sending = value;
+  sendButton.disabled = value;
+  input.disabled = value;
+  newChatButton.disabled = value;
+}
+
+function conversationItem(conversation) {
+  const isActive = conversation.id === activeId;
+  const button = el(
+    'button',
+    {
+      className: `chat-list__item${isActive ? ' is-active' : ''}`,
+      attrs: {
+        type: 'button',
+        'aria-current': isActive ? 'true' : 'false',
+      },
+      on: {
+        click: () => {
+          void selectConversation(conversation.id);
+        },
+      },
+    },
+    [
+      el('span', { className: 'chat-list__item-title', text: conversation.title }),
+      el(
+        'button',
+        {
+          className: 'icon-button chat-list__delete',
+          attrs: {
+            type: 'button',
+            'aria-label': t('chat.delete'),
+            title: t('chat.delete'),
+          },
+          on: {
+            click: (event) => {
+              event.stopPropagation();
+              void removeConversation(conversation.id);
+            },
+          },
+        },
+        [icon('close', 'icon--sm')],
+      ),
+    ],
+  );
+  return el('li', {}, [button]);
+}
+
+function renderConversationList() {
+  listEmpty.hidden = conversations.length > 0;
+  listEl.hidden = conversations.length === 0;
+  listEl.replaceChildren(...conversations.map(conversationItem));
+}
+
+function sourceList(sources) {
+  if (!sources?.length) return null;
+  return el('ul', { className: 'chat-sources' }, [
+    el('li', { className: 'chat-sources__heading', text: t('chat.sources') }),
+    ...sources.map((source) =>
+      el('li', {
+        className: 'chat-sources__item',
+        text: `[${source.rank}] ${source.source_label}`,
+      }),
+    ),
+  ]);
+}
+
+function appendMessage({ role, content, sources = [] }) {
+  const bubble = el(
+    'article',
+    {
+      className: `chat-message chat-message--${role}`,
+    },
+    [
+      el('p', { className: 'chat-message__role', text: t(`chat.role.${role}`) }),
+      el('div', { className: 'chat-message__body', text: content }),
+      sourceList(sources),
+    ],
+  );
+  messagesEl.append(bubble);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return bubble;
+}
+
+function updateAssistantBubble(bubble, content, sources) {
+  const body = bubble.querySelector('.chat-message__body');
+  if (body) body.textContent = content;
+  const existing = bubble.querySelector('.chat-sources');
+  existing?.remove();
+  const list = sourceList(sources);
+  if (list) bubble.append(list);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+async function loadConversations() {
+  showListError('');
+  try {
+    const data = await listConversations();
+    conversations = data.items;
+    renderConversationList();
+  } catch (error) {
+    showListError(errorMessage(error));
+  } finally {
+    listLoading.hidden = true;
+  }
+}
+
+function clearMessages() {
+  messagesEl.replaceChildren();
+}
+
+async function selectConversation(conversationId) {
+  if (sending) return;
+  activeId = conversationId;
+  renderConversationList();
+  showChatError('');
+  clearMessages();
+  const conversation = conversations.find((item) => item.id === conversationId);
+  panelTitle.textContent = conversation?.title ?? t('chat.readyTitle');
+
+  try {
+    const data = await listMessages(conversationId);
+    for (const message of data.items) {
+      appendMessage({
+        role: message.role,
+        content: message.content,
+        sources: message.sources ?? [],
+      });
+    }
+  } catch (error) {
+    showChatError(errorMessage(error));
+  }
+}
+
+async function startNewChat() {
+  if (sending) return;
+  showChatError('');
+  try {
+    const conversation = await createConversation({ scope_type: 'all' });
+    conversations = [conversation, ...conversations.filter((item) => item.id !== conversation.id)];
+    renderConversationList();
+    activeId = conversation.id;
+    clearMessages();
+    panelTitle.textContent = conversation.title;
+    input.focus();
+    renderConversationList();
+  } catch (error) {
+    showChatError(errorMessage(error));
+  }
+}
+
+async function removeConversation(conversationId) {
+  if (sending) return;
+  if (!window.confirm(t('chat.deleteConfirm'))) return;
+  try {
+    await deleteConversation(conversationId);
+    conversations = conversations.filter((item) => item.id !== conversationId);
+    if (activeId === conversationId) {
+      activeId = null;
+      clearMessages();
+      panelTitle.textContent = t('chat.readyTitle');
+    }
+    renderConversationList();
+  } catch (error) {
+    showChatError(errorMessage(error));
+  }
+}
+
+async function ensureConversation() {
+  if (activeId) return activeId;
+  const conversation = await createConversation({ scope_type: 'all' });
+  conversations = [conversation, ...conversations];
+  activeId = conversation.id;
+  renderConversationList();
+  panelTitle.textContent = conversation.title;
+  return activeId;
+}
+
+async function handleSubmit(event) {
+  event.preventDefault();
+  if (sending) return;
+  const content = input.value.trim();
+  if (!content) {
+    showChatError(t('chat.emptyMessage'));
+    return;
+  }
+  showChatError('');
+  setSending(true);
+
+  let conversationId;
+  try {
+    conversationId = await ensureConversation();
+  } catch (error) {
+    setSending(false);
+    showChatError(errorMessage(error));
+    return;
+  }
+
+  appendMessage({ role: 'user', content });
+  input.value = '';
+  const assistantBubble = appendMessage({ role: 'assistant', content: '' });
+  let answer = '';
+  /** @type {import('../api/chat.js').ChatSource[]} */
+  let sources = [];
+
+  try {
+    await streamMessage(conversationId, content, {
+      onToken(text) {
+        answer += text;
+        updateAssistantBubble(assistantBubble, answer, sources);
+      },
+      onSources(items) {
+        sources = items;
+        updateAssistantBubble(assistantBubble, answer, sources);
+      },
+      onDone() {
+        // Refresh title if the backend renamed "New chat".
+        void loadConversations().then(() => {
+          const current = conversations.find((item) => item.id === conversationId);
+          if (current) panelTitle.textContent = current.title;
+          renderConversationList();
+        });
+      },
+      onError(error) {
+        showChatError(error.message || t('error.generic'));
+        if (!answer) {
+          updateAssistantBubble(assistantBubble, t('chat.failedAnswer'), []);
+        }
+      },
+    });
+  } catch (error) {
+    showChatError(errorMessage(error));
+    if (!answer) {
+      updateAssistantBubble(assistantBubble, t('chat.failedAnswer'), []);
+    }
+  } finally {
+    setSending(false);
+    input.focus();
+  }
+}
+
+newChatButton.addEventListener('click', () => {
+  void startNewChat();
+});
+form.addEventListener('submit', (event) => {
+  void handleSubmit(event);
+});
+input.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    form.requestSubmit();
+  }
+});
+
+const user = await requireAuth();
+mountAppShell({ activeNav: 'chat', titleKey: 'chat.documentTitle', user });
+await loadConversations();
+if (conversations.length > 0) {
+  await selectConversation(conversations[0].id);
+} else {
+  input.focus();
+}

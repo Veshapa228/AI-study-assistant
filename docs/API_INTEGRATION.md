@@ -81,8 +81,8 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 | Subjects | `GET`, `POST /subjects`; `GET`, `PATCH`, `DELETE /subjects/{id}` | 🔒 | FR-SUBJ-1 |
 | Documents | `GET /documents?subject_id=`; `POST /documents` | 🔒 | FR-DOC-1, FR-DOC-2, FR-DOC-5 |
 | Documents | `GET`, `DELETE /documents/{id}`; `POST /documents/{id}/retry` | 🔒 | FR-DOC-3, FR-DOC-5 |
-| Chat | `GET`, `POST /conversations`; `GET`, `PATCH`, `DELETE /conversations/{id}` | 🔒 | FR-CHAT-1, FR-CHAT-6 |
-| Chat | `GET`, `POST /conversations/{id}/messages` | 🔒 | FR-CHAT-2 … FR-CHAT-6 |
+| Chat ✅ | `GET`, `POST /conversations`; `GET`, `PATCH`, `DELETE /conversations/{id}` | 🔒 | FR-CHAT-1, FR-CHAT-6 |
+| Chat ✅ | `GET`, `POST /conversations/{id}/messages` | 🔒 | FR-CHAT-2 … FR-CHAT-6 (web search FR-CHAT-4 deferred) |
 | Notes | `GET`, `POST /notes`; `GET`, `DELETE /notes/{id}` | 🔒 | FR-NOTE-1 |
 | Quizzes | `GET`, `POST /quizzes`; `GET`, `DELETE /quizzes/{id}` | 🔒 | FR-QUIZ-1 |
 | Quizzes | `GET`, `POST /quizzes/{id}/attempts` | 🔒 | FR-QUIZ-2 |
@@ -218,7 +218,72 @@ upload request. They set the document to `failed` with an `error_message`:
 
 List queries always filter by the authenticated owner; `subject_id` is optional (all subjects).
 
-## 5. Contract change process
+## 5. Conversations and chat (Phase 6 contracts)
+
+> **Status:** Implemented on `feature/chat`. Session required. Web search toggle (FR-CHAT-4) is
+> deferred to Phase 7.
+
+**Conversation**
+
+```json
+{
+  "id": "uuid",
+  "title": "New chat",
+  "scope_type": "all",
+  "scope_document_id": null,
+  "scope_subject_id": null,
+  "created_at": "…",
+  "updated_at": "…"
+}
+```
+
+`scope_type` is `all`, `document`, or `subject`. Document/subject scopes must reference the
+caller's own resources (`404` otherwise).
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| `GET` | `/conversations?limit&offset` | — | `200` `{ "items": [Conversation], "total" }` |
+| `POST` | `/conversations` | `{ scope_type, scope_document_id?, scope_subject_id?, title? }` | `201` Conversation |
+| `GET` | `/conversations/{id}` | — | `200` Conversation |
+| `PATCH` | `/conversations/{id}` | `{ title }` | `200` Conversation |
+| `DELETE` | `/conversations/{id}` | — | `204` |
+
+**Message**
+
+```json
+{
+  "id": "uuid",
+  "role": "assistant",
+  "content": "…",
+  "web_search_used": false,
+  "created_at": "…",
+  "sources": [
+    {
+      "rank": 1,
+      "source_type": "document",
+      "source_label": "notes.pdf · p.2",
+      "chunk_id": "uuid",
+      "url": null
+    }
+  ]
+}
+```
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| `GET` | `/conversations/{id}/messages?limit&offset` | — | `200` `{ "items": [Message], "total" }` |
+| `POST` | `/conversations/{id}/messages` | `{ content }` (1–8000 chars) | `200` `text/event-stream` |
+
+SSE events from `POST .../messages`:
+
+| Event | Data |
+|---|---|
+| `token` | `{ "text": "…" }` fragment |
+| `sources` | `{ "items": [ source… ] }` |
+| `done` | `{ "message_id", "usage": { "input_tokens", "output_tokens" } }` |
+| `error` | `{ "code", "message", "details" }` |
+
+## 6. Contract change process
 
 
 1. Propose the change in the pull request description (and update this file).

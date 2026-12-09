@@ -1,0 +1,62 @@
+"""Request/response schemas for conversations and messages."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, Field
+
+from app.domain.enums import ConversationScope
+
+
+class ConversationCreate(BaseModel):
+    scope_type: ConversationScope
+    scope_document_id: uuid.UUID | None = None
+    scope_subject_id: uuid.UUID | None = None
+    title: str | None = Field(default=None, max_length=200)
+
+
+class ConversationUpdate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+class ConversationOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    scope_type: str
+    scope_document_id: uuid.UUID | None
+    scope_subject_id: uuid.UUID | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class ConversationListOut(BaseModel):
+    items: list[ConversationOut]
+    total: int
+
+
+class MessageCreate(BaseModel):
+    content: str = Field(min_length=1, max_length=8000)
+
+
+class MessageSourceOut(BaseModel):
+    rank: int
+    source_type: str
+    source_label: str
+    chunk_id: uuid.UUID | None
+    url: str | None
+
+
+class MessageOut(BaseModel):
+    id: uuid.UUID
+    role: str
+    content: str
+    web_search_used: bool
+    created_at: datetime
+    sources: list[MessageSourceOut] = Field(default_factory=list)
+
+
+class MessageListOut(BaseModel):
+    items: list[MessageOut]
+    total: int
