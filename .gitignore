@@ -1,0 +1,58 @@
+# ----------------------------------------------------------------------
+# Secrets and local configuration — NEVER commit these
+# ----------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# ----------------------------------------------------------------------
+# Python
+# ----------------------------------------------------------------------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# ----------------------------------------------------------------------
+# JavaScript tooling
+# ----------------------------------------------------------------------
+node_modules/
+npm-debug.log*
+
+# ----------------------------------------------------------------------
+# Application runtime data (uploaded user files, local storage).
+# Anchored to the root so source folders such as backend/app/data/ stay tracked.
+# ----------------------------------------------------------------------
+/uploads/
+/data/
+*.log
+
+# ----------------------------------------------------------------------
+# Test / sample documents — may contain copyrighted or personal material
+# ----------------------------------------------------------------------
+/samples/
+/evals/data/private/
+
+# ----------------------------------------------------------------------
+# Editors and operating systems
+# ----------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,21 @@
+# Normalize all text files to LF line endings, both in the repository and
+# in the working tree. Linux containers fail on shell scripts with CRLF.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# Binary files — never modify
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.webp binary
+*.pdf  binary
+*.docx binary
+*.pptx binary
+*.woff binary
+*.woff2 binary
