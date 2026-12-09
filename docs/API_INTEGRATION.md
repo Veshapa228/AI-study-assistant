@@ -370,6 +370,14 @@ Only names/titles (and document filenames) are searched — not subject descript
 |---|---|---|
 | `GET` | `/account/usage` | `200` `{ chat, embedding }` each `{ kind, used, limit, remaining, period_start }` |
 
+### Operator notes
+
+| Topic | Behaviour |
+|---|---|
+| Reset period | Calendar month in **UTC** (`period_start` = first day of the UTC month). Not a per-user billing anniversary. |
+| Concurrency | Check-then-use without reservation; two parallel requests near the limit can both pass. Acceptable at current scale. |
+| Chat coupling | Grounded chat needs query embedding, so chat requires **both** chat and embedding headroom. Exhausted embed quota also blocks chat/notes/quiz/deck generation even if chat tokens remain. |
+
 ## 10. Contract change process
 
 

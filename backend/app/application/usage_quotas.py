@@ -1,4 +1,9 @@
-"""Per-user monthly AI token quotas (FR-USAGE-1, NFR-COST-1)."""
+"""Per-user monthly AI token quotas (FR-USAGE-1, NFR-COST-1).
+
+Budgets reset on the UTC calendar month (not a per-user anniversary). Enforcement is
+check-then-use without reservation, so concurrent requests near the limit can both pass.
+Grounded chat and study-tool generation also require embedding headroom for query vectors.
+"""
 
 from __future__ import annotations
 

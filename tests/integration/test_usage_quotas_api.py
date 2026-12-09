@@ -183,25 +183,38 @@ def test_chat_quota_does_not_block_other_user(
     assert response.headers["content-type"].startswith("text/event-stream")
 
 
-def test_notes_generation_blocked_when_chat_quota_exhausted(
-    user_a: UserClient, app: FastAPI
-) -> None:
-    assert user_a.user_id is not None
-    subject = _create_subject(user_a, f"Quota {uuid.uuid4().hex[:6]}")
-    upload = user_a.post(
+def _ready_subject(user: UserClient, label: str) -> str:
+    subject = _create_subject(user, f"{label} {uuid.uuid4().hex[:6]}")
+    upload = user.post(
         "/api/v1/documents",
         data={"subject_id": subject["id"]},
         files={"file": ("notes.pdf", build_pdf("Quota topic alpha."), "application/pdf")},
     )
     assert upload.status_code == 201
-    assert _process(user_a, upload.json()["id"])["status"] == "ready"
+    assert _process(user, upload.json()["id"])["status"] == "ready"
+    return str(subject["id"])
 
-    _add_usage(app, user_a.user_id, operation="notes", tokens=1000)
 
-    response = user_a.post(
-        "/api/v1/notes",
-        json={"subject_id": subject["id"], "language_hint": "English"},
-    )
+@pytest.mark.parametrize(
+    ("operation", "path", "payload"),
+    [
+        ("notes", "/api/v1/notes", {"language_hint": "English"}),
+        ("quiz", "/api/v1/quizzes", {"question_count": 3, "language_hint": "English"}),
+        ("flashcards", "/api/v1/decks", {"card_count": 4, "language_hint": "English"}),
+    ],
+)
+def test_study_tools_blocked_when_chat_quota_exhausted(
+    user_a: UserClient,
+    app: FastAPI,
+    operation: str,
+    path: str,
+    payload: dict[str, object],
+) -> None:
+    assert user_a.user_id is not None
+    subject_id = _ready_subject(user_a, "Quota")
+    _add_usage(app, user_a.user_id, operation=operation, tokens=1000)
+
+    response = user_a.post(path, json={"subject_id": subject_id, **payload})
     assert response.status_code == 429
     assert response.json()["error"]["code"] == "USAGE_QUOTA_EXCEEDED"
 
