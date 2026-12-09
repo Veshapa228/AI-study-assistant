@@ -1,21 +1,22 @@
 # Deployment — AI Study Assistant
 
-> **Status: 🚧 In progress.** The local Docker setup (section 2) is implemented since step 2.5.
-> Production hosting is decided in Phase 11. Nothing is deployed yet.
+> **Status:** Local Docker (section 2) is implemented. Production VPS path (ADR 0012 / Phase 13)
+> is documented here; nothing is hosted until you provision a server and set secrets.
 
 ## 1. Environments
 
 | | Development | Test | Production |
 |---|---|---|---|
 | Purpose | Daily development | Automated tests (local and CI) | Hosted demo |
-| Database | PostgreSQL + pgvector in Docker | Separate test database | Managed PostgreSQL or protected container |
+| Database | PostgreSQL + pgvector in Docker | Separate test database | Postgres container on the VPS (port unpublished) |
 | DB port | Published on `127.0.0.1` only | Internal | Never public |
 | App server | uvicorn with auto-reload | — | uvicorn without reload |
-| Email | Mailpit (catches all mail locally) | Fake sender | Transactional email provider |
-| AI providers | Real, low quotas | Fakes | Real, per-user quotas |
-| Secrets | Local `.env` (git-ignored) | Test values | Platform secret manager |
+| Edge | — | — | Caddy (HTTPS + reverse proxy) |
+| Email | Mailpit (catches all mail locally) | Fake sender | Transactional SMTP (TLS) |
+| AI providers | Real, low quotas | Fakes | Real keys required; per-user quotas |
+| Secrets | Local `.env` (git-ignored) | Test values | Host `.env` or secret manager |
 | Logs | Human-readable | Minimal | Structured JSON, no sensitive data |
-| HTTPS | No (`Secure` cookie flag off) | No | Required |
+| HTTPS | No (`Secure` cookie flag off) | No | Required (`__Host-` cookies) |
 
 ## 2. Containers
 
@@ -24,19 +25,22 @@
 | `app` | Project `Dockerfile` (`python:3.12-slim-trixie`, uv 0.13.13) | dev, prod | FastAPI API and the static frontend (`frontend/`, same origin) | ✅ |
 | `db` | `pgvector/pgvector:1.0.0-pg18-trixie` | dev, prod | PostgreSQL 18 with pgvector 1.0.0, named volume `pgdata` | ✅ |
 | `mailpit` | `axllent/mailpit:v1.34` | dev only | Catches all outgoing email locally | ✅ |
-| `worker` | Project image (different command) | dev, prod | Document processing | 📋 Phase 4 |
-| `caddy` | Official image | prod only (VPS option) | HTTPS and reverse proxy | 📋 Phase 11 |
+| `worker` | Project image (different command) | dev, prod | Document processing | ✅ |
+| `caddy` | `caddy:2.10-alpine` | prod only | HTTPS and reverse proxy | ✅ Phase 13 |
 
 Files:
 
 | File | Purpose |
 |---|---|
-| `Dockerfile` | Two-stage build: dependencies installed from `uv.lock` (no dev tools), then copied into a clean runtime image that runs as non-root user `app` (uid 10001) |
-| `.dockerignore` | Keeps `.env`, `.git`, `.venv`, tests and docs out of the build context and image |
-| `compose.yaml` | Base services (`db`, `app`); no ports published except the app on `127.0.0.1` |
-| `compose.dev.yaml` | Development override: database port on `127.0.0.1`, Mailpit, test database, auto-reload with the source folder mounted |
-| `docker/postgres/init/` | Scripts run **only when the database volume is first created** (creates `study_assistant_test`) |
+| `Dockerfile` | Two-stage build: dependencies from `uv.lock`, non-root user `app` (uid 10001) |
+| `.dockerignore` | Keeps `.env`, `.git`, `.venv`, tests and docs out of the image |
+| `compose.yaml` | Base services (`db`, `app`, `worker`) |
+| `compose.dev.yaml` | Dev override: DB port, Mailpit, test DB, auto-reload |
+| `compose.prod.yaml` | Prod override: `APP_ENV=production`, JSON logs, Caddy |
+| `docker/Caddyfile` | TLS termination → `app:8000` |
+| `docker/postgres/init/` | Creates `study_assistant_test` on first volume init |
 | `.env.example` | Template for the git-ignored `.env` |
+| `scripts/backup-postgres.ps1` | `pg_dump` gzip backup via Compose |
 
 Migrations run as an explicit command, never automatically on startup.
 
@@ -72,21 +76,70 @@ Notes:
 - Auto-reload inside the container uses file polling (`WATCHFILES_FORCE_POLLING`), because file
   change events do not cross from Windows into Linux containers.
 
-## 3. Development simplifications (to be revisited in Phase 11)
+## 3. Production (VPS + Compose + Caddy, ADR 0012)
 
-- A single database role is used locally. Production will use a restricted application role
-  (data access only) and a separate migration/owner role (least privilege).
+### Decision summary
 
-## 4. Hosting options (decision in Phase 11)
+| Choice | Selection |
+|---|---|
+| Host | Single VPS (Hetzner / DigitalOcean / Lightsail class) |
+| Runtime | `compose.yaml` + `compose.prod.yaml` |
+| TLS | Caddy automatic HTTPS (`DOMAIN` in `.env`) |
+| Email | SMTP with TLS to a transactional provider |
+| Files | Named volume `uploads` on the VPS (ADR 0007) |
 
-| Option | Pros | Cons |
-|---|---|---|
-| VPS (e.g. Hetzner, DigitalOcean, Lightsail) + Docker Compose + Caddy | Cheapest, identical to development, full control | We manage OS updates, firewall, backups |
-| Container PaaS (e.g. Render, Railway, Fly.io, Cloud Run, Azure Container Apps) + managed PostgreSQL with pgvector | Less operations work, managed backups | Higher cost; ephemeral disks require object storage; worker needs a second service; streaming support must be verified |
+### Pre-flight checklist
 
-Requirements for any host: long-lived streaming responses, two processes (app and worker),
-PostgreSQL with pgvector, persistent file storage, transactional email, HTTPS, automated backups.
+1. DNS `A`/`AAAA` for `DOMAIN` points at the VPS.
+2. Firewall allows 22, 80, 443 only (no public Postgres).
+3. `.env` on the server (never committed) includes at least:
 
-## 5. Backups (production)
+| Variable | Production expectation |
+|---|---|
+| `APP_ENV` | `production` |
+| `APP_ORIGIN` | `https://your.domain` (must match the browser URL) |
+| `DOMAIN` | Hostname only for Caddy (e.g. `study.example.com`) |
+| `LOG_FORMAT` | `json` (enforced) |
+| `SMTP_*` | Real relay; `SMTP_USE_TLS=true` |
+| `COHERE_API_KEY` / `OPENAI_API_KEY` | Required (fake providers refused) |
+| `TAVILY_API_KEY` | Required unless you empty `WEB_SEARCH_ALLOWLIST` |
+| `POSTGRES_PASSWORD` | Strong unique password |
 
-Scheduled `pg_dump` of the database and backup of the uploads volume, with periodic restore tests.
+Production settings refuse `http://` origins, `LOG_FORMAT=text`, non-TLS SMTP, and
+`fake` AI providers.
+
+### Bring-up
+
+```powershell
+# On the VPS, from the cloned repo root after configuring .env:
+docker compose -f compose.yaml -f compose.prod.yaml up -d --build --wait
+docker compose -f compose.yaml -f compose.prod.yaml run --rm app `
+  alembic upgrade head
+uv run python scripts/create_admin.py --email admin@example.com --password '...' --name Admin
+curl.exe -s https://your.domain/api/v1/health/ready
+```
+
+App remains on `127.0.0.1:8000` for local admin checks; public users hit Caddy on 443.
+
+### Backups
+
+```powershell
+.\scripts\backup-postgres.ps1 -OutputDir D:\backups\study-assistant
+```
+
+Also copy or snapshot the Docker volume `uploads`. Schedule both; periodically restore
+`pg_dump` output into a disposable database to verify the backup.
+
+### Least privilege (follow-up)
+
+Development uses one database role. Production can later split an application role
+(DML only) from a migration/owner role; not required for the first VPS demo.
+
+## 4. Hosting options (rejected for now)
+
+| Option | Why not first |
+|---|---|
+| Container PaaS + managed Postgres | Extra cost; uploads/SSE/worker wiring is harder |
+| Kubernetes | Operational overhead exceeds team size |
+
+Revisit if the demo outgrows a single VPS.

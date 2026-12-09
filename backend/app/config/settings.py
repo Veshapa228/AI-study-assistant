@@ -162,6 +162,29 @@ class Settings(BaseSettings):
             )
         return self
 
+    @model_validator(mode="after")
+    def _check_production_hardening(self) -> Self:
+        """Refuse insecure or demo-only configuration when APP_ENV=production (ADR 0012)."""
+        if self.app_env != "production":
+            return self
+        if not self.app_origin.lower().startswith("https://"):
+            raise ValueError("APP_ORIGIN must use https:// in production")
+        if self.log_format != "json":
+            raise ValueError("LOG_FORMAT must be json in production")
+        if not self.smtp_use_tls:
+            raise ValueError("SMTP_USE_TLS must be true in production")
+        if self.embedding_provider == "fake":
+            raise ValueError("EMBEDDING_PROVIDER=fake is not allowed in production")
+        if self.chat_provider == "fake":
+            raise ValueError("CHAT_PROVIDER=fake is not allowed in production")
+        if self.web_search_provider == "fake":
+            raise ValueError("WEB_SEARCH_PROVIDER=fake is not allowed in production")
+        if self.cohere_api_key is None or not self.cohere_api_key.get_secret_value().strip():
+            raise ValueError("COHERE_API_KEY is required in production")
+        if self.openai_api_key is None or not self.openai_api_key.get_secret_value().strip():
+            raise ValueError("OPENAI_API_KEY is required in production")
+        return self
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _normalize_log_level(cls, value: object) -> object:
