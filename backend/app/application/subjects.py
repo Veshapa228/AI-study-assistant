@@ -14,6 +14,7 @@ from app.data.repositories.subjects import SubjectRepository
 from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
 
 SUBJECT_NAME_MAX_LENGTH = 100
+SUBJECT_DESCRIPTION_MAX_LENGTH = 500
 
 
 class SubjectService:
@@ -31,22 +32,34 @@ class SubjectService:
         subject = self.require_subject(user, subject_id)
         return subject, self._subjects.document_count(subject)
 
-    def create_subject(self, user: User, *, name: str) -> Subject:
+    def create_subject(self, user: User, *, name: str, description: str | None = None) -> Subject:
         cleaned = _clean_name(name)
         self._ensure_name_available(user, cleaned)
-        subject = Subject(user_id=user.id, name=cleaned)
+        subject = Subject(
+            user_id=user.id, name=cleaned, description=_clean_description(description)
+        )
         self._session.add(subject)
         self._flush_unique_name()
         return subject
 
-    def rename_subject(
-        self, user: User, subject_id: uuid.UUID, *, name: str
+    def update_subject(
+        self,
+        user: User,
+        subject_id: uuid.UUID,
+        *,
+        name: str | None = None,
+        description: str | None = None,
+        change_description: bool = False,
     ) -> tuple[Subject, int]:
+        """Rename the subject and/or change its description (``None`` or blank removes it)."""
         subject = self.require_subject(user, subject_id)
-        cleaned = _clean_name(name)
-        if cleaned.lower() != subject.name.lower():
-            self._ensure_name_available(user, cleaned)
-        subject.name = cleaned
+        if name is not None:
+            cleaned = _clean_name(name)
+            if cleaned.lower() != subject.name.lower():
+                self._ensure_name_available(user, cleaned)
+            subject.name = cleaned
+        if change_description:
+            subject.description = _clean_description(description)
         self._flush_unique_name()
         return subject, self._subjects.document_count(subject)
 
@@ -85,6 +98,18 @@ def _clean_name(name: str) -> str:
             details={"field": "name"},
         )
     return cleaned
+
+
+def _clean_description(description: str | None) -> str | None:
+    if description is None:
+        return None
+    cleaned = description.strip()
+    if len(cleaned) > SUBJECT_DESCRIPTION_MAX_LENGTH:
+        raise ValidationError(
+            f"Description must be at most {SUBJECT_DESCRIPTION_MAX_LENGTH} characters.",
+            details={"field": "description"},
+        )
+    return cleaned or None
 
 
 def _duplicate_name_error() -> ConflictError:

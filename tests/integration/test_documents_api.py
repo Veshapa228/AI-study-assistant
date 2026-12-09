@@ -210,6 +210,7 @@ def test_state_changing_requests_require_csrf(user_a: UserClient) -> None:
 def test_subject_lifecycle(user_a: UserClient) -> None:
     subject = _create_subject(user_a, "  Discrete   Mathematics ")
     assert subject["name"] == "Discrete Mathematics"
+    assert subject["description"] is None
     assert subject["document_count"] == 0
 
     duplicate = user_a.post("/api/v1/subjects", json={"name": "discrete mathematics"})
@@ -222,6 +223,14 @@ def test_subject_lifecycle(user_a: UserClient) -> None:
     assert renamed.json()["name"] == "Discrete Math"
     recased = user_a.patch(f"/api/v1/subjects/{subject['id']}", json={"name": "discrete math"})
     assert recased.status_code == 200
+
+    described = user_a.patch(
+        f"/api/v1/subjects/{subject['id']}", json={"description": "  Graphs and logic  "}
+    )
+    assert described.json()["description"] == "Graphs and logic"
+    assert described.json()["name"] == "discrete math"
+    cleared = user_a.patch(f"/api/v1/subjects/{subject['id']}", json={"description": ""})
+    assert cleared.json()["description"] is None
 
     listing = user_a.get("/api/v1/subjects").json()
     assert [item["name"] for item in listing["items"]] == ["discrete math"]

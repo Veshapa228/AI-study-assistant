@@ -10,7 +10,7 @@ import { el, icon } from '../utils/dom.js';
 // Items without `href` are not built yet and are shown as "Soon".
 const NAV_ITEMS = [
   { id: 'dashboard', href: '/', icon: 'dashboard', activeIcon: 'dashboard-fill' },
-  { id: 'subjects', icon: 'menu_book' },
+  { id: 'subjects', href: '/subjects.html', icon: 'menu_book' },
   { id: 'chat', icon: 'forum' },
   { id: 'notes', icon: 'description' },
   { id: 'quizzes', icon: 'quiz' },

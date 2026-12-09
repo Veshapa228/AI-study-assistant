@@ -51,7 +51,7 @@ async function readJson(response) {
  * @param {string} path - Path below /api/v1, e.g. '/health/ready'.
  * @param {object} [options]
  * @param {string} [options.method]
- * @param {unknown} [options.body] - Serialised as JSON.
+ * @param {unknown} [options.body] - Serialised as JSON; FormData (file uploads) is sent as is.
  * @param {number} [options.timeoutMs]
  * @param {AbortSignal} [options.signal] - Lets the caller cancel the request.
  * @returns {Promise<any>} The parsed JSON body (null for empty responses).
@@ -74,7 +74,10 @@ export async function apiRequest(
     credentials: 'same-origin',
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   };
-  if (body !== undefined) {
+  if (body instanceof FormData) {
+    // The browser sets the multipart Content-Type, including its boundary.
+    init.body = body;
+  } else if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
     init.body = JSON.stringify(body);
   }

@@ -13,7 +13,12 @@ from app.api.dependencies import (
     SubjectServiceDep,
 )
 from app.data.models.document import Subject
-from app.schemas.documents import SubjectListResponse, SubjectNameRequest, SubjectResponse
+from app.schemas.documents import (
+    SubjectCreateRequest,
+    SubjectListResponse,
+    SubjectResponse,
+    SubjectUpdateRequest,
+)
 
 router = APIRouter(prefix="/subjects", tags=["subjects"])
 
@@ -22,6 +27,7 @@ def subject_response(subject: Subject, document_count: int) -> SubjectResponse:
     return SubjectResponse(
         id=subject.id,
         name=subject.name,
+        description=subject.description,
         document_count=document_count,
         created_at=subject.created_at,
         updated_at=subject.updated_at,
@@ -46,12 +52,14 @@ def list_subjects(
 
 @router.post("", response_model=SubjectResponse, status_code=status.HTTP_201_CREATED)
 def create_subject(
-    body: SubjectNameRequest,
+    body: SubjectCreateRequest,
     auth: CurrentAuthDep,
     subject_service: SubjectServiceDep,
     session: DbSessionDep,
 ) -> SubjectResponse:
-    subject = subject_service.create_subject(auth.user, name=body.name)
+    subject = subject_service.create_subject(
+        auth.user, name=body.name, description=body.description
+    )
     session.commit()
     return subject_response(subject, 0)
 
@@ -67,14 +75,20 @@ def get_subject(
 
 
 @router.patch("/{subject_id}", response_model=SubjectResponse)
-def rename_subject(
+def update_subject(
     subject_id: UUID,
-    body: SubjectNameRequest,
+    body: SubjectUpdateRequest,
     auth: CurrentAuthDep,
     subject_service: SubjectServiceDep,
     session: DbSessionDep,
 ) -> SubjectResponse:
-    subject, document_count = subject_service.rename_subject(auth.user, subject_id, name=body.name)
+    subject, document_count = subject_service.update_subject(
+        auth.user,
+        subject_id,
+        name=body.name,
+        description=body.description,
+        change_description="description" in body.model_fields_set,
+    )
     session.commit()
     return subject_response(subject, document_count)
 

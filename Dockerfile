@@ -28,10 +28,15 @@ FROM python:3.12-slim-trixie AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app/backend \
     PATH="/app/.venv/bin:${PATH}"
 
+# The upload folder must belong to the app user: a new named volume mounted here copies the
+# owner from the image, so the non-root app and worker can write to it.
 RUN groupadd --system --gid 10001 app \
-    && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+    && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app \
+    && mkdir -p /app/data/uploads \
+    && chown app:app /app/data/uploads
 
 WORKDIR /app
 

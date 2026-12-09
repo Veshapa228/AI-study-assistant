@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Subject — AI Study Assistant</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/assets/fonts/noto-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/subject.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+
+    <div class="app">
+      <aside
+        id="app-sidebar"
+        class="sidebar"
+        aria-label="Primary navigation"
+        data-i18n-attr="aria-label:shell.primaryNavigation"
+      ></aside>
+
+      <div class="app__column">
+        <header id="app-topbar" class="topbar"></header>
+
+        <main id="main" class="page" tabindex="-1">
+          <div id="subject-error" class="alert alert--error" role="alert" hidden>
+            <p id="subject-error-text"></p>
+          </div>
+
+          <div id="subject-content" hidden>
+            <section class="subject-header" aria-labelledby="page-title">
+              <nav
+                class="breadcrumb"
+                aria-label="Breadcrumb"
+                data-i18n-attr="aria-label:subject.breadcrumb"
+              >
+                <a href="/" data-i18n="subject.crumbDashboard">Dashboard</a>
+                <svg class="icon icon--sm" aria-hidden="true" focusable="false">
+                  <use href="/assets/icons.svg#chevron_right"></use>
+                </svg>
+                <a href="/subjects.html" data-i18n="subject.crumbSubjects">Subjects</a>
+                <svg class="icon icon--sm" aria-hidden="true" focusable="false">
+                  <use href="/assets/icons.svg#chevron_right"></use>
+                </svg>
+                <span id="breadcrumb-current" aria-current="page"></span>
+              </nav>
+
+              <div class="subject-header__row">
+                <div class="subject-header__text">
+                  <h1 id="page-title" data-i18n="subject.loadingTitle">Subject</h1>
+                  <p id="subject-description" class="text-body-sm text-muted" hidden></p>
+                </div>
+                <div class="subject-header__actions">
+                  <button type="button" id="edit-subject" class="button button--secondary">
+                    <svg class="icon" aria-hidden="true" focusable="false">
+                      <use href="/assets/icons.svg#edit"></use>
+                    </svg>
+                    <span data-i18n="subject.editSubmit">Edit subject</span>
+                  </button>
+                  <button type="button" id="delete-subject" class="button button--danger">
+                    <svg class="icon" aria-hidden="true" focusable="false">
+                      <use href="/assets/icons.svg#delete"></use>
+                    </svg>
+                    <span data-i18n="subject.deleteSubmit">Delete subject</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section
+              class="stat-grid"
+              aria-label="Subject statistics"
+              data-i18n-attr="aria-label:subject.statsLabel"
+            >
+              <div class="stat-card">
+                <span class="stat-card__label" data-i18n="subject.statDocuments"
+                  >Total documents</span
+                >
+                <span id="stat-documents" class="stat-card__value tabular-nums">0</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-card__label" data-i18n="subject.statPages">Total pages</span>
+                <span id="stat-pages" class="stat-card__value tabular-nums">0</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-card__label" data-i18n="subject.statUpdated"
+                  >Recently updated</span
+                >
+                <span id="stat-updated" class="stat-card__value stat-card__value--date">—</span>
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="upload-title">
+              <div class="card__header">
+                <div>
+                  <h2 id="upload-title" class="card-title" data-i18n="subject.uploadTitle">
+                    Upload Study Materials
+                  </h2>
+                  <p class="text-body-sm text-muted" data-i18n="subject.uploadHint">
+                    Supported formats: PDF, DOCX, PPTX · Maximum file size: 20 MB per file
+                  </p>
+                </div>
+              </div>
+
+              <div
+                id="dropzone"
+                class="dropzone"
+                role="region"
+                aria-label="Drag and drop files to upload"
+                data-i18n-attr="aria-label:subject.dropzoneLabel"
+              >
+                <span class="dropzone__icon" aria-hidden="true">
+                  <svg class="icon icon--lg" focusable="false">
+                    <use href="/assets/icons.svg#cloud_upload"></use>
+                  </svg>
+                </span>
+                <div class="dropzone__copy">
+                  <p class="dropzone__title" data-i18n="subject.dropzoneTitle">
+                    Drag and drop your lecture slides or notes here
+                  </p>
+                  <p class="text-body-sm text-muted" data-i18n="subject.dropzoneSubtitle">
+                    PDF, DOCX, or PPTX up to 20 MB each
+                  </p>
+                </div>
+                <input
+                  id="file-input"
+                  class="visually-hidden"
+                  type="file"
+                  multiple
+                  accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                />
+                <button type="button" id="browse-files" class="button button--primary">
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#folder_open"></use>
+                  </svg>
+                  <span data-i18n="subject.browseFiles">Browse files</span>
+                </button>
+              </div>
+
+              <div
+                id="upload-error-banner"
+                class="alert alert--error alert--dismissible"
+                role="alert"
+                hidden
+              >
+                <svg class="icon" aria-hidden="true" focusable="false">
+                  <use href="/assets/icons.svg#error"></use>
+                </svg>
+                <div class="alert__body">
+                  <strong data-i18n="subject.uploadFailed">Upload failed</strong>
+                  <p id="upload-error-text" class="text-body-sm"></p>
+                </div>
+                <button
+                  type="button"
+                  id="dismiss-upload-error"
+                  class="icon-button"
+                  data-i18n-attr="aria-label:subject.dismissError"
+                  aria-label="Dismiss error"
+                >
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#close"></use>
+                  </svg>
+                </button>
+              </div>
+
+              <div id="upload-queue" class="upload-queue" hidden></div>
+            </section>
+
+            <section class="card" aria-labelledby="documents-title">
+              <div class="card__header">
+                <div>
+                  <h2 id="documents-title" class="card-title" data-i18n="subject.documentsTitle">
+                    Course Documents
+                  </h2>
+                  <p class="text-body-sm text-muted" data-i18n="subject.documentsSubtitle">
+                    Select a document to inspect details, chat with AI, or generate study aids.
+                  </p>
+                </div>
+              </div>
+
+              <p id="documents-error" class="form-error" role="alert" hidden></p>
+
+              <div id="documents-empty" class="empty-state" hidden>
+                <span class="empty-state__icon" aria-hidden="true">
+                  <svg class="icon icon--lg" focusable="false">
+                    <use href="/assets/icons.svg#folder_off"></use>
+                  </svg>
+                </span>
+                <div class="empty-state__copy">
+                  <h3 data-i18n="subject.documentsEmptyTitle">No documents uploaded yet</h3>
+                  <p class="text-body-sm text-muted" data-i18n="subject.documentsEmpty">
+                    Upload PDFs, Word documents, or lecture slides to start generating notes,
+                    quizzes, and AI chat answers.
+                  </p>
+                </div>
+                <button type="button" id="empty-upload-cta" class="button button--primary">
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#upload_file"></use>
+                  </svg>
+                  <span data-i18n="subject.uploadFirst">Upload your first document</span>
+                </button>
+              </div>
+
+              <div id="documents-mobile" class="doc-cards" hidden></div>
+              <div
+                id="documents-table-host"
+                class="data-table-wrap data-table-wrap--desktop"
+                hidden
+              ></div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <dialog id="edit-dialog" class="modal" aria-labelledby="edit-dialog-title">
+      <form id="edit-form" method="dialog" class="modal__panel" novalidate>
+        <h2 id="edit-dialog-title" data-i18n="subject.editTitle">Edit subject</h2>
+        <div class="form-field">
+          <label for="edit-name" data-i18n="subjects.nameLabel">Subject name</label>
+          <input
+            id="edit-name"
+            name="name"
+            type="text"
+            maxlength="100"
+            autocomplete="off"
+            required
+          />
+        </div>
+        <div class="form-field">
+          <label for="edit-description" data-i18n="subjects.descriptionLabel"
+            >Description (optional)</label
+          >
+          <textarea id="edit-description" name="description" rows="3" maxlength="500"></textarea>
+        </div>
+        <p id="edit-error" class="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button type="submit" class="button button--primary" data-i18n="subject.saveChanges">
+            Save changes
+          </button>
+          <button
+            type="button"
+            id="edit-cancel"
+            class="button button--secondary"
+            data-i18n="common.cancel"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

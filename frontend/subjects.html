@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Subjects — AI Study Assistant</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/assets/fonts/noto-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/subjects.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+
+    <div class="app">
+      <aside
+        id="app-sidebar"
+        class="sidebar"
+        aria-label="Primary navigation"
+        data-i18n-attr="aria-label:shell.primaryNavigation"
+      ></aside>
+
+      <div class="app__column">
+        <header id="app-topbar" class="topbar"></header>
+
+        <main id="main" class="page" tabindex="-1">
+          <section class="page-header page-header--row" aria-labelledby="page-title">
+            <div>
+              <h1 id="page-title" data-i18n="subjects.title">My Subjects</h1>
+              <p class="text-body-sm text-muted" data-i18n="subjects.subtitle">
+                Group your study materials by course or topic.
+              </p>
+            </div>
+            <button type="button" id="create-subject" class="button button--primary">
+              <svg class="icon" aria-hidden="true" focusable="false">
+                <use href="/assets/icons.svg#add"></use>
+              </svg>
+              <span data-i18n="subjects.createSubmit">New subject</span>
+            </button>
+          </section>
+
+          <p id="subjects-loading" class="text-body-sm text-muted" role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            <span data-i18n="common.loading">Loading…</span>
+          </p>
+          <p id="subjects-error" class="form-error" role="alert" hidden></p>
+
+          <div id="subjects-empty" class="empty-state" hidden>
+            <span class="empty-state__icon" aria-hidden="true">
+              <svg class="icon icon--lg" focusable="false">
+                <use href="/assets/icons.svg#menu_book"></use>
+              </svg>
+            </span>
+            <div class="empty-state__copy">
+              <h2 data-i18n="subjects.emptyTitle">No subjects yet</h2>
+              <p class="text-body-sm text-muted" data-i18n="subjects.empty">
+                Create a subject to start uploading your study materials.
+              </p>
+            </div>
+            <button type="button" id="empty-create" class="button button--primary">
+              <svg class="icon" aria-hidden="true" focusable="false">
+                <use href="/assets/icons.svg#add"></use>
+              </svg>
+              <span data-i18n="subjects.createSubmit">New subject</span>
+            </button>
+          </div>
+
+          <div id="subjects-grid" class="subject-grid" hidden></div>
+        </main>
+      </div>
+    </div>
+
+    <dialog id="create-dialog" class="modal" aria-labelledby="create-dialog-title">
+      <form id="subject-form" method="dialog" class="modal__panel" novalidate>
+        <h2 id="create-dialog-title" data-i18n="subjects.createTitle">New subject</h2>
+        <div class="form-field">
+          <label for="subject-name" data-i18n="subjects.nameLabel">Subject name</label>
+          <input
+            id="subject-name"
+            name="name"
+            type="text"
+            maxlength="100"
+            autocomplete="off"
+            required
+          />
+        </div>
+        <div class="form-field">
+          <label for="subject-description" data-i18n="subjects.descriptionLabel"
+            >Description (optional)</label
+          >
+          <textarea id="subject-description" name="description" rows="3" maxlength="500"></textarea>
+        </div>
+        <p id="subject-form-error" class="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button type="submit" class="button button--primary" data-i18n="subjects.createSubmit">
+            Create subject
+          </button>
+          <button
+            type="button"
+            id="create-cancel"
+            class="button button--secondary"
+            data-i18n="common.cancel"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -56,6 +56,7 @@ class Subject(TimestampMixin, Base):
         nullable=False,
     )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(500))
 
 
 class Document(TimestampMixin, Base):
