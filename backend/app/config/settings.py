@@ -1,9 +1,10 @@
 """Application settings loaded from environment variables and an optional ``.env`` file."""
 
 from functools import lru_cache
-from typing import Literal
+from pathlib import Path
+from typing import Literal, Self
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["development", "test", "production"]
@@ -37,6 +38,34 @@ class Settings(BaseSettings):
     database_connect_timeout_seconds: int = Field(default=3, ge=1, le=30)
     database_pool_size: int = Field(default=5, ge=1, le=50)
     database_max_overflow: int = Field(default=10, ge=0, le=100)
+
+    document_max_upload_bytes: int = Field(
+        default=20 * 1024 * 1024,
+        ge=1,
+        description="Maximum upload size per document in bytes (FR-DOC-1, default 20 MiB).",
+    )
+    document_max_per_user: int = Field(
+        default=50,
+        ge=1,
+        description="Maximum stored documents per user (FR-DOC-1).",
+    )
+    document_max_uncompressed_bytes: int = Field(
+        default=200 * 1024 * 1024,
+        ge=1,
+        description="Maximum unpacked size of a DOCX/PPTX file (protects against zip bombs).",
+    )
+    document_chunk_size_chars: int = Field(default=1500, ge=100, le=20000)
+    document_chunk_overlap_chars: int = Field(default=200, ge=0, le=5000)
+    uploads_root: Path = Field(
+        default=Path("data/uploads"),
+        description="Root directory for stored uploads (ADR 0007).",
+    )
+
+    @model_validator(mode="after")
+    def _check_chunk_overlap(self) -> Self:
+        if self.document_chunk_overlap_chars >= self.document_chunk_size_chars:
+            raise ValueError("DOCUMENT_CHUNK_OVERLAP_CHARS must be smaller than the chunk size")
+        return self
 
     @field_validator("log_level", mode="before")
     @classmethod
