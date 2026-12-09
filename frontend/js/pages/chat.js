@@ -22,6 +22,7 @@ const chatError = document.getElementById('chat-error');
 const form = document.getElementById('chat-form');
 const input = document.getElementById('chat-input');
 const sendButton = document.getElementById('chat-send');
+const webSearchToggle = document.getElementById('chat-web-search');
 
 /** @type {Array<{id: string, title: string, scope_type: string, updated_at: string}>} */
 let conversations = [];
@@ -44,6 +45,7 @@ function setSending(value) {
   sendButton.disabled = value;
   input.disabled = value;
   newChatButton.disabled = value;
+  if (webSearchToggle) webSearchToggle.disabled = value;
 }
 
 function conversationItem(conversation) {
@@ -95,15 +97,38 @@ function renderConversationList() {
 
 function sourceList(sources) {
   if (!sources?.length) return null;
-  return el('ul', { className: 'chat-sources' }, [
-    el('li', { className: 'chat-sources__heading', text: t('chat.sources') }),
-    ...sources.map((source) =>
-      el('li', {
-        className: 'chat-sources__item',
-        text: `[${source.rank}] ${source.source_label}`,
-      }),
-    ),
-  ]);
+  const documentSources = sources.filter((source) => source.source_type !== 'web');
+  const webSources = sources.filter((source) => source.source_type === 'web');
+  /** @type {HTMLElement[]} */
+  const children = [];
+  if (documentSources.length) {
+    children.push(el('li', { className: 'chat-sources__heading', text: t('chat.sources') }));
+    for (const source of documentSources) {
+      children.push(
+        el('li', {
+          className: 'chat-sources__item',
+          text: `[${source.rank}] ${source.source_label}`,
+        }),
+      );
+    }
+  }
+  if (webSources.length) {
+    children.push(el('li', { className: 'chat-sources__heading', text: t('chat.webSources') }));
+    for (const source of webSources) {
+      children.push(
+        el('li', { className: 'chat-sources__item' }, [
+          el('span', { text: `[${source.rank}] ` }),
+          source.url
+            ? el('a', {
+                text: source.source_label,
+                attrs: { href: source.url, target: '_blank', rel: 'noopener noreferrer' },
+              })
+            : el('span', { text: source.source_label }),
+        ]),
+      );
+    }
+  }
+  return el('ul', { className: 'chat-sources' }, children);
 }
 
 function appendMessage({ role, content, sources = [] }) {
@@ -244,8 +269,11 @@ async function handleSubmit(event) {
   /** @type {import('../api/chat.js').ChatSource[]} */
   let sources = [];
 
+  const useWebSearch = Boolean(webSearchToggle?.checked);
+
   try {
     await streamMessage(conversationId, content, {
+      webSearch: useWebSearch,
       onToken(text) {
         answer += text;
         updateAssistantBubble(assistantBubble, answer, sources);

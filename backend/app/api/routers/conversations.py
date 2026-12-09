@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import CurrentAuthDep, DbSessionDep, SettingsDep
 from app.application.chat import ChatService, CitationView, StreamedAnswer
 from app.data.models.conversation import Conversation
-from app.domain.exceptions import DomainError, ServiceUnavailableError
+from app.domain.exceptions import DomainError
 from app.schemas.chat import (
     ConversationCreate,
     ConversationListOut,
@@ -35,6 +35,7 @@ def _chat_service(request: Request, session: Session, settings: SettingsDep) -> 
         settings,
         request.app.state.embeddings,
         request.app.state.chat,
+        request.app.state.web_search,
     )
 
 
@@ -185,7 +186,12 @@ def post_message(
     def event_stream() -> Iterator[str]:
         citations: list[dict[str, object]] = []
         try:
-            for item in service.stream_answer(auth.user.id, conversation_id, content=body.content):
+            for item in service.stream_answer(
+                auth.user.id,
+                conversation_id,
+                content=body.content,
+                web_search=body.web_search,
+            ):
                 if isinstance(item, str):
                     yield _sse("token", {"text": item})
                 elif isinstance(item, CitationView):
@@ -211,7 +217,8 @@ def post_message(
                             },
                         },
                     )
-                elif isinstance(item, ServiceUnavailableError):
+                elif isinstance(item, DomainError):
+                    # Includes ServiceUnavailableError and ValidationError yielded mid-stream.
                     session.commit()
                     yield _sse(
                         "error",

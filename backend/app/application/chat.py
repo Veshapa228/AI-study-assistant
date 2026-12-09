@@ -1,4 +1,4 @@
-"""Conversation management and grounded chat answers (FR-CHAT-1…6 except web search)."""
+"""Conversation management and grounded chat answers (FR-CHAT-1…6)."""
 
 from __future__ import annotations
 
@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 
 from app.ai.chat import ChatClient, ChatMessage
 from app.ai.embeddings import EmbeddingClient
-from app.ai.prompts import PromptExcerpt, build_system_prompt
+from app.ai.prompts import PromptExcerpt, PromptWebHit, build_system_prompt
+from app.ai.web_search import WebSearchClient
 from app.application.retrieval import RetrievalService
 from app.config.settings import Settings
 from app.data.models.conversation import Conversation, Message, MessageSource
@@ -23,7 +24,11 @@ from app.data.repositories.conversations import ConversationRepository, MessageR
 from app.data.repositories.documents import DocumentRepository
 from app.data.repositories.subjects import SubjectRepository
 from app.domain.enums import ConversationScope, MessageRole, SourceType
-from app.domain.exceptions import NotFoundError, ServiceUnavailableError, ValidationError
+from app.domain.exceptions import (
+    DomainError,
+    NotFoundError,
+    ValidationError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -55,11 +60,13 @@ class ChatService:
         settings: Settings,
         embeddings: EmbeddingClient,
         chat: ChatClient,
+        web_search: WebSearchClient,
     ) -> None:
         self._session = session
         self._settings = settings
         self._embeddings = embeddings
         self._chat = chat
+        self._web_search = web_search
         self._conversations = ConversationRepository(session)
         self._messages = MessageRepository(session)
         self._documents = DocumentRepository(session)
@@ -129,7 +136,12 @@ class ChatService:
         return messages, sources, total
 
     def stream_answer(
-        self, user_id: uuid.UUID, conversation_id: uuid.UUID, *, content: str
+        self,
+        user_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        *,
+        content: str,
+        web_search: bool = False,
     ) -> Iterator[str | StreamedAnswer | CitationView | Exception]:
         """Yield token strings, then citation views, then a final ``StreamedAnswer``.
 
@@ -145,11 +157,20 @@ class ChatService:
             )
 
         conversation = self.get_conversation(user_id, conversation_id)
+        allowlist = self._settings.web_search_allowlist_domains
+        # Fail closed before persisting the turn so VALIDATION_ERROR is not swallowed
+        # by the soft-fail Exception handler below (PR review / ADR 0011).
+        if web_search and not allowlist:
+            raise ValidationError(
+                "Web search is disabled because no allowlisted domains are configured.",
+                details={"field": "web_search"},
+            )
+
         user_message = Message(
             conversation_id=conversation.id,
             role=MessageRole.USER.value,
             content=question,
-            web_search_used=False,
+            web_search_used=web_search,
         )
         self._messages.add(user_message)
         if conversation.title == "New chat":
@@ -181,11 +202,42 @@ class ChatService:
                     )
                 )
 
+            web_prompt_hits: list[PromptWebHit] = []
+            if web_search:
+                web_hits = self._web_search.search(
+                    question,
+                    allowlist=allowlist,
+                    max_results=self._settings.web_search_max_results,
+                )
+                next_rank = len(citations) + 1
+                for index, web_hit in enumerate(web_hits, start=1):
+                    web_prompt_hits.append(
+                        PromptWebHit(
+                            index=index,
+                            title=web_hit.title,
+                            url=web_hit.url,
+                            snippet=web_hit.snippet,
+                        )
+                    )
+                    citations.append(
+                        CitationView(
+                            rank=next_rank,
+                            source_type=SourceType.WEB.value,
+                            source_label=web_hit.title,
+                            chunk_id=None,
+                            url=web_hit.url,
+                        )
+                    )
+                    next_rank += 1
+
             history = self._messages.recent_for_conversation(
                 conversation.id, limit=MAX_HISTORY_MESSAGES
             )
             chat_messages = [
-                ChatMessage(role="system", content=build_system_prompt(excerpts)),
+                ChatMessage(
+                    role="system",
+                    content=build_system_prompt(excerpts, web_prompt_hits or None),
+                ),
             ]
             for message in history:
                 if message.id == user_message.id:
@@ -212,7 +264,7 @@ class ChatService:
                 conversation_id=conversation.id,
                 role=MessageRole.ASSISTANT.value,
                 content=answer_text,
-                web_search_used=False,
+                web_search_used=web_search,
             )
             self._messages.add(assistant)
             source_rows = [
@@ -247,7 +299,7 @@ class ChatService:
                 input_tokens=input_tokens,
                 output_tokens=output_tokens,
             )
-        except ServiceUnavailableError as exc:
+        except DomainError as exc:
             yield exc
         except Exception as exc:
             logger.exception("Chat generation failed for conversation %s", conversation_id)

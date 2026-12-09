@@ -55,11 +55,11 @@ export function listMessages(conversationId, { limit = 100, offset = 0 } = {}) {
  * Stream an assistant reply via Server-Sent Events (FR-CHAT-6).
  * @param {string} conversationId
  * @param {string} content
- * @param {StreamHandlers} [handlers]
+ * @param {StreamHandlers & {webSearch?: boolean}} [handlers]
  * @returns {Promise<void>}
  */
 export async function streamMessage(conversationId, content, handlers = {}) {
-  const { onToken, onSources, onDone, onError, signal } = handlers;
+  const { onToken, onSources, onDone, onError, signal, webSearch = false } = handlers;
   const headers = {
     Accept: 'text/event-stream',
     'Content-Type': 'application/json',
@@ -78,7 +78,7 @@ export async function streamMessage(conversationId, content, handlers = {}) {
         method: 'POST',
         headers,
         credentials: 'same-origin',
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, web_search: Boolean(webSearch) }),
         signal: combined,
       },
     );

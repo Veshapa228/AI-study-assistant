@@ -33,7 +33,13 @@ class FakeChatClient:
     def complete(self, messages: list[ChatMessage]) -> tuple[str, ChatUsage]:
         user = next((m.content for m in reversed(messages) if m.role == "user"), "")
         context = next((m.content for m in messages if m.role == "system"), "")
-        from app.ai.prompts import EXCERPT_END, EXCERPT_START
+        from app.ai.prompts import (
+            EXCERPT_END,
+            EXCERPT_START,
+            WEB_END,
+            WEB_SECTION_HEADING,
+            WEB_START,
+        )
 
         if EXCERPT_START in context and EXCERPT_END in context:
             body = context.split(EXCERPT_START, 1)[1].split(EXCERPT_END, 1)[0]
@@ -46,6 +52,12 @@ class FakeChatClient:
                 )
         else:
             answer = _NOT_FOUND
+
+        if WEB_START in context and WEB_END in context:
+            web_body = context.split(WEB_START, 1)[1].split(WEB_END, 1)[0].strip()
+            if web_body:
+                answer = f"{answer}\n\n{WEB_SECTION_HEADING}\n{web_body[:500]}"
+
         usage = ChatUsage(
             input_tokens=sum(max(1, len(m.content.split())) for m in messages),
             output_tokens=max(1, len(answer.split())),
