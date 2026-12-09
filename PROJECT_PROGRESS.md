@@ -11,7 +11,7 @@ _Last updated: 2026-12-10_
 | 12.1 | `UsageQuotaService` + `UsageQuotaExceededError` → HTTP 429 | ✅ Done |
 | 12.2 | Enforce before chat / study tools / embeddings / document processing | ✅ Done |
 | 12.3 | `GET /account/usage` + account page + EN/KA | ✅ Done |
-| 12.4 | Isolation/quota tests + docs + PR — **do not merge without review** | 🔄 In progress |
+| 12.4 | Isolation/quota tests + docs + [PR #12](https://github.com/Veshapa228/AI-study-assistant/pull/12) — **do not merge without review** | 🔄 In progress |
 
 ## Completed phases
 
