@@ -116,7 +116,9 @@ jobs:
           docker run --detach --name app --publish 127.0.0.1:8000:8000 \
             --env DATABASE_URL=postgresql+psycopg://unused:unused@127.0.0.1:1/unused \
             ai-study-assistant:ci
-          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 \
+          # Until uvicorn listens, Docker's port proxy accepts and then resets connections, so
+          # every error is retried (not only "connection refused").
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 \
             http://127.0.0.1:8000/api/v1/health
           curl --fail --silent --show-error http://127.0.0.1:8000/ | grep --quiet "<!doctype html>"
 
