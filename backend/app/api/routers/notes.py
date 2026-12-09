@@ -76,7 +76,9 @@ def get_note(
     settings: SettingsDep,
     request: Request,
 ) -> NoteOut:
-    return _note_out(_service(request, session, settings).get_note(auth.user.id, note_id))
+    note = _service(request, session, settings).get_note(auth.user.id, note_id, record_open=True)
+    session.commit()
+    return _note_out(note)
 
 
 @router.delete("/{note_id}", status_code=204)

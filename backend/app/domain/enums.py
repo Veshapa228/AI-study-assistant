@@ -76,3 +76,18 @@ class FlashcardStatus(StrEnum):
 
     LEARNING = "learning"
     KNOWN = "known"
+
+
+class StudyEventType(StrEnum):
+    """Activity used for streaks and Continue studying (FR-PROG-1/2)."""
+
+    NOTE_CREATED = "note_created"
+    NOTE_OPENED = "note_opened"
+    QUIZ_CREATED = "quiz_created"
+    QUIZ_OPENED = "quiz_opened"
+    QUIZ_COMPLETED = "quiz_completed"
+    DECK_CREATED = "deck_created"
+    DECK_OPENED = "deck_opened"
+    FLASHCARD_REVIEWED = "flashcard_reviewed"
+    SUBJECT_OPENED = "subject_opened"
+    DOCUMENT_OPENED = "document_opened"

@@ -12,7 +12,9 @@ from app.api.dependencies import (
     DocumentServiceDep,
     SubjectServiceDep,
 )
+from app.application.progress import ProgressService
 from app.data.models.document import Subject
+from app.domain.enums import StudyEventType
 from app.schemas.documents import (
     SubjectCreateRequest,
     SubjectListResponse,
@@ -69,8 +71,18 @@ def get_subject(
     subject_id: UUID,
     auth: CurrentAuthDep,
     subject_service: SubjectServiceDep,
+    session: DbSessionDep,
 ) -> SubjectResponse:
     subject, document_count = subject_service.get_subject(auth.user, subject_id)
+    ProgressService(session).record_event(
+        auth.user.id,
+        StudyEventType.SUBJECT_OPENED,
+        subject_id=subject.id,
+        resource_type="subject",
+        resource_id=subject.id,
+        resource_title=subject.name,
+    )
+    session.commit()
     return subject_response(subject, document_count)
 
 

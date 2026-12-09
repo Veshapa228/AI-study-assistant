@@ -117,8 +117,9 @@ def get_quiz(
     request: Request,
 ) -> QuizDetailOut:
     service = _service(request, session, settings)
-    quiz = service.get_quiz(auth.user.id, quiz_id)
+    quiz = service.get_quiz(auth.user.id, quiz_id, record_open=True)
     questions = service.quiz_questions(quiz.id)
+    session.commit()
     return QuizDetailOut(
         **_quiz_out(quiz, len(questions)).model_dump(),
         questions=[_question_out(question) for question in questions],

@@ -22,7 +22,7 @@
 
 These must exist and pass for every user-owned resource type:
 
-- User A cannot read User B's documents, conversations, notes, quizzes, or flashcards.
+- User A cannot read User B's documents, conversations, notes, quizzes, flashcards, or progress.
 - User A cannot modify User B's resources.
 - User A cannot delete User B's resources.
 - User A's vector search never returns User B's chunks.

@@ -1,108 +1,144 @@
-// Home page: application shell plus a live system-status card.
-// Becomes the student dashboard (FR-PROG-1) once accounts and study data exist.
+// Home dashboard: Continue studying + progress summary (FR-PROG-1, FR-PROG-2).
 
 import { requireAuth } from '../api/auth.js';
-import { getReadiness } from '../api/health.js';
+import { getProgressSummary, getWeakTopics } from '../api/progress.js';
 import { mountAppShell } from '../components/app-shell.js';
-import { getLanguage, t } from '../i18n/index.js';
+import { t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
-import { formatTime } from '../utils/format.js';
 
 const user = await requireAuth();
 mountAppShell({ activeNav: 'dashboard', titleKey: 'home.documentTitle', user });
 
-const card = document.getElementById('status-card');
-const pills = {
-  server: card.querySelector('[data-status-for="server"]'),
-  database: card.querySelector('[data-status-for="database"]'),
-};
-const lastChecked = document.getElementById('status-last-checked');
-const refreshButton = document.getElementById('status-refresh');
-const errorBox = document.getElementById('status-error');
+const continueCard = document.getElementById('continue-card');
+const continueTitle = document.getElementById('continue-title');
+const continueAction = document.getElementById('continue-action');
+const continueLink = document.getElementById('continue-link');
+const progressError = document.getElementById('progress-error');
+const progressStats = document.getElementById('progress-stats');
+const activityChart = document.getElementById('activity-chart');
+const scoresList = document.getElementById('scores-list');
+const weakList = document.getElementById('weak-list');
 
-/** @type {{ loading: boolean, result: object|null, error: unknown, checkedAt: Date|null }} */
-let state = { loading: false, result: null, error: null, checkedAt: null };
-let controller = null;
-
-const PILL_VARIANTS = { ok: 'status-pill--ok', unavailable: 'status-pill--error' };
-
-function renderPill(pill, status) {
-  pill.className = `status-pill ${PILL_VARIANTS[status] ?? ''}`.trim();
-  const indicator =
-    status === 'checking'
-      ? el('span', { className: 'spinner', attrs: { 'aria-hidden': 'true' } })
-      : status === 'ok'
-        ? icon('check_circle', 'icon--sm')
-        : status === 'unavailable'
-          ? icon('error', 'icon--sm')
-          : null;
-  pill.replaceChildren(...[indicator, t(`status.${status}`)].filter(Boolean));
+function showError(error) {
+  progressError.replaceChildren(
+    icon('error'),
+    el('div', { className: 'alert__body' }, [
+      el('p', { className: 'text-label-md', text: t('progress.loadFailed') }),
+      el('p', { text: errorMessage(error) }),
+    ]),
+  );
+  progressError.hidden = false;
 }
 
-function statuses() {
-  if (state.loading) return { server: 'checking', database: 'checking' };
-  if (state.result) {
-    return {
-      server: 'ok',
-      database: state.result.checks?.database === 'ok' ? 'ok' : 'unavailable',
-    };
+function emptyBlock(messageKey) {
+  return el('div', { className: 'empty-state' }, [
+    el('p', { className: 'empty-state__copy text-body-sm text-muted', text: t(messageKey) }),
+  ]);
+}
+
+function renderContinue(item) {
+  if (!item) {
+    continueCard.hidden = true;
+    return;
   }
-  if (state.error) return { server: 'unavailable', database: 'unknown' };
-  return { server: 'unknown', database: 'unknown' };
+  continueTitle.textContent = item.title;
+  continueAction.textContent = t(item.suggested_action);
+  continueLink.href = item.href;
+  continueLink.replaceChildren(
+    el('span', { text: t('progress.continueCta') }),
+    icon('arrow_forward', 'icon--sm'),
+  );
+  continueCard.hidden = false;
 }
 
-function render() {
-  card.setAttribute('aria-busy', String(state.loading));
-  refreshButton.disabled = state.loading;
+function renderStats(summary) {
+  document.getElementById('stat-streak').textContent = String(summary.streak_days);
+  document.getElementById('stat-due').textContent = String(summary.flashcards.due);
+  document.getElementById('stat-known').textContent = String(summary.flashcards.known);
+  document.getElementById('flash-total').textContent = String(summary.flashcards.total);
+  document.getElementById('flash-learning').textContent = String(summary.flashcards.learning);
+  document.getElementById('flash-known').textContent = String(summary.flashcards.known);
+  progressStats.setAttribute('aria-busy', 'false');
+}
 
-  const current = statuses();
-  renderPill(pills.server, current.server);
-  renderPill(pills.database, current.database);
+function renderActivity(days) {
+  const max = Math.max(1, ...days.map((day) => day.count));
+  activityChart.replaceChildren(
+    ...days.map((day) => {
+      const height = Math.round((day.count / max) * 100);
+      return el('div', { className: 'activity-chart__day' }, [
+        el('div', {
+          className: 'activity-chart__bar',
+          attrs: {
+            style: `height: ${Math.max(day.count > 0 ? 12 : 4, height)}%`,
+            title: `${day.date}: ${day.count}`,
+            'aria-label': t('progress.activityBar', { date: day.date, count: day.count }),
+          },
+        }),
+        el('span', {
+          className: 'activity-chart__label tabular-nums',
+          text: day.date.slice(5),
+        }),
+      ]);
+    }),
+  );
+}
 
-  lastChecked.textContent = state.checkedAt
-    ? t('status.lastChecked', { time: formatTime(state.checkedAt, getLanguage()) })
-    : t('status.notChecked');
+function renderScores(scores) {
+  if (!scores.length) {
+    scoresList.replaceChildren(emptyBlock('progress.scoresEmpty'));
+    return;
+  }
+  scoresList.replaceChildren(
+    ...scores.map((row) => {
+      const scoreText =
+        row.score === null || row.max_score === null ? '—' : `${row.score}/${row.max_score}`;
+      return el('div', { className: 'list-row' }, [
+        el('div', { className: 'list-row__main' }, [
+          el('p', { className: 'text-label-md', text: row.quiz_title }),
+          el('p', { className: 'text-body-sm text-muted', text: row.subject_name }),
+        ]),
+        el('span', { className: 'status-pill status-pill--info tabular-nums', text: scoreText }),
+      ]);
+    }),
+  );
+}
 
-  if (state.error) {
-    const reference = state.error.requestId
-      ? el('p', {
-          className: 'text-body-sm',
-          text: t('status.reference', { id: state.error.requestId }),
-        })
-      : null;
-    errorBox.replaceChildren(
-      icon('error'),
-      el('div', { className: 'alert__body' }, [
-        el('p', { className: 'text-label-md', text: t('status.failed') }),
-        el('p', { text: errorMessage(state.error) }),
-        reference,
+function renderWeakTopics(items) {
+  if (!items.length) {
+    weakList.replaceChildren(emptyBlock('progress.weakEmpty'));
+    return;
+  }
+  weakList.replaceChildren(
+    ...items.map((item) =>
+      el('div', { className: 'list-row' }, [
+        el('p', { className: 'text-label-md', text: item.topic }),
+        el('span', {
+          className: 'status-pill status-pill--muted tabular-nums',
+          text: t('progress.wrongCount', { count: item.wrong_count }),
+        }),
       ]),
-    );
-    errorBox.hidden = false;
-  } else {
-    errorBox.hidden = true;
-    errorBox.replaceChildren();
-  }
+    ),
+  );
 }
 
-async function checkStatus() {
-  controller?.abort();
-  controller = new AbortController();
-  const { signal } = controller;
-
-  state = { ...state, loading: true };
-  render();
+async function loadDashboard() {
+  progressStats.setAttribute('aria-busy', 'true');
   try {
-    const result = await getReadiness({ signal });
-    state = { loading: false, result, error: null, checkedAt: new Date() };
+    const [summary, weak] = await Promise.all([getProgressSummary(), getWeakTopics()]);
+    progressError.hidden = true;
+    progressError.replaceChildren();
+    renderContinue(summary.continue_studying);
+    renderStats(summary);
+    renderActivity(summary.activity_last_7_days);
+    renderScores(summary.quiz_scores);
+    renderWeakTopics(weak.items);
   } catch (error) {
-    if (signal.aborted) return; // superseded by a newer check
-    state = { loading: false, result: null, error, checkedAt: new Date() };
+    showError(error);
+    progressStats.setAttribute('aria-busy', 'false');
   }
-  render();
 }
 
-refreshButton.addEventListener('click', checkStatus);
-document.addEventListener('app:languagechange', render);
-checkStatus();
+document.addEventListener('app:languagechange', loadDashboard);
+loadDashboard();

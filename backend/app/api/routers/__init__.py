@@ -12,6 +12,7 @@ from app.api.routers import (
     flashcards,
     health,
     notes,
+    progress,
     quizzes,
     subjects,
 )
@@ -28,3 +29,4 @@ api_router.include_router(notes.router)
 api_router.include_router(quizzes.router)
 api_router.include_router(decks.router)
 api_router.include_router(flashcards.router)
+api_router.include_router(progress.router)

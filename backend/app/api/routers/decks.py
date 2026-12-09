@@ -105,8 +105,9 @@ def get_deck(
     request: Request,
 ) -> DeckDetailOut:
     service = _service(request, session, settings)
-    deck = service.get_deck(auth.user.id, deck_id)
+    deck = service.get_deck(auth.user.id, deck_id, record_open=True)
     cards = service.deck_cards(deck.id)
+    session.commit()
     return DeckDetailOut(
         **_deck_out(deck, card_count=len(cards), due_count=service.due_count(deck.id)).model_dump(),
         cards=[_card_out(card) for card in cards],
@@ -137,4 +138,5 @@ def review_session(
     cards = _service(request, session, settings).review_session(
         auth.user.id, deck_id, practice_all=practice_all
     )
+    session.commit()
     return [_card_out(card) for card in cards]

@@ -171,6 +171,10 @@ const user = await requireAuth();
 mountAppShell({ activeNav: 'flashcards', titleKey: 'flashcards.documentTitle', user });
 try {
   await load();
+  const deepLinkId = new URLSearchParams(window.location.search).get('id');
+  if (deepLinkId) {
+    await startReview(deepLinkId, false);
+  }
 } catch (error) {
   showError(errorMessage(error));
 }

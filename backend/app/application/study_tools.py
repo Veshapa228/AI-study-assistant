@@ -19,6 +19,7 @@ from app.ai.study_prompts import (
     build_notes_prompt,
     build_quiz_prompt,
 )
+from app.application.progress import ProgressService
 from app.application.retrieval import RetrievalService
 from app.config.settings import Settings
 from app.data.models.document import Document, Subject
@@ -35,7 +36,7 @@ from app.data.models.usage import LlmUsage
 from app.data.repositories.documents import DocumentRepository
 from app.data.repositories.study import FlashcardRepository, NoteRepository, QuizRepository
 from app.data.repositories.subjects import SubjectRepository
-from app.domain.enums import DocumentStatus, FlashcardStatus, QuestionType
+from app.domain.enums import DocumentStatus, FlashcardStatus, QuestionType, StudyEventType
 from app.domain.exceptions import NotFoundError, ServiceUnavailableError, ValidationError
 
 logger = logging.getLogger(__name__)
@@ -58,16 +59,28 @@ class StudyToolsService:
         self._documents = DocumentRepository(session)
         self._subjects = SubjectRepository(session)
         self._retrieval = RetrievalService(session, settings, embeddings)
+        self._progress = ProgressService(session)
 
     # --- Notes (FR-NOTE-1) -------------------------------------------------
 
     def list_notes(self, user_id: uuid.UUID, *, limit: int, offset: int) -> tuple[list[Note], int]:
         return self._notes.list_for_user(user_id, limit=limit, offset=offset)
 
-    def get_note(self, user_id: uuid.UUID, note_id: uuid.UUID) -> Note:
+    def get_note(
+        self, user_id: uuid.UUID, note_id: uuid.UUID, *, record_open: bool = False
+    ) -> Note:
         note = self._notes.get_for_user(user_id, note_id)
         if note is None:
             raise NotFoundError("Note not found.")
+        if record_open:
+            self._progress.record_event(
+                user_id,
+                StudyEventType.NOTE_OPENED,
+                subject_id=note.subject_id,
+                resource_type="note",
+                resource_id=note.id,
+                resource_title=note.title,
+            )
         return note
 
     def delete_note(self, user_id: uuid.UUID, note_id: uuid.UUID) -> None:
@@ -100,6 +113,14 @@ class StudyToolsService:
         )
         self._notes.add(note)
         self._session.add(usage)
+        self._progress.record_event(
+            user_id,
+            StudyEventType.NOTE_CREATED,
+            subject_id=note.subject_id,
+            resource_type="note",
+            resource_id=note.id,
+            resource_title=note.title,
+        )
         return note
 
     # --- Quizzes (FR-QUIZ-1 / FR-QUIZ-2) ------------------------------------
@@ -109,10 +130,21 @@ class StudyToolsService:
     ) -> tuple[list[Quiz], int]:
         return self._quizzes.list_for_user(user_id, limit=limit, offset=offset)
 
-    def get_quiz(self, user_id: uuid.UUID, quiz_id: uuid.UUID) -> Quiz:
+    def get_quiz(
+        self, user_id: uuid.UUID, quiz_id: uuid.UUID, *, record_open: bool = False
+    ) -> Quiz:
         quiz = self._quizzes.get_for_user(user_id, quiz_id)
         if quiz is None:
             raise NotFoundError("Quiz not found.")
+        if record_open:
+            self._progress.record_event(
+                user_id,
+                StudyEventType.QUIZ_OPENED,
+                subject_id=quiz.subject_id,
+                resource_type="quiz",
+                resource_id=quiz.id,
+                resource_title=quiz.title,
+            )
         return quiz
 
     def quiz_questions(self, quiz_id: uuid.UUID) -> list[QuizQuestion]:
@@ -176,6 +208,14 @@ class StudyToolsService:
             questions.append(question)
         self._quizzes.add_questions(questions)
         self._session.add(usage)
+        self._progress.record_event(
+            user_id,
+            StudyEventType.QUIZ_CREATED,
+            subject_id=quiz.subject_id,
+            resource_type="quiz",
+            resource_id=quiz.id,
+            resource_title=quiz.title,
+        )
         return quiz, questions
 
     def start_attempt(self, user_id: uuid.UUID, quiz_id: uuid.UUID) -> QuizAttempt:
@@ -236,6 +276,14 @@ class StudyToolsService:
         attempt.completed_at = datetime.now(UTC)
         attempt.score = score
         attempt.max_score = len(questions)
+        self._progress.record_event(
+            user_id,
+            StudyEventType.QUIZ_COMPLETED,
+            subject_id=quiz.subject_id,
+            resource_type="quiz",
+            resource_id=quiz.id,
+            resource_title=quiz.title,
+        )
         return attempt, rows, questions
 
     # --- Flashcards (FR-FLASH-1 / FR-FLASH-2) -------------------------------
@@ -245,10 +293,21 @@ class StudyToolsService:
     ) -> tuple[list[FlashcardDeck], int]:
         return self._flashcards.list_decks_for_user(user_id, limit=limit, offset=offset)
 
-    def get_deck(self, user_id: uuid.UUID, deck_id: uuid.UUID) -> FlashcardDeck:
+    def get_deck(
+        self, user_id: uuid.UUID, deck_id: uuid.UUID, *, record_open: bool = False
+    ) -> FlashcardDeck:
         deck = self._flashcards.get_deck_for_user(user_id, deck_id)
         if deck is None:
             raise NotFoundError("Flashcard deck not found.")
+        if record_open:
+            self._progress.record_event(
+                user_id,
+                StudyEventType.DECK_OPENED,
+                subject_id=deck.subject_id,
+                resource_type="deck",
+                resource_id=deck.id,
+                resource_title=deck.title,
+            )
         return deck
 
     def delete_deck(self, user_id: uuid.UUID, deck_id: uuid.UUID) -> None:
@@ -325,12 +384,20 @@ class StudyToolsService:
             raise ValidationError("The model returned no usable flashcards.")
         self._flashcards.add_cards(cards)
         self._session.add(usage)
+        self._progress.record_event(
+            user_id,
+            StudyEventType.DECK_CREATED,
+            subject_id=deck.subject_id,
+            resource_type="deck",
+            resource_id=deck.id,
+            resource_title=deck.title,
+        )
         return deck, cards
 
     def review_session(
         self, user_id: uuid.UUID, deck_id: uuid.UUID, *, practice_all: bool = False
     ) -> list[Flashcard]:
-        self.get_deck(user_id, deck_id)
+        self.get_deck(user_id, deck_id, record_open=True)
         return self._flashcards.due_cards_for_deck(
             deck_id,
             now=datetime.now(UTC),
@@ -361,6 +428,16 @@ class StudyToolsService:
             card.due_at = now + timedelta(days=intervals[card.leitner_box - 1])
         card.review_count += 1
         card.last_reviewed_at = now
+        deck = self._flashcards.get_deck_for_user(user_id, card.deck_id)
+        if deck is not None:
+            self._progress.record_event(
+                user_id,
+                StudyEventType.FLASHCARD_REVIEWED,
+                subject_id=deck.subject_id,
+                resource_type="deck",
+                resource_id=deck.id,
+                resource_title=deck.title,
+            )
         return card
 
     # --- Shared helpers ----------------------------------------------------

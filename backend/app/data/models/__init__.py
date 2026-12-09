@@ -15,6 +15,7 @@ from app.data.models.study import (
     QuizAnswer,
     QuizAttempt,
     QuizQuestion,
+    StudyEvent,
 )
 from app.data.models.usage import LlmUsage
 from app.data.models.user import (
@@ -44,6 +45,7 @@ __all__ = [
     "QuizAttempt",
     "QuizQuestion",
     "SecurityToken",
+    "StudyEvent",
     "Subject",
     "User",
     "UserSession",
