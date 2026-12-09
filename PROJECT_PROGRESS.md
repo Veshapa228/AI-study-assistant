@@ -119,7 +119,10 @@ None.
 ## Outstanding issues
 
 - Teammate (Luka070) has been invited to the repository; invitation pending acceptance.
-- Stitch UI designs in progress (teammate); design tokens will be applied in step 2.6 or later.
+- Stitch UI design received 2026-12-09 (22 screens + design system; kept outside the repository by
+  decision). It is converted to our own CSS in step 2.6 (tokens) and per feature in later phases.
+  Fonts (Noto Sans, Noto Sans Georgian) and icons are self-hosted. The specification was amended
+  (FR-ADMIN-2, FR-PROG-2, FR-UI-1, FR-SEARCH-1, FR-NOTIF-1); Luka to confirm in the PR review.
 - Sample study materials (English and Georgian) to be collected for testing and evaluation.
 
 ## Task ownership

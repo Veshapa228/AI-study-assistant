@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Approved** (Phase 1, 2026-12-09) |
+| Status | **Approved** (Phase 1, 2026-12-09); amended 2026-12-09 after the UI design review (see section 6) |
 | Owners | Giorgi Veshapidze, Luka |
 | Change process | Changes require agreement of both developers and an update to this file in a pull request |
 
@@ -36,6 +36,7 @@ Georgian.
 | FR-AUTH-5 | Login rate limiting and temporary lockout. | Repeated failed logins for an email trigger a temporary lockout and return `429`. |
 | FR-AUTH-6 | Account page: change password; delete account. | Deletion requires the current password and removes all of the user's database rows and stored files. |
 | FR-ADMIN-1 | Administrators can list users, disable/enable/delete accounts, and view usage statistics. | An admin cannot read any user's documents, chats, notes, quizzes, or flashcards — such requests return `404` like for any other user. |
+| FR-ADMIN-2 | Administrators can grant and revoke the admin role. | Requires confirmation. An admin cannot change their own role, and the last remaining admin cannot be demoted. Every role change is recorded (who, whom, when). The change applies from the target user's next request. The first administrator is created with a command-line command, never through the web interface. |
 
 ### 2.2 Subjects and documents
 
@@ -68,9 +69,18 @@ Georgian.
 | FR-QUIZ-2 | Take quizzes and receive scores. | Each answer shows the correct answer, an explanation, and a source citation. Retakes create new attempts. |
 | FR-FLASH-1 | Generate flashcard decks and review them. | Cards can be marked "known" or "still learning". |
 | FR-PROG-1 | Progress dashboard. | Shows quiz scores over time per subject, weak topics, flashcard status, and study activity including streaks. |
+| FR-PROG-2 | "Continue studying" on the home dashboard. | Shows the most recently opened subject, document, note, quiz, or deck with a link back to it and a suggested next action. No completion percentage is shown, because the application does not measure one. |
 | FR-USAGE-1 | Per-user AI usage limits. | When a limit is reached, AI actions return `429` with a clear message; the rest of the app keeps working. |
 
 Web search is used **only in chat**; study tools use only the user's documents.
+
+### 2.5 Interface, search, and notifications
+
+| ID | Requirement | Acceptance criteria |
+|---|---|---|
+| FR-UI-1 | Light and dark themes. | Follows the operating system preference until the user chooses; the choice is remembered in the browser (not sent to the server). Both themes meet WCAG AA contrast. |
+| FR-SEARCH-1 | Global search across the user's own materials. | Matches the names and titles of subjects, documents, notes, quizzes, and flashcard decks; case-insensitive; works for Georgian text. Returns only the user's own items, grouped by type, each linking to the item. Searching inside document text is the job of chat (FR-CHAT-1). |
+| FR-NOTIF-1 | In-app notifications for background work. | A notification is created when a document finishes processing or fails, and when generated notes, quizzes, or flashcard decks are ready or fail. Users see an unread count and can list notifications, mark one or all as read, and delete them. Notifications are private to their owner. No email notifications. |
 
 ---
 
@@ -95,9 +105,10 @@ Web search is used **only in chat**; study tools use only the user's documents.
 
 ## 4. Out of scope (first version)
 
-OCR for scanned documents; spaced-repetition scheduling; sharing between users; social login;
-Georgian user interface; editing generated materials (delete and regenerate instead); payments;
-native mobile or desktop apps.
+OCR for scanned documents; spaced-repetition scheduling (cards have no "due" dates); sharing
+between users; social login; Georgian user interface; editing generated materials (delete and
+regenerate instead); payments; native mobile or desktop apps; profile photos; study reminders and
+email notifications; full-text search inside documents from the search bar.
 
 ---
 
@@ -109,3 +120,12 @@ native mobile or desktop apps.
 | Web search provider | Phase 7 (ADR) |
 | Concrete usage quota values | Phase 5 |
 | Production email provider and hosting platform | Phase 11 |
+| Notification retention period | Phase 9 |
+
+---
+
+## 6. Change log
+
+| Date | Change | Reason |
+|---|---|---|
+| 2026-12-09 | Added FR-ADMIN-2, FR-PROG-2, FR-UI-1, FR-SEARCH-1, FR-NOTIF-1; extended the out-of-scope list | UI design review (Google Stitch export). Design elements outside the specification (spaced-repetition "due" cards, Georgian interface option, profile photos, study reminders) are removed from the screens. |
