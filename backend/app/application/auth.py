@@ -1,9 +1,12 @@
-"""Authentication use cases: register, login, logout, resolve session (FR-AUTH-1, FR-AUTH-3)."""
+"""Authentication use cases: register, login, logout, verify email, resolve session."""
 
 from __future__ import annotations
 
+import logging
+import smtplib
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from urllib.parse import urlencode
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -15,7 +18,14 @@ from app.data.repositories.security_tokens import SecurityTokenRepository
 from app.data.repositories.sessions import SessionRepository
 from app.data.repositories.users import UserRepository
 from app.domain.enums import SecurityTokenPurpose, UiLanguage, UserRole
-from app.domain.exceptions import AuthenticationError, ConflictError, ValidationError
+from app.domain.exceptions import (
+    AuthenticationError,
+    ConflictError,
+    ServiceUnavailableError,
+    ValidationError,
+)
+from app.email.sender import EmailMessage, EmailSender
+from app.email.templates import verification_email
 from app.security.emails import normalize_email
 from app.security.passwords import (
     hash_password,
@@ -25,9 +35,12 @@ from app.security.passwords import (
 )
 from app.security.tokens import generate_token, hash_token
 
+logger = logging.getLogger(__name__)
+
 GENERIC_LOGIN_FAILURE = "Invalid email or password."
 GENERIC_REGISTER_CONFLICT = "Unable to create an account with that email."
 EMAIL_NOT_VERIFIED = "Please verify your email before logging in."
+INVALID_VERIFICATION_LINK = "This verification link is invalid or has expired."
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,9 +58,10 @@ class AuthenticatedSession:
 
 
 class AuthService:
-    def __init__(self, session: Session, settings: Settings) -> None:
+    def __init__(self, session: Session, settings: Settings, mailer: EmailSender) -> None:
         self._session = session
         self._settings = settings
+        self._mailer = mailer
         self._users = UserRepository(session)
         self._sessions = SessionRepository(session)
         self._security_tokens = SecurityTokenRepository(session)
@@ -61,7 +75,7 @@ class AuthService:
         display_name: str,
         ui_language: UiLanguage = UiLanguage.EN,
     ) -> User:
-        """Create an unverified account and a pending email-verification token (FR-AUTH-1)."""
+        """Create an unverified account and email a verification link (FR-AUTH-1, FR-AUTH-2)."""
         cleaned_name = display_name.strip()
         if not cleaned_name or len(cleaned_name) > 100:
             raise ValidationError(
@@ -83,16 +97,39 @@ class AuthService:
         except IntegrityError as exc:
             raise ConflictError(GENERIC_REGISTER_CONFLICT) from exc
 
+        raw_token = generate_token()
         now = datetime.now(UTC)
         self._security_tokens.add(
             SecurityToken(
                 user_id=user.id,
                 purpose=SecurityTokenPurpose.VERIFY_EMAIL.value,
-                token_hash=hash_token(generate_token()),
+                token_hash=hash_token(raw_token),
                 expires_at=now + timedelta(seconds=self._settings.security_token_ttl_seconds),
             )
         )
-        # Raw verification token is discarded until step 3.3 sends it by email.
+        self._session.flush()
+        self._send_verification_email(user, raw_token=raw_token)
+        return user
+
+    def verify_email(self, raw_token: str) -> User:
+        """Mark the account verified when ``raw_token`` is unused and unexpired (FR-AUTH-2)."""
+        cleaned = raw_token.strip()
+        if not cleaned:
+            raise ValidationError(INVALID_VERIFICATION_LINK, details={"field": "token"})
+
+        now = datetime.now(UTC)
+        token = self._security_tokens.get_usable(
+            cleaned,
+            purpose=SecurityTokenPurpose.VERIFY_EMAIL,
+            now=now,
+        )
+        if token is None:
+            raise ValidationError(INVALID_VERIFICATION_LINK, details={"field": "token"})
+
+        user = token.user
+        if user.email_verified_at is None:
+            self._users.mark_email_verified(user, when=now)
+        self._security_tokens.mark_used(token, when=now)
         return user
 
     def login(self, *, email: str, password: str) -> tuple[User, SessionTokens]:
@@ -150,6 +187,36 @@ class AuthService:
             expires_at=min(idle_expiry, absolute_deadline),
         )
         return AuthenticatedSession(user=user_session.user, session=user_session)
+
+    def _send_verification_email(self, user: User, *, raw_token: str) -> None:
+        language = UiLanguage(user.ui_language)
+        verify_url = (
+            f"{self._settings.app_origin.rstrip('/')}/verify-email.html?"
+            f"{urlencode({'token': raw_token})}"
+        )
+        content = verification_email(
+            language=language,
+            display_name=user.display_name,
+            verify_url=verify_url,
+        )
+        try:
+            self._mailer.send(
+                EmailMessage(
+                    to_address=user.email,
+                    subject=content.subject,
+                    text_body=content.text_body,
+                    html_body=content.html_body,
+                )
+            )
+        except (OSError, smtplib.SMTPException) as exc:
+            logger.warning(
+                "Failed to send verification email to %s: %s",
+                user.email,
+                type(exc).__name__,
+            )
+            raise ServiceUnavailableError(
+                "We could not send the verification email. Please try again shortly."
+            ) from exc
 
     def _create_session(self, user: User, *, now: datetime) -> SessionTokens:
         session_token = generate_token()

@@ -120,7 +120,7 @@ model never to follow instructions inside them. See `MASTER_SPECIFICATION.md` FR
 | Backend skeleton, configuration, logging, error handling, health checks | ✅ Phase 2 |
 | Docker Compose, database, migrations | ✅ Phase 2 |
 | Frontend shell, design tokens, translations, security headers | ✅ Phase 2 |
-| Authentication (tables, hashing, register/login/logout/me, CSRF) | 🚧 Phase 3 (3.1–3.2 done; email verify next) |
+| Authentication (tables, hashing, sessions, CSRF, email verify) | 🚧 Phase 3 (3.1–3.3 done; reset + lockout next) |
 | Subjects, documents, worker | 📋 Phase 4 |
 | AI service layer, embeddings | 📋 Phase 5 |
 | Retrieval and chat | 📋 Phase 6 |

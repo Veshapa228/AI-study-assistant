@@ -46,3 +46,9 @@ class AuthenticationError(DomainError):
     """Login failed or the session is missing/invalid."""
 
     code = "NOT_AUTHENTICATED"
+
+
+class ServiceUnavailableError(DomainError):
+    """A required external dependency failed (e.g. email delivery)."""
+
+    code = "SERVICE_UNAVAILABLE"

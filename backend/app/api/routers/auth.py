@@ -19,6 +19,7 @@ from app.schemas.auth import (
     RegisterResponse,
     SessionResponse,
     UserResponse,
+    VerifyEmailRequest,
 )
 from app.security.cookies import (
     cookie_common_kwargs,
@@ -74,7 +75,7 @@ def register(
     auth_service: AuthServiceDep,
     session: DbSessionDep,
 ) -> RegisterResponse:
-    """Create an account. Login is blocked until the email is verified (step 3.3)."""
+    """Create an account and send a verification email (FR-AUTH-1, FR-AUTH-2)."""
     user = auth_service.register(
         email=str(body.email),
         password=body.password,
@@ -86,6 +87,18 @@ def register(
         user=_user_response(user),
         message="Account created. Please verify your email before logging in.",
     )
+
+
+@router.post("/verify-email", response_model=SessionResponse)
+def verify_email(
+    body: VerifyEmailRequest,
+    auth_service: AuthServiceDep,
+    session: DbSessionDep,
+) -> SessionResponse:
+    """Confirm the email address using the one-time token from the verification link."""
+    user = auth_service.verify_email(body.token)
+    session.commit()
+    return SessionResponse(user=_user_response(user))
 
 
 @router.post("/login", response_model=SessionResponse)

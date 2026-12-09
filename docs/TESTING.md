@@ -90,3 +90,4 @@ proposes grouped monthly updates for GitHub Actions, Python and npm packages.
 | 2026-12-09 | 2.7 | First CI run on [PR #1](https://github.com/Veshapa228/AI-study-assistant/pull/1): all four jobs green; 47 passed, 0 skipped on PostgreSQL + pgvector in GitHub Actions; `alembic check` clean. Locally: all commit hooks pass on every file; ESLint hook rejects `innerHTML`; CI guard fails integration tests when the database is missing |
 | 2026-12-09 | 3.1 | 60 passed (Argon2 hashing, token helpers, auth tables/repositories on real PostgreSQL); `alembic check` clean after `118f2e6c4851` |
 | 2026-12-09 | 3.2 | Auth HTTP round-trip (register → verify in DB → login → me → logout), CSRF required on logout, generic duplicate/login errors |
+| 2026-12-09 | 3.3 | 69 passed; register emails a verification link (MemoryEmailSender in tests; live check against Mailpit succeeded); `POST /auth/verify-email`; used tokens rejected; EN/KA email copy |

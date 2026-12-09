@@ -67,7 +67,7 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 | Health ✅ | `GET /health` → `200 {"status": "ok"}` | — | NFR-REL-1 |
 | Health ✅ | `GET /health/ready` → `200` or `503 {"status", "checks": {"database"}}` | — | NFR-REL-1 |
 | Auth ✅ | `POST /auth/register` | — | FR-AUTH-1 |
-| Auth | `POST /auth/verify-email` | — | FR-AUTH-2 (step 3.3) |
+| Auth ✅ | `POST /auth/verify-email` | — | FR-AUTH-2 |
 | Auth ✅ | `POST /auth/login` | — | FR-AUTH-3 (rate limit: 3.4) |
 | Auth ✅ | `POST /auth/logout` | 🔒 + CSRF | FR-AUTH-3 |
 | Auth ✅ | `GET /auth/me` | 🔒 | FR-AUTH-3 |
@@ -98,11 +98,16 @@ before the frontend work for that area starts.
 | `csrf` (prod: `__Host-csrf`) | no | Raw CSRF token; JS sends it as `X-CSRF-Token` on POST/PUT/PATCH/DELETE |
 
 `Origin` must equal `APP_ORIGIN` on state-changing requests in production. Login requires a
-verified email (`email_verified_at`); register creates an unverified account (email sending in 3.3).
+verified email (`email_verified_at`). Register creates an unverified account and emails a
+one-time link to `{APP_ORIGIN}/verify-email.html?token=...` (Mailpit inbox in development:
+http://127.0.0.1:8025).
 
-### Auth bodies (step 3.2)
+### Auth bodies (steps 3.2–3.3)
 
 `POST /auth/register` → `201` `{ "user": { id, email, display_name, role, ui_language, email_verified_at }, "message": "..." }`
+(or `503` if the verification email cannot be sent — the account is not kept)
+
+`POST /auth/verify-email` `{ "token": "..." }` → `200` `{ "user": { ... } }` with `email_verified_at` set
 
 `POST /auth/login` → `200` `{ "user": { ... } }` + Set-Cookie for session and csrf
 

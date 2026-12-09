@@ -48,9 +48,17 @@ export default {
   'status.failed': 'Could not check the system status.',
   'status.reference': 'Reference: {id}',
 
+  'verify.title': 'Verify your email',
+  'verify.working': 'Confirming your email…',
+  'verify.success': 'Your email is verified. You can log in.',
+  'verify.failed': 'We could not verify this link.',
+  'verify.missingToken': 'This page needs a verification link from your email.',
+  'verify.goHome': 'Back to home',
+
   'error.NETWORK_ERROR': 'Could not reach the server. Check your connection and try again.',
   'error.TIMEOUT': 'The server did not respond in time. Please try again.',
   'error.NOT_FOUND': 'The requested item was not found.',
+  'error.VALIDATION_ERROR': 'The request was invalid. Check the link and try again.',
   'error.TOO_MANY_REQUESTS': 'Too many requests. Please wait a moment and try again.',
   'error.SERVICE_UNAVAILABLE': 'The service is temporarily unavailable. Please try again soon.',
   'error.INTERNAL_ERROR': 'Something went wrong on our side. Please try again.',

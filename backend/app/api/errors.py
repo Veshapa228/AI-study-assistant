@@ -18,6 +18,7 @@ from app.domain.exceptions import (
     DomainError,
     NotFoundError,
     PermissionDeniedError,
+    ServiceUnavailableError,
     ValidationError,
 )
 from app.schemas.errors import ErrorBody, ErrorResponse
@@ -44,6 +45,7 @@ STATUS_BY_DOMAIN_ERROR: dict[type[DomainError], int] = {
     PermissionDeniedError: 403,
     ValidationError: 422,
     AuthenticationError: 401,
+    ServiceUnavailableError: 503,
 }
 
 

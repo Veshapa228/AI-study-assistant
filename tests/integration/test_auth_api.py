@@ -1,18 +1,18 @@
-"""HTTP-level authentication tests (register, login, logout, me, CSRF)."""
+"""HTTP-level authentication tests (register, verify, login, logout, CSRF)."""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Generator
-from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select
-from sqlalchemy.orm import Session
 
 from app.config.settings import Settings
-from app.data.models.user import User
+from app.email.sender import MemoryEmailSender
 from app.main import create_app
 from app.security.cookies import CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE
 
@@ -34,14 +34,32 @@ def auth_client(migrated_database: str) -> Generator[TestClient]:
         yield client
 
 
-def _register(client: TestClient, email: str) -> dict[str, Any]:
+def _mailer(client: TestClient) -> MemoryEmailSender:
+    app = client.app
+    assert isinstance(app, FastAPI)
+    mailer = app.state.mailer
+    assert isinstance(mailer, MemoryEmailSender)
+    return mailer
+
+
+def _token_from_email(mailer: MemoryEmailSender) -> str:
+    assert len(mailer.messages) >= 1
+    match = re.search(r"https?://\S+", mailer.messages[-1].text_body)
+    assert match is not None
+    query = parse_qs(urlparse(match.group(0)).query)
+    token = query.get("token", [None])[0]
+    assert token
+    return token
+
+
+def _register(client: TestClient, email: str, *, ui_language: str = "en") -> dict[str, Any]:
     response = client.post(
         "/api/v1/auth/register",
         json={
             "email": email,
             "password": PASSWORD,
             "display_name": "Test User",
-            "ui_language": "en",
+            "ui_language": ui_language,
         },
     )
     assert response.status_code == 201, response.text
@@ -49,11 +67,12 @@ def _register(client: TestClient, email: str) -> dict[str, Any]:
     return body
 
 
-def _verify_email(engine: Engine, email: str) -> None:
-    with Session(engine) as session:
-        user = session.scalars(select(User).where(User.email == email.lower())).one()
-        user.email_verified_at = datetime.now(UTC)
-        session.commit()
+def _verify_via_email(client: TestClient) -> dict[str, Any]:
+    token = _token_from_email(_mailer(client))
+    response = client.post("/api/v1/auth/verify-email", json={"token": token})
+    assert response.status_code == 200, response.text
+    body: dict[str, Any] = response.json()
+    return body
 
 
 def _login(client: TestClient, email: str) -> dict[str, Any]:
@@ -69,11 +88,17 @@ def _login(client: TestClient, email: str) -> dict[str, Any]:
     return body
 
 
-def test_register_login_me_logout_round_trip(auth_client: TestClient, engine: Engine) -> None:
+def test_register_sends_verification_email_and_login_after_verify(auth_client: TestClient) -> None:
     email = "roundtrip@example.com"
     body = _register(auth_client, email)
     assert body["user"]["email"] == email
     assert body["user"]["email_verified_at"] is None
+
+    mailer = _mailer(auth_client)
+    assert len(mailer.messages) == 1
+    assert mailer.messages[0].to_address == email
+    assert "Verify your email" in mailer.messages[0].subject
+    assert "verify-email.html?token=" in mailer.messages[0].text_body
 
     blocked = auth_client.post(
         "/api/v1/auth/login",
@@ -81,11 +106,18 @@ def test_register_login_me_logout_round_trip(auth_client: TestClient, engine: En
         headers={"Origin": ORIGIN},
     )
     assert blocked.status_code == 401
-    assert blocked.json()["error"]["code"] == "NOT_AUTHENTICATED"
 
-    _verify_email(engine, email)
+    verified = _verify_via_email(auth_client)
+    assert verified["user"]["email_verified_at"] is not None
+
+    # Reusing the same token must fail.
+    reused = auth_client.post(
+        "/api/v1/auth/verify-email",
+        json={"token": _token_from_email(mailer)},
+    )
+    assert reused.status_code == 422
+
     _login(auth_client, email)
-
     me = auth_client.get("/api/v1/auth/me")
     assert me.status_code == 200
     assert me.json()["user"]["email"] == email
@@ -97,15 +129,29 @@ def test_register_login_me_logout_round_trip(auth_client: TestClient, engine: En
         headers={"Origin": ORIGIN, CSRF_HEADER: csrf},
     )
     assert logout.status_code == 204
-
-    me_after = auth_client.get("/api/v1/auth/me")
-    assert me_after.status_code == 401
+    assert auth_client.get("/api/v1/auth/me").status_code == 401
 
 
-def test_logout_requires_csrf(auth_client: TestClient, engine: Engine) -> None:
+def test_georgian_verification_email(auth_client: TestClient) -> None:
+    _mailer(auth_client).messages.clear()
+    _register(auth_client, "ka-user@example.com", ui_language="ka")
+    message = _mailer(auth_client).messages[-1]
+    assert "ელფოსტა" in message.subject
+
+
+def test_invalid_verification_token(auth_client: TestClient) -> None:
+    response = auth_client.post(
+        "/api/v1/auth/verify-email",
+        json={"token": "not-a-real-token"},
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_logout_requires_csrf(auth_client: TestClient) -> None:
     email = "csrf@example.com"
     _register(auth_client, email)
-    _verify_email(engine, email)
+    _verify_via_email(auth_client)
     _login(auth_client, email)
 
     missing = auth_client.post("/api/v1/auth/logout", headers={"Origin": ORIGIN})

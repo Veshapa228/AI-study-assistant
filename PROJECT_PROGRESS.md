@@ -10,7 +10,7 @@ _Last updated: 2026-12-09_
 |---|---|---|
 | 3.1 | Users/sessions tables, Argon2 hashing, repositories | ✅ Done |
 | 3.2 | Register / login / logout API, session cookies, CSRF | ✅ Done |
-| 3.3 | Email verification (Mailpit) | 📋 |
+| 3.3 | Email verification (Mailpit) | ✅ Done |
 | 3.4 | Password reset and login rate limiting | 📋 |
 | 3.5 | Account page (change password, delete account) | 📋 |
 | 3.6 | Frontend: register, login, logout, protected shell | 📋 |
@@ -55,6 +55,8 @@ _Last updated: 2026-12-09_
 | Auth repositories | `backend/app/data/repositories/` | Users, sessions, security tokens, login attempts |
 | Auth service | `backend/app/application/auth.py` | Register, login, logout, session resolve |
 | Auth API | `backend/app/api/routers/auth.py` | `POST/GET /api/v1/auth/*` with session + CSRF cookies |
+| Email sender | `backend/app/email/` | SMTP (Mailpit in dev) + in-memory sender for tests |
+| Verify page | `frontend/verify-email.html` | Opens the link from the email and calls `POST /auth/verify-email` |
 | Commit hooks | `.pre-commit-config.yaml` | No commits to `main`, large files, private keys, gitleaks, YAML/TOML/JSON, LF, Ruff, ESLint, Prettier |
 | CI | `.github/workflows/ci.yml` | Backend (Ruff, mypy, migrations, `alembic check`, pytest on PostgreSQL + pgvector), frontend, Docker image smoke test, gitleaks history scan |
 | Dependency updates | `.github/dependabot.yml` | Monthly grouped pull requests for Actions, Python, npm |
@@ -174,4 +176,4 @@ speaker's review.
 
 ## Next approved task
 
-Step 3.3 — email verification through Mailpit (send link on register, `POST /auth/verify-email`).
+Step 3.4 — password reset by email and login rate limiting / lockout (FR-AUTH-4, FR-AUTH-5).

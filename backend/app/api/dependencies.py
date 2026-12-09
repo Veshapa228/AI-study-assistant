@@ -16,6 +16,7 @@ from app.config.settings import Settings
 from app.data.db import Database
 from app.data.models.user import User, UserSession
 from app.domain.exceptions import AuthenticationError
+from app.email.sender import EmailSender
 from app.security.cookies import session_cookie_name
 from app.security.csrf import validate_csrf, validate_origin
 
@@ -50,8 +51,20 @@ def get_db_session(database: DatabaseDep) -> Iterator[Session]:
 DbSessionDep = Annotated[Session, Depends(get_db_session)]
 
 
-def get_auth_service(session: DbSessionDep, settings: SettingsDep) -> AuthService:
-    return AuthService(session, settings)
+def get_mailer(request: Request) -> EmailSender:
+    mailer: EmailSender = request.app.state.mailer
+    return mailer
+
+
+MailerDep = Annotated[EmailSender, Depends(get_mailer)]
+
+
+def get_auth_service(
+    session: DbSessionDep,
+    settings: SettingsDep,
+    mailer: MailerDep,
+) -> AuthService:
+    return AuthService(session, settings, mailer)
 
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
