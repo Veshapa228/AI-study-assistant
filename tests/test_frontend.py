@@ -1,7 +1,17 @@
 """The backend serves the frontend files without breaking the API."""
 
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_i18n_exports_detect_language() -> None:
+    """Auth pages import detectLanguage; a missing export breaks register/login modules."""
+    source = (PROJECT_ROOT / "frontend/js/i18n/index.js").read_text(encoding="utf-8")
+    assert "export function detectLanguage" in source
 
 
 def test_root_serves_the_home_page(client: TestClient) -> None:

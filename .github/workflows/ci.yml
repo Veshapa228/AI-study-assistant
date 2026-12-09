@@ -61,6 +61,9 @@ jobs:
       - name: Install dependencies exactly as locked
         run: uv sync --locked
 
+      - name: Install Playwright Chromium
+        run: uv run playwright install --with-deps chromium
+
       - name: Ruff lint
         run: uv run ruff check --output-format=github
 
@@ -76,8 +79,8 @@ jobs:
       - name: Models and migrations are in sync
         run: uv run alembic check
 
-      - name: Tests (unit and integration; never live provider calls)
-        run: uv run pytest -m "not live"
+      - name: Tests (unit, integration, e2e; never live provider calls)
+        run: uv run pytest -m "not live" --browser chromium
 
   frontend:
     name: Frontend — ESLint, Prettier

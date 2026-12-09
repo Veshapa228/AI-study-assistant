@@ -14,7 +14,7 @@
 | **Isolation (mandatory)** | Cross-user access attempts on every user-owned resource | pytest |
 | AI workflows | Prompt construction, structured output validation, retries, "not found" behaviour | pytest + fake providers |
 | Real provider checks | Live provider connectivity — run manually, never in CI | pytest marker `live` |
-| Frontend end-to-end | Critical user flows in a real browser | Playwright for Python (Phase 11) |
+| Frontend end-to-end | Critical user flows in a real browser | Playwright for Python (`tests/e2e/`, Phase 14) |
 | JavaScript static checks | Lint and formatting | ESLint, Prettier |
 | RAG quality | Retrieval precision, recall@k, MRR; answer faithfulness and citation accuracy | `evals/` scripts |
 
@@ -45,6 +45,13 @@ Integration tests (marker `integration`, folder `tests/integration/`) use the da
 They migrate it to the latest revision at the start of the run. If `TEST_DATABASE_URL` is not
 set they are **skipped** — except in CI, where skipping is an error; if it is set but the
 database is unreachable they **fail**.
+
+Browser E2E (marker `e2e`) starts a live uvicorn against the test database with fake AI
+providers and `MemoryEmailSender`. Install the browser once: `uv run playwright install chromium`.
+
+```powershell
+uv run pytest tests/e2e -m e2e --browser chromium
+```
 
 ```powershell
 # From the project root; start the database first:
