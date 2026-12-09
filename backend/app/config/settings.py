@@ -143,6 +143,9 @@ class Settings(BaseSettings):
     study_flashcard_count_default: int = Field(default=12, ge=4, le=40)
     leitner_intervals_days: str = "1,3,7,14,30"
 
+    # In-app notifications (FR-NOTIF-1). Older rows are deleted by the worker.
+    notification_retention_days: int = Field(default=90, ge=7, le=365)
+
     @model_validator(mode="after")
     def _check_chunk_overlap(self) -> Self:
         if self.document_chunk_overlap_chars >= self.document_chunk_size_chars:

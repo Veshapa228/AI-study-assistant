@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.data.models.notification import Notification
@@ -46,6 +46,34 @@ class NotificationService:
         self._session.add(row)
         self._session.flush()
         return row
+
+    def create_committed(
+        self,
+        user_id: uuid.UUID,
+        event_type: NotificationEventType,
+        *,
+        resource_type: str | None = None,
+        resource_id: uuid.UUID | None = None,
+        resource_title: str | None = None,
+        href: str | None = None,
+    ) -> None:
+        """Persist a notification in its own transaction (survives request rollback)."""
+        bind = self._session.get_bind()
+        with Session(bind) as notify_session:
+            NotificationService(notify_session).create(
+                user_id,
+                event_type,
+                resource_type=resource_type,
+                resource_id=resource_id,
+                resource_title=resource_title,
+                href=href,
+            )
+            notify_session.commit()
+
+    def purge_expired(self, *, retention_days: int) -> int:
+        cutoff = datetime.now(UTC) - timedelta(days=retention_days)
+        result = self._session.execute(delete(Notification).where(Notification.created_at < cutoff))
+        return int(getattr(result, "rowcount", 0) or 0)
 
     def list_for_user(self, user_id: uuid.UUID, *, limit: int, offset: int) -> NotificationList:
         items = list(

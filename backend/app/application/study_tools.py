@@ -110,6 +110,8 @@ class StudyToolsService:
             build_notes_prompt(excerpts, language_hint=language_hint),
             operation="notes",
             user_id=user_id,
+            subject_id=subject.id,
+            subject_name=subject.name,
         )
         title = self._title_from_markdown(text) or f"Notes — {subject.name}"
         note = Note(
@@ -198,6 +200,8 @@ class StudyToolsService:
             build_quiz_prompt(excerpts, question_count=question_count, language_hint=language_hint),
             operation="quiz",
             user_id=user_id,
+            subject_id=subject.id,
+            subject_name=subject.name,
         )
         parsed = self._parse_json_array(raw)
         questions_data = self._validate_quiz_items(parsed, chunk_ids, question_count)
@@ -371,6 +375,8 @@ class StudyToolsService:
             build_flashcards_prompt(excerpts, card_count=count, language_hint=language_hint),
             operation="flashcards",
             user_id=user_id,
+            subject_id=subject.id,
+            subject_name=subject.name,
         )
         items = self._parse_json_array(raw)
         if len(items) < 1:
@@ -524,7 +530,13 @@ class StudyToolsService:
         return excerpts, chunk_ids
 
     def _complete(
-        self, system_prompt: str, *, operation: str, user_id: uuid.UUID
+        self,
+        system_prompt: str,
+        *,
+        operation: str,
+        user_id: uuid.UUID,
+        subject_id: uuid.UUID | None = None,
+        subject_name: str | None = None,
     ) -> tuple[str, LlmUsage]:
         try:
             text, chat_usage = self._chat.complete(
@@ -533,9 +545,26 @@ class StudyToolsService:
                     ChatMessage(role="user", content="Generate now."),
                 ]
             )
-        except ServiceUnavailableError:
-            raise
         except Exception as exc:
+            fail_type = {
+                "notes": NotificationEventType.NOTE_FAILED,
+                "quiz": NotificationEventType.QUIZ_FAILED,
+                "flashcards": NotificationEventType.DECK_FAILED,
+            }.get(operation)
+            if fail_type is not None:
+                try:
+                    self._notifications.create_committed(
+                        user_id,
+                        fail_type,
+                        resource_type="subject" if subject_id else None,
+                        resource_id=subject_id,
+                        resource_title=subject_name,
+                        href=(f"/subject.html?id={subject_id}" if subject_id else "/subjects.html"),
+                    )
+                except Exception:
+                    logger.exception("Failed to record study-tool failure notification")
+            if isinstance(exc, ServiceUnavailableError):
+                raise
             logger.exception("Study tool generation failed (%s)", operation)
             raise ServiceUnavailableError(
                 "The study assistant is temporarily unavailable. Please try again later."

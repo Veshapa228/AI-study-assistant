@@ -116,6 +116,7 @@ export function mountNotificationsPanel(mountPoint) {
                       if (!item.read_at) {
                         await markNotificationRead(item.id);
                         await refreshUnread();
+                        await renderPanel();
                       }
                     },
                   },
@@ -192,7 +193,8 @@ export function mountNotificationsPanel(mountPoint) {
   });
 
   void refreshUnread();
+  // Faster than once a minute so long document processing updates the badge sooner.
   window.setInterval(() => {
     void refreshUnread();
-  }, 60_000);
+  }, 15_000);
 }

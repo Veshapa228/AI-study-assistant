@@ -341,8 +341,9 @@ Only names/titles (and document filenames) are searched — not subject descript
 ## 8. Notifications (Phase 11 contracts)
 
 > **Status:** Implemented. Session required. Created when a document becomes ready/failed and when
-> notes/quizzes/decks are generated successfully (FR-NOTIF-1). Sync generation failures still return
-> the normal API error; failure event types are reserved for future durable async jobs.
+> notes/quizzes/decks are generated successfully (FR-NOTIF-1). Study-tool generation failures also
+> emit `*_failed` notifications in a separate committed transaction (the API error still returns).
+> Rows older than `NOTIFICATION_RETENTION_DAYS` (default 90) are purged by the worker.
 
 | Method | Path | Success |
 |---|---|---|

@@ -13,7 +13,7 @@ from app.application.processing import DocumentProcessor
 from app.config.settings import Settings
 from app.main import create_app
 from app.security.cookies import CSRF_COOKIE, CSRF_HEADER
-from tests.document_samples import build_pdf
+from tests.document_samples import build_docx, build_pdf
 from tests.integration.test_documents_api import UserClient, _create_subject, _email_token
 
 pytestmark = pytest.mark.integration
@@ -155,3 +155,43 @@ def test_document_ready_notification_and_isolation(user_a: UserClient, user_b: U
     assert deleted.status_code == 204
     remaining_ids = {item["id"] for item in user_a.get("/api/v1/notifications").json()["items"]}
     assert note_item["id"] not in remaining_ids
+
+
+def test_document_failed_emits_notification(user_a: UserClient) -> None:
+    subject = _create_subject(user_a, f"Empty {uuid.uuid4().hex[:6]}")
+    upload = user_a.post(
+        "/api/v1/documents",
+        data={"subject_id": subject["id"]},
+        files={
+            "file": (
+                "empty.docx",
+                build_docx(""),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
+    )
+    assert upload.status_code == 201, upload.text
+    document_id = upload.json()["id"]
+    app = user_a.app
+    assert isinstance(app, FastAPI)
+    processor = DocumentProcessor(
+        app.state.database.session_factory,
+        app.state.settings,
+        app.state.storage,
+        app.state.embeddings,
+    )
+    for _ in range(100):
+        payload = user_a.get(f"/api/v1/documents/{document_id}").json()
+        if payload["status"] in ("ready", "failed"):
+            assert payload["status"] == "failed"
+            break
+        if not processor.process_next():
+            break
+    else:
+        pytest.fail("document not processed")
+
+    listed = user_a.get("/api/v1/notifications").json()
+    assert any(item["event_type"] == "document_failed" for item in listed["items"])
+    failed = next(item for item in listed["items"] if item["event_type"] == "document_failed")
+    assert failed["resource_id"] == document_id
+    assert failed["resource_title"] == "empty.docx"
