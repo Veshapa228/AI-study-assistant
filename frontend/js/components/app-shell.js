@@ -3,11 +3,11 @@
 // <header id="app-topbar"> landmarks; this module fills them, so navigation is defined once.
 
 import { logout } from '../api/auth.js';
+import { mountGlobalSearch } from './global-search.js';
 import { getLanguage, LANGUAGES, setLanguage, t, translatePage } from '../i18n/index.js';
 import { followSystemTheme, getTheme, toggleTheme } from '../theme.js';
 import { el, icon } from '../utils/dom.js';
 
-// Items without `href` are not built yet and are shown as "Soon".
 const NAV_ITEMS = [
   { id: 'dashboard', href: '/', icon: 'dashboard', activeIcon: 'dashboard-fill' },
   { id: 'subjects', href: '/subjects.html', icon: 'menu_book' },
@@ -15,7 +15,7 @@ const NAV_ITEMS = [
   { id: 'notes', href: '/notes.html', icon: 'description' },
   { id: 'quizzes', href: '/quizzes.html', icon: 'quiz' },
   { id: 'flashcards', href: '/flashcards.html', icon: 'style' },
-  { id: 'progress', icon: 'insights' },
+  { id: 'progress', href: '/', icon: 'insights' },
 ];
 const ACCOUNT_ITEM = { id: 'account', href: '/account.html', icon: 'account_circle' };
 const ADMIN_ITEM = { id: 'admin', href: '/admin.html', icon: 'dns' };
@@ -210,9 +210,13 @@ function buildTopbar(header, drawer) {
     [],
   );
 
+  const searchMount = el('div', { className: 'topbar__search' });
+  mountGlobalSearch(searchMount);
+
   header.replaceChildren(
     el('div', { className: 'topbar__inner' }, [
       menuButton,
+      searchMount,
       el('div', { className: 'topbar__actions' }, [languagePicker, themeButton, logoutButton]),
     ]),
   );

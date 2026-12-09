@@ -4,15 +4,13 @@ _Last updated: 2026-12-10_
 
 ## Current phase
 
-**Phase 9 — Progress dashboard** (Giorgi) · branch `feature/progress`
+**Phase 10 — Global search** (Giorgi) · branch `feature/search`
 
 | Step | Description | Status |
 |---|---|---|
-| 9.1 | Migration: `study_events` | ✅ Done |
-| 9.2 | Record activity from notes/quizzes/decks/subjects/documents | ✅ Done |
-| 9.3 | Progress API: summary + weak-topics (FR-PROG-1/2) | ✅ Done |
-| 9.4 | Home dashboard UI (Continue studying, streak, charts) | ✅ Done |
-| 9.5 | Isolation tests + docs + [PR #9](https://github.com/Veshapa228/AI-study-assistant/pull/9) — **do not merge without review** | 🔄 In progress |
+| 10.1 | Search service + `GET /search` (FR-SEARCH-1) | ✅ Done |
+| 10.2 | Top-bar search UI (EN/KA) | ✅ Done |
+| 10.3 | Isolation tests + docs + [PR #10](https://github.com/Veshapa228/AI-study-assistant/pull/10) — **do not merge without review** | 🔄 In progress |
 
 ## Completed phases
 
@@ -22,13 +20,12 @@ _Last updated: 2026-12-10_
 | 6 — Chat / RAG | Merged ([PR #6](https://github.com/Veshapa228/AI-study-assistant/pull/6)) |
 | 7 — Web search | Merged ([PR #7](https://github.com/Veshapa228/AI-study-assistant/pull/7)) |
 | 8 — Study tools | Merged ([PR #8](https://github.com/Veshapa228/AI-study-assistant/pull/8)) |
+| 9 — Progress | Merged ([PR #9](https://github.com/Veshapa228/AI-study-assistant/pull/9)) |
 
 ## Database changes (this branch)
 
-| Revision | Change |
-|---|---|
-| `d4e5f6071829` | `study_events` (activity for streaks + Continue studying) |
+None — search queries existing title/name columns with owner filters.
 
 ## Next approved task
 
-Finish Phase 9 verification, push PR for review — **do not merge without review**.
+Finish Phase 10 verification, push PR for review — **do not merge without review**.

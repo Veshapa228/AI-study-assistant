@@ -91,11 +91,18 @@
   padding: 0 var(--space-md);
 }
 
+.topbar__search {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 28rem;
+}
+
 .topbar__actions {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
   margin-left: auto;
+  flex-shrink: 0;
 }
 
 /* Page content */

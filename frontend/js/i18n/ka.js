@@ -14,6 +14,15 @@ export default {
   'shell.language': 'ინტერფეისის ენა',
   'shell.logout': 'გასვლა',
 
+  'search.label': 'მასალების ძიება',
+  'search.placeholder': 'მოძებნეთ საგნები, დოკუმენტები, კონსპექტები…',
+  'search.noResults': 'თქვენს მასალებში დამთხვევა ვერ მოიძებნა.',
+  'search.type.subject': 'საგნები',
+  'search.type.document': 'დოკუმენტები',
+  'search.type.note': 'კონსპექტები',
+  'search.type.quiz': 'ქვიზები',
+  'search.type.deck': 'ფლეშბარათების დეკები',
+
   'nav.dashboard': 'მთავარი',
   'nav.subjects': 'საგნები',
   'nav.chat': 'ჩატი',

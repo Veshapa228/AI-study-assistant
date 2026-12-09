@@ -88,6 +88,7 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 | Quizzes ✅ | `POST /quizzes/{id}/attempts`; `POST .../attempts/{id}/submit` | 🔒 | FR-QUIZ-2 |
 | Flashcards ✅ | `GET`, `POST /decks`; `GET`, `DELETE /decks/{id}`; `GET /decks/{id}/review`; `PATCH /flashcards/{id}` | 🔒 | FR-FLASH-1/2 |
 | Progress ✅ | `GET /progress/summary`; `GET /progress/weak-topics` | 🔒 | FR-PROG-1, FR-PROG-2 |
+| Search ✅ | `GET /search?q=` | 🔒 | FR-SEARCH-1 |
 | Admin | `GET /admin/users`; `PATCH`, `DELETE /admin/users/{id}`; `GET /admin/usage` | 🔒🛡️ | FR-ADMIN-1 |
 
 Detailed request/response schemas are added to this file in the phase that implements each area,
@@ -323,7 +324,20 @@ SSE events from `POST .../messages`:
 `suggested_action` is an i18n key (`progress.action.*`) translated by the frontend.
 Quiz and deck links use `?id=` so the target page can open that resource directly.
 
-## 7. Contract change process
+## 7. Search (Phase 10 contracts)
+
+> **Status:** Implemented. Session required. Matches names/titles only (FR-SEARCH-1) — not
+> document body text (that stays in chat).
+
+| Method | Path | Success |
+|---|---|---|
+| `GET` | `/search?q=` | `200` `{ "query", "groups": [ { "resource_type", "items": [ hit… ] } ] }` |
+
+`resource_type` is one of `subject`, `document`, `note`, `quiz`, `deck`. Empty query → `422`.
+Results are owner-scoped and case-insensitive; Georgian titles match by substring.
+Only names/titles (and document filenames) are searched — not subject descriptions or bodies.
+
+## 8. Contract change process
 
 
 1. Propose the change in the pull request description (and update this file).

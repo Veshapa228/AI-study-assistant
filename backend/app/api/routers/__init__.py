@@ -14,6 +14,7 @@ from app.api.routers import (
     notes,
     progress,
     quizzes,
+    search,
     subjects,
 )
 
@@ -30,3 +31,4 @@ api_router.include_router(quizzes.router)
 api_router.include_router(decks.router)
 api_router.include_router(flashcards.router)
 api_router.include_router(progress.router)
+api_router.include_router(search.router)
