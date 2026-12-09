@@ -1,0 +1,17 @@
+---
+description: End each completed phase with a short summary and status tables
+alwaysApply: true
+---
+
+# Phase completion summaries
+
+Whenever a development phase is finished (PR opened or merged, or the user asks what the phase was about), end with a **short summary** plus the tables below. Keep prose to a few sentences; put detail in the tables.
+
+## Required closing format
+
+1. **One short paragraph** — what the phase delivered and why it matters.
+2. **Steps table** — phase steps and status (✅ / 🔄 / 📋).
+3. **What changed table** — main components (API, DB, AI, frontend, docs/ADR).
+4. **Out of scope / next** — one line each if relevant.
+
+Do not dump long walkthroughs in the closing summary; link the PR when one exists.

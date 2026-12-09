@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Flashcards — AI Study Assistant</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/flashcards.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+    <div class="app">
+      <aside
+        id="app-sidebar"
+        class="sidebar"
+        data-i18n-attr="aria-label:shell.primaryNavigation"
+      ></aside>
+      <div class="app__column">
+        <header id="app-topbar" class="topbar"></header>
+        <main id="main" class="page" tabindex="-1">
+          <section class="page-header page-header--row">
+            <div>
+              <h1 data-i18n="flashcards.title">Flashcards</h1>
+              <p class="text-body-sm text-muted" data-i18n="flashcards.subtitle">
+                Leitner spaced repetition from your materials.
+              </p>
+            </div>
+            <button
+              type="button"
+              id="generate-deck"
+              class="button button--primary"
+              data-i18n="flashcards.generate"
+            >
+              Generate deck
+            </button>
+          </section>
+          <p id="flashcards-error" class="form-error" role="alert" hidden></p>
+          <div id="review-panel" class="study-panel" hidden></div>
+          <div id="decks-list" class="stack-list"></div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

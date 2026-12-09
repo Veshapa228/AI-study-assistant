@@ -127,5 +127,5 @@ model never to follow instructions inside them. See `MASTER_SPECIFICATION.md` FR
 | AI service layer, embeddings, owner-filtered retrieval | 🚧 Phase 5 (PR) |
 | Retrieval and chat | ✅ Phase 6 |
 | Web search | ✅ Phase 7 (ADR 0011 Tavily + allowlist) |
-| Study tools | 📋 Phase 8 |
-| Progress dashboard, admin | 📋 Phase 9 |
+| Study tools | 🚧 Phase 8 (`feature/study-tools`) |
+| Progress dashboard | 📋 Phase 9 |

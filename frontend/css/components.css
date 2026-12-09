@@ -1335,6 +1335,44 @@ a.nav-link:hover {
   font-size: var(--text-label-md-size);
 }
 
+.stack-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.study-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.study-card__title {
+  font-size: var(--text-title-md-size);
+  font-weight: 600;
+}
+
+.study-card__body {
+  margin: 0;
+  white-space: pre-wrap;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+.study-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.study-panel {
+  margin-bottom: var(--space-lg);
+}
+
 @media (min-width: 768px) {
   .page--chat {
     height: calc(100vh - 3.75rem);

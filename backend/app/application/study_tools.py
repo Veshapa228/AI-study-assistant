@@ -1,0 +1,512 @@
+"""Notes, quizzes and Leitner flashcards generated from user documents (Phase 8)."""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Any  # noqa: TC003 — used at runtime in quiz JSON validation
+
+from sqlalchemy.orm import Session
+
+from app.ai.chat import ChatClient, ChatMessage
+from app.ai.embeddings import EmbeddingClient
+from app.ai.prompts import PromptExcerpt
+from app.ai.study_prompts import (
+    build_flashcards_prompt,
+    build_notes_prompt,
+    build_quiz_prompt,
+)
+from app.application.retrieval import RetrievalService
+from app.config.settings import Settings
+from app.data.models.document import Document, Subject
+from app.data.models.study import (
+    Flashcard,
+    FlashcardDeck,
+    Note,
+    Quiz,
+    QuizAnswer,
+    QuizAttempt,
+    QuizQuestion,
+)
+from app.data.models.usage import LlmUsage
+from app.data.repositories.documents import DocumentRepository
+from app.data.repositories.study import FlashcardRepository, NoteRepository, QuizRepository
+from app.data.repositories.subjects import SubjectRepository
+from app.domain.enums import DocumentStatus, FlashcardStatus, QuestionType
+from app.domain.exceptions import NotFoundError, ServiceUnavailableError, ValidationError
+
+logger = logging.getLogger(__name__)
+
+
+class StudyToolsService:
+    def __init__(
+        self,
+        session: Session,
+        settings: Settings,
+        embeddings: EmbeddingClient,
+        chat: ChatClient,
+    ) -> None:
+        self._session = session
+        self._settings = settings
+        self._chat = chat
+        self._notes = NoteRepository(session)
+        self._quizzes = QuizRepository(session)
+        self._flashcards = FlashcardRepository(session)
+        self._documents = DocumentRepository(session)
+        self._subjects = SubjectRepository(session)
+        self._retrieval = RetrievalService(session, settings, embeddings)
+
+    # --- Notes (FR-NOTE-1) -------------------------------------------------
+
+    def list_notes(self, user_id: uuid.UUID, *, limit: int, offset: int) -> tuple[list[Note], int]:
+        return self._notes.list_for_user(user_id, limit=limit, offset=offset)
+
+    def get_note(self, user_id: uuid.UUID, note_id: uuid.UUID) -> Note:
+        note = self._notes.get_for_user(user_id, note_id)
+        if note is None:
+            raise NotFoundError("Note not found.")
+        return note
+
+    def delete_note(self, user_id: uuid.UUID, note_id: uuid.UUID) -> None:
+        self._notes.delete(self.get_note(user_id, note_id))
+
+    def generate_note(
+        self,
+        user_id: uuid.UUID,
+        *,
+        subject_id: uuid.UUID,
+        document_id: uuid.UUID | None,
+        language_hint: str = "English",
+    ) -> Note:
+        subject, document = self._resolve_scope(user_id, subject_id, document_id)
+        excerpts, _chunk_ids = self._gather_excerpts(
+            user_id, subject_id=subject.id, document_id=document.id if document else None
+        )
+        text, usage = self._complete(
+            build_notes_prompt(excerpts, language_hint=language_hint),
+            operation="notes",
+            user_id=user_id,
+        )
+        title = self._title_from_markdown(text) or f"Notes — {subject.name}"
+        note = Note(
+            user_id=user_id,
+            subject_id=subject.id,
+            document_id=document.id if document else None,
+            title=title[:200],
+            content=text.strip(),
+        )
+        self._notes.add(note)
+        self._session.add(usage)
+        return note
+
+    # --- Quizzes (FR-QUIZ-1 / FR-QUIZ-2) ------------------------------------
+
+    def list_quizzes(
+        self, user_id: uuid.UUID, *, limit: int, offset: int
+    ) -> tuple[list[Quiz], int]:
+        return self._quizzes.list_for_user(user_id, limit=limit, offset=offset)
+
+    def get_quiz(self, user_id: uuid.UUID, quiz_id: uuid.UUID) -> Quiz:
+        quiz = self._quizzes.get_for_user(user_id, quiz_id)
+        if quiz is None:
+            raise NotFoundError("Quiz not found.")
+        return quiz
+
+    def quiz_questions(self, quiz_id: uuid.UUID) -> list[QuizQuestion]:
+        return self._quizzes.questions_for_quiz(quiz_id)
+
+    def delete_quiz(self, user_id: uuid.UUID, quiz_id: uuid.UUID) -> None:
+        self._quizzes.delete(self.get_quiz(user_id, quiz_id))
+
+    def generate_quiz(
+        self,
+        user_id: uuid.UUID,
+        *,
+        subject_id: uuid.UUID,
+        document_id: uuid.UUID | None,
+        question_count: int,
+        language_hint: str = "English",
+    ) -> tuple[Quiz, list[QuizQuestion]]:
+        minimum = self._settings.study_quiz_question_min
+        maximum = self._settings.study_quiz_question_max
+        if question_count < minimum or question_count > maximum:
+            raise ValidationError(
+                f"Question count must be between {minimum} and {maximum}.",
+                details={"field": "question_count"},
+            )
+        subject, document = self._resolve_scope(user_id, subject_id, document_id)
+        excerpts, chunk_ids = self._gather_excerpts(
+            user_id, subject_id=subject.id, document_id=document.id if document else None
+        )
+        if not excerpts:
+            raise ValidationError(
+                "No ready document text was found to build a quiz.",
+                details={"field": "subject_id"},
+            )
+        raw, usage = self._complete(
+            build_quiz_prompt(excerpts, question_count=question_count, language_hint=language_hint),
+            operation="quiz",
+            user_id=user_id,
+        )
+        parsed = self._parse_json_array(raw)
+        questions_data = self._validate_quiz_items(parsed, chunk_ids, question_count)
+        quiz = Quiz(
+            user_id=user_id,
+            subject_id=subject.id,
+            document_id=document.id if document else None,
+            title=f"Quiz — {subject.name}"[:200],
+        )
+        self._quizzes.add(quiz)
+        questions: list[QuizQuestion] = []
+        for position, item in enumerate(questions_data):
+            question = QuizQuestion(
+                quiz_id=quiz.id,
+                question_type=item["question_type"],
+                question_text=item["question_text"],
+                options=item["options"],
+                correct_answer=item["correct_answer"],
+                explanation=item["explanation"],
+                topic=item.get("topic"),
+                source_chunk_id=item.get("source_chunk_id"),
+                position=position,
+            )
+            questions.append(question)
+        self._quizzes.add_questions(questions)
+        self._session.add(usage)
+        return quiz, questions
+
+    def start_attempt(self, user_id: uuid.UUID, quiz_id: uuid.UUID) -> QuizAttempt:
+        self.get_quiz(user_id, quiz_id)
+        attempt = QuizAttempt(
+            quiz_id=quiz_id,
+            user_id=user_id,
+            started_at=datetime.now(UTC),
+        )
+        return self._quizzes.add_attempt(attempt)
+
+    def submit_attempt(
+        self,
+        user_id: uuid.UUID,
+        attempt_id: uuid.UUID,
+        *,
+        answers: list[dict[str, str]],
+    ) -> tuple[QuizAttempt, list[QuizAnswer], list[QuizQuestion]]:
+        attempt = self._quizzes.get_attempt_for_user(user_id, attempt_id)
+        if attempt is None:
+            raise NotFoundError("Quiz attempt not found.")
+        if attempt.completed_at is not None:
+            raise ValidationError("This attempt is already completed.")
+        quiz = self.get_quiz(user_id, attempt.quiz_id)
+        questions = self._quizzes.questions_for_quiz(quiz.id)
+        by_id = {question.id: question for question in questions}
+        if len(answers) != len(questions):
+            raise ValidationError("Submit exactly one answer per question.")
+        rows: list[QuizAnswer] = []
+        score = 0
+        seen: set[uuid.UUID] = set()
+        for item in answers:
+            try:
+                question_id = uuid.UUID(str(item["question_id"]))
+            except (KeyError, ValueError) as exc:
+                raise ValidationError("Invalid question_id in answers.") from exc
+            if question_id in seen:
+                raise ValidationError("Duplicate answers are not allowed.")
+            seen.add(question_id)
+            question = by_id.get(question_id)
+            if question is None:
+                raise ValidationError("Answer refers to an unknown question.")
+            given = str(item.get("given_answer", "")).strip()
+            if not given:
+                raise ValidationError("Answers must not be empty.")
+            is_correct = given == question.correct_answer
+            if is_correct:
+                score += 1
+            rows.append(
+                QuizAnswer(
+                    attempt_id=attempt.id,
+                    question_id=question.id,
+                    given_answer=given[:500],
+                    is_correct=is_correct,
+                )
+            )
+        self._quizzes.add_answers(rows)
+        attempt.completed_at = datetime.now(UTC)
+        attempt.score = score
+        attempt.max_score = len(questions)
+        return attempt, rows, questions
+
+    # --- Flashcards (FR-FLASH-1 / FR-FLASH-2) -------------------------------
+
+    def list_decks(
+        self, user_id: uuid.UUID, *, limit: int, offset: int
+    ) -> tuple[list[FlashcardDeck], int]:
+        return self._flashcards.list_decks_for_user(user_id, limit=limit, offset=offset)
+
+    def get_deck(self, user_id: uuid.UUID, deck_id: uuid.UUID) -> FlashcardDeck:
+        deck = self._flashcards.get_deck_for_user(user_id, deck_id)
+        if deck is None:
+            raise NotFoundError("Flashcard deck not found.")
+        return deck
+
+    def delete_deck(self, user_id: uuid.UUID, deck_id: uuid.UUID) -> None:
+        self._flashcards.delete_deck(self.get_deck(user_id, deck_id))
+
+    def deck_cards(self, deck_id: uuid.UUID) -> list[Flashcard]:
+        return self._flashcards.cards_for_deck(deck_id)
+
+    def due_count(self, deck_id: uuid.UUID) -> int:
+        return self._flashcards.count_due(deck_id, now=datetime.now(UTC))
+
+    def generate_deck(
+        self,
+        user_id: uuid.UUID,
+        *,
+        subject_id: uuid.UUID,
+        document_id: uuid.UUID | None,
+        card_count: int | None = None,
+        language_hint: str = "English",
+    ) -> tuple[FlashcardDeck, list[Flashcard]]:
+        count = card_count or self._settings.study_flashcard_count_default
+        if count < 4 or count > 40:
+            raise ValidationError(
+                "Card count must be between 4 and 40.",
+                details={"field": "card_count"},
+            )
+        subject, document = self._resolve_scope(user_id, subject_id, document_id)
+        excerpts, _chunk_ids = self._gather_excerpts(
+            user_id, subject_id=subject.id, document_id=document.id if document else None
+        )
+        if not excerpts:
+            raise ValidationError(
+                "No ready document text was found to build flashcards.",
+                details={"field": "subject_id"},
+            )
+        raw, usage = self._complete(
+            build_flashcards_prompt(excerpts, card_count=count, language_hint=language_hint),
+            operation="flashcards",
+            user_id=user_id,
+        )
+        items = self._parse_json_array(raw)
+        if len(items) < 1:
+            raise ValidationError("The model returned no flashcards.")
+        deck = FlashcardDeck(
+            user_id=user_id,
+            subject_id=subject.id,
+            document_id=document.id if document else None,
+            title=f"Deck — {subject.name}"[:200],
+        )
+        self._flashcards.add_deck(deck)
+        now = datetime.now(UTC)
+        cards: list[Flashcard] = []
+        for item in items[:count]:
+            if not isinstance(item, dict):
+                continue
+            front = str(item.get("front", "")).strip()
+            back = str(item.get("back", "")).strip()
+            if not front or not back:
+                continue
+            topic = item.get("topic")
+            cards.append(
+                Flashcard(
+                    deck_id=deck.id,
+                    front=front[:2000],
+                    back=back[:4000],
+                    topic=str(topic)[:200] if topic else None,
+                    status=FlashcardStatus.LEARNING.value,
+                    leitner_box=1,
+                    due_at=now,
+                    review_count=0,
+                )
+            )
+        if not cards:
+            raise ValidationError("The model returned no usable flashcards.")
+        self._flashcards.add_cards(cards)
+        self._session.add(usage)
+        return deck, cards
+
+    def review_session(
+        self, user_id: uuid.UUID, deck_id: uuid.UUID, *, practice_all: bool = False
+    ) -> list[Flashcard]:
+        self.get_deck(user_id, deck_id)
+        return self._flashcards.due_cards_for_deck(
+            deck_id,
+            now=datetime.now(UTC),
+            include_not_due=practice_all,
+            limit=50,
+        )
+
+    def review_card(self, user_id: uuid.UUID, card_id: uuid.UUID, *, known: bool) -> Flashcard:
+        card = self._flashcards.get_card_for_user(user_id, card_id)
+        if card is None:
+            raise NotFoundError("Flashcard not found.")
+        now = datetime.now(UTC)
+        intervals = self._settings.leitner_box_intervals_days
+        was_due = card.due_at <= now
+        # Practising cards that are not due is allowed but does not change schedule
+        # (FR-FLASH-2). Still record that a review happened for UX/history.
+        if was_due:
+            if known:
+                card.leitner_box = min(5, card.leitner_box + 1)
+                card.status = (
+                    FlashcardStatus.KNOWN.value
+                    if card.leitner_box >= 5
+                    else FlashcardStatus.LEARNING.value
+                )
+            else:
+                card.leitner_box = 1
+                card.status = FlashcardStatus.LEARNING.value
+            card.due_at = now + timedelta(days=intervals[card.leitner_box - 1])
+        card.review_count += 1
+        card.last_reviewed_at = now
+        return card
+
+    # --- Shared helpers ----------------------------------------------------
+
+    def _resolve_scope(
+        self,
+        user_id: uuid.UUID,
+        subject_id: uuid.UUID,
+        document_id: uuid.UUID | None,
+    ) -> tuple[Subject, Document | None]:
+        subject = self._subjects.get_for_user(user_id, subject_id)
+        if subject is None:
+            raise NotFoundError("Subject not found.")
+        document: Document | None = None
+        if document_id is not None:
+            document = self._documents.get_for_user(user_id, document_id)
+            if document is None:
+                raise NotFoundError("Document not found.")
+            if document.subject_id != subject_id:
+                raise ValidationError("Document does not belong to the given subject.")
+            if document.status != DocumentStatus.READY.value:
+                raise ValidationError("Document must be ready before generating study tools.")
+        return subject, document
+
+    def _gather_excerpts(
+        self,
+        user_id: uuid.UUID,
+        *,
+        subject_id: uuid.UUID,
+        document_id: uuid.UUID | None,
+    ) -> tuple[list[PromptExcerpt], list[uuid.UUID]]:
+        query = "Summarise the key study concepts, definitions and facts."
+        hits = self._retrieval.search(
+            user_id,
+            query,
+            limit=self._settings.retrieval_default_limit,
+            document_id=document_id,
+            subject_id=subject_id if document_id is None else None,
+        )
+        max_distance = self._settings.retrieval_max_cosine_distance
+        excerpts: list[PromptExcerpt] = []
+        chunk_ids: list[uuid.UUID] = []
+        for rank, hit in enumerate(
+            [item for item in hits if item.distance <= max_distance], start=1
+        ):
+            document = self._session.get(Document, hit.chunk.document_id)
+            label = document.original_filename if document else "Document"
+            if hit.chunk.page_start is not None:
+                label = f"{label} · p.{hit.chunk.page_start}"
+            excerpts.append(PromptExcerpt(index=rank, label=label, content=hit.chunk.content))
+            chunk_ids.append(hit.chunk.id)
+        return excerpts, chunk_ids
+
+    def _complete(
+        self, system_prompt: str, *, operation: str, user_id: uuid.UUID
+    ) -> tuple[str, LlmUsage]:
+        try:
+            text, chat_usage = self._chat.complete(
+                [
+                    ChatMessage(role="system", content=system_prompt),
+                    ChatMessage(role="user", content="Generate now."),
+                ]
+            )
+        except ServiceUnavailableError:
+            raise
+        except Exception as exc:
+            logger.exception("Study tool generation failed (%s)", operation)
+            raise ServiceUnavailableError(
+                "The study assistant is temporarily unavailable. Please try again later."
+            ) from exc
+        usage = LlmUsage(
+            user_id=user_id,
+            operation=operation,
+            provider=chat_usage.provider,
+            model=chat_usage.model,
+            input_tokens=chat_usage.input_tokens,
+            output_tokens=chat_usage.output_tokens,
+        )
+        return text, usage
+
+    def _parse_json_array(self, raw: str) -> list[Any]:
+        cleaned = raw.strip()
+        if cleaned.startswith("```"):
+            cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+            cleaned = re.sub(r"\s*```$", "", cleaned)
+        try:
+            data = json.loads(cleaned)
+        except json.JSONDecodeError as exc:
+            raise ValidationError("Generated study content was not valid JSON.") from exc
+        if not isinstance(data, list):
+            raise ValidationError("Generated study content must be a JSON array.")
+        return data
+
+    def _validate_quiz_items(
+        self,
+        items: list[Any],
+        chunk_ids: list[uuid.UUID],
+        expected: int,
+    ) -> list[dict[str, Any]]:
+        validated: list[dict[str, Any]] = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            qtype = str(item.get("question_type", "")).strip()
+            if qtype not in {QuestionType.MCQ.value, QuestionType.TRUE_FALSE.value}:
+                continue
+            question_text = str(item.get("question_text", "")).strip()
+            correct = str(item.get("correct_answer", "")).strip()
+            options = item.get("options")
+            if not question_text or not correct or not isinstance(options, list):
+                continue
+            option_texts = [str(option).strip() for option in options if str(option).strip()]
+            if qtype == QuestionType.MCQ.value and len(option_texts) < 2:
+                continue
+            if qtype == QuestionType.TRUE_FALSE.value:
+                option_texts = ["True", "False"]
+            if correct not in option_texts:
+                continue
+            source_index = item.get("source_index", 1)
+            try:
+                source_index_int = int(source_index)
+            except (TypeError, ValueError):
+                source_index_int = 1
+            chunk_id = None
+            if 1 <= source_index_int <= len(chunk_ids):
+                chunk_id = chunk_ids[source_index_int - 1]
+            validated.append(
+                {
+                    "question_type": qtype,
+                    "question_text": question_text[:2000],
+                    "options": option_texts[:6],
+                    "correct_answer": correct[:500],
+                    "explanation": str(item.get("explanation", ""))[:2000],
+                    "topic": str(item.get("topic", "")).strip()[:200] or None,
+                    "source_chunk_id": chunk_id,
+                }
+            )
+            if len(validated) >= expected:
+                break
+        if len(validated) < min(expected, 1):
+            raise ValidationError("Generated quiz did not contain enough valid questions.")
+        return validated
+
+    def _title_from_markdown(self, text: str) -> str | None:
+        for line in text.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("# "):
+                return stripped[2:].strip()[:200] or None
+        return None

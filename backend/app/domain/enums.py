@@ -62,3 +62,17 @@ class SourceType(StrEnum):
 
     DOCUMENT = "document"
     WEB = "web"
+
+
+class QuestionType(StrEnum):
+    """Quiz question format (FR-QUIZ-1)."""
+
+    MCQ = "mcq"
+    TRUE_FALSE = "tf"
+
+
+class FlashcardStatus(StrEnum):
+    """Review status shown in the UI (FR-FLASH-1)."""
+
+    LEARNING = "learning"
+    KNOWN = "known"

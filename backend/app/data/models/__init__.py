@@ -7,6 +7,15 @@ Alembic's autogenerate compares that metadata with the database.
 from app.data.models.base import Base
 from app.data.models.conversation import Conversation, Message, MessageSource
 from app.data.models.document import Document, DocumentChunk, ProcessingJob, Subject
+from app.data.models.study import (
+    Flashcard,
+    FlashcardDeck,
+    Note,
+    Quiz,
+    QuizAnswer,
+    QuizAttempt,
+    QuizQuestion,
+)
 from app.data.models.usage import LlmUsage
 from app.data.models.user import (
     AdminRoleChange,
@@ -22,11 +31,18 @@ __all__ = [
     "Conversation",
     "Document",
     "DocumentChunk",
+    "Flashcard",
+    "FlashcardDeck",
     "LlmUsage",
     "LoginAttempt",
     "Message",
     "MessageSource",
+    "Note",
     "ProcessingJob",
+    "Quiz",
+    "QuizAnswer",
+    "QuizAttempt",
+    "QuizQuestion",
     "SecurityToken",
     "Subject",
     "User",
