@@ -101,7 +101,7 @@ model never to follow instructions inside them. See `MASTER_SPECIFICATION.md` FR
 |---|---|
 | Repository setup, documentation | ✅ Phase 2 |
 | Backend skeleton, configuration, logging, error handling, health checks | ✅ Phase 2 |
-| Docker Compose, database, migrations | 📋 Phase 2 |
+| Docker Compose, database, migrations | ✅ Phase 2 |
 | Frontend shell | 📋 Phase 2 |
 | Authentication | 📋 Phase 3 |
 | Subjects, documents, worker | 📋 Phase 4 |

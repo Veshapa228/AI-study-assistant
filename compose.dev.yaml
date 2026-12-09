@@ -1,0 +1,43 @@
+# Development overrides. Use together with compose.yaml:
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d
+#
+# All ports are published on 127.0.0.1 only, so they are not reachable from
+# other machines on your network.
+
+services:
+  db:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Runs once, when the database volume is first created: adds <db>_test.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+
+  mailpit:
+    image: axllent/mailpit:v1.34
+    ports:
+      - "127.0.0.1:8025:8025"   # web inbox: http://localhost:8025
+      - "127.0.0.1:1025:1025"   # SMTP server for the app
+    restart: unless-stopped
+
+  app:
+    command:
+      - uvicorn
+      - app.main:create_app
+      - --factory
+      - --app-dir
+      - backend
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --no-access-log
+      - --reload
+      - --reload-dir
+      - backend
+    environment:
+      APP_ENV: development
+      # File-change events from Windows folders do not reach Linux containers;
+      # polling makes --reload work with the bind mount below.
+      WATCHFILES_FORCE_POLLING: "true"
+    volumes:
+      - ./backend:/app/backend:ro

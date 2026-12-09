@@ -12,8 +12,8 @@ _Last updated: 2026-12-09_
 | 2.2 | Documentation (specification, architecture, design docs, ADRs) | ✅ Done |
 | 2.3 | Python project with uv | ✅ Done |
 | 2.4 | Backend skeleton (FastAPI, settings, logging, errors, health) | ✅ Done |
-| 2.5 | Docker Compose, PostgreSQL + pgvector, Mailpit, Alembic | 📋 Next |
-| 2.6 | Frontend shell, design tokens, API client, JS tooling | 📋 |
+| 2.5 | Docker Compose, PostgreSQL + pgvector, Mailpit, Alembic | ✅ Done |
+| 2.6 | Frontend shell, design tokens, API client, JS tooling | 📋 Next |
 | 2.7 | Quality tooling, pre-commit, GitHub Actions CI | 📋 |
 | 2.8 | Teammate onboarding and first pull request review | 📋 |
 
@@ -36,13 +36,23 @@ _Last updated: 2026-12-09_
 | Database | `backend/app/data/db.py` | Engine with connection pool, session factory, connectivity check |
 | Dependencies | `backend/app/api/dependencies.py` | `DatabaseDep`, `DbSessionDep` |
 | Health endpoints | `backend/app/api/routers/health.py` | `GET /api/v1/health`, `GET /api/v1/health/ready` |
+| ORM base | `backend/app/data/models/base.py` | `Base` with constraint naming convention (no tables yet) |
+| Migrations | `alembic.ini`, `backend/migrations/` | URL read from settings; date-prefixed files; Ruff runs on new migrations |
+| Container image | `Dockerfile`, `.dockerignore` | Multi-stage uv build, non-root user, health check |
+| Local services | `compose.yaml`, `compose.dev.yaml`, `docker/postgres/init/` | PostgreSQL 18 + pgvector 1.0.0, Mailpit, test database, auto-reload |
+| Config template | `.env.example` | Copy to the git-ignored `.env` |
 
 ## Project structure
 
 ```
 .cursor/rules/project.mdc   engineering rules for both developers' Cursor agents
 backend/app/                FastAPI application (api, config, data, domain, schemas)
-tests/                      pytest test suite
+backend/migrations/         Alembic migration environment and versions
+tests/                      pytest test suite (tests/integration/ needs the database)
+docker/postgres/init/       database initialisation scripts (first start only)
+Dockerfile, .dockerignore   application image
+compose.yaml, compose.dev.yaml   Docker Compose services (base + development override)
+alembic.ini, .env.example   migration config, environment template
 docs/                       specification, architecture, design documents, ADRs
 pyproject.toml, uv.lock     Python project, dependencies and tool configuration
 README.md, CONTRIBUTING.md, PROJECT_PROGRESS.md
@@ -55,7 +65,9 @@ See `docs/adr/` — ADRs 0001–0008 accepted on 2026-12-09.
 
 ## Database changes
 
-None yet.
+| Revision | Step | Change |
+|---|---|---|
+| `b33c58197d20` | 2.5 | Enable the `vector` extension. No tables yet. |
 
 ## API changes
 
@@ -83,16 +95,22 @@ Python 3.12 (pinned in `.python-version`); exact versions locked in `uv.lock`.
 | mypy | dev | Static type checker | 2.3 |
 | pre-commit | dev | Runs checks automatically before each commit | 2.3 |
 
-Deferred until needed: `pgvector` (Phase 5), `argon2-cffi` (Phase 3), `python-multipart` (Phase 3/4),
+Docker images (tags pinned in the Compose files and `Dockerfile`): `python:3.12-slim-trixie`,
+`ghcr.io/astral-sh/uv:0.13.13`, `pgvector/pgvector:1.0.0-pg18-trixie`, `axllent/mailpit:v1.34`.
+
+Deferred until needed: `pgvector` Python package (Phase 5), `argon2-cffi` (Phase 3), `python-multipart` (Phase 3/4),
 document parsers (Phase 4).
 
 ## Tests
 
-23 tests (pytest), all passing on 2026-12-09: health and readiness, request IDs, error format
+31 tests (pytest), all passing on 2026-12-09: health and readiness, request IDs, error format
 (domain errors, 404, 405, 422 without echoing input, 500 without internal details), settings
-validation and secret handling, JSON logging. Ruff and mypy (strict) pass.
+validation and secret handling, JSON logging, single migration head, and 7 integration tests on
+the real test database (migrations up/down/up, pgvector cosine distance, sessions, Georgian text,
+readiness `200`). Ruff and mypy (strict) pass.
 
-Database integration tests are added in step 2.5.
+Manually verified (step 2.5): all containers healthy; readiness `200` inside Docker; app runs as
+uid 10001; no `.env` or tests in the image; auto-reload works; data survives `docker compose down`.
 
 ## Known bugs
 
@@ -114,4 +132,5 @@ None.
 
 ## Next approved task
 
-Step 2.5 — Docker Compose (PostgreSQL + pgvector, Mailpit), Dockerfile, `.env.example`, Alembic.
+Step 2.6 — Frontend shell: HTML page structure, design tokens and base CSS, `fetch` API client,
+health-status page served by FastAPI, ESLint and Prettier.

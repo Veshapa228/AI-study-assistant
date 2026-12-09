@@ -1,7 +1,8 @@
 # Testing — AI Study Assistant
 
-> **Status: 🚧 In progress.** Unit and API tests exist since step 2.4. Database integration,
-> isolation, AI, and end-to-end tests are added in later phases as their features are built.
+> **Status: 🚧 In progress.** Unit and API tests exist since step 2.4, database integration tests
+> since step 2.5. Isolation, AI, and end-to-end tests are added in later phases as their features
+> are built.
 
 ## 1. Strategy
 
@@ -38,10 +39,18 @@ These must exist and pass for every user-owned resource type:
 
 ## 4. Running checks
 
+Integration tests (marker `integration`, folder `tests/integration/`) use the database in
+`TEST_DATABASE_URL` (`study_assistant_test`, created automatically by the dev Compose setup).
+They migrate it to the latest revision at the start of the run. If `TEST_DATABASE_URL` is not
+set they are **skipped**; if it is set but the database is unreachable they **fail**.
+
 ```powershell
-# From the project root
-uv run pytest                  # all tests
-uv run pytest -m "not live"    # exclude live provider tests (CI default)
+# From the project root; start the database first:
+docker compose -f compose.yaml -f compose.dev.yaml up -d --wait db
+
+uv run pytest                        # all tests
+uv run pytest -m "not integration"   # only tests that need no database
+uv run pytest -m "not live"          # exclude live provider tests (CI default)
 uv run ruff check              # lint
 uv run ruff format --check     # formatting
 uv run mypy                    # static type check (strict)
@@ -52,3 +61,4 @@ uv run mypy                    # static type check (strict)
 | Date | Phase | Result |
 |---|---|---|
 | 2026-12-09 | 2.4 | 23 passed (unit + API tests, no database required); ruff and mypy strict clean |
+| 2026-12-09 | 2.5 | 31 passed (adds 7 integration tests on real PostgreSQL 18.7 + pgvector, single-head check); ruff and mypy strict clean |

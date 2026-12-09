@@ -1,0 +1,26 @@
+# Keep the build context small and free of secrets.
+.git
+.github
+.cursor
+.venv
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+node_modules
+
+# Secrets — never copied into images
+.env
+.env.*
+!.env.example
+
+# Not needed at runtime
+tests
+docs
+evals
+samples
+uploads
+docker
+*.md
+compose*.yaml
