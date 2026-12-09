@@ -30,6 +30,18 @@ class ConflictError(DomainError):
     code = "CONFLICT"
 
 
+class DuplicateDocumentError(ConflictError):
+    """The user already uploaded a file with identical content (FR-DOC-2)."""
+
+    code = "DUPLICATE_DOCUMENT"
+
+
+class DocumentLimitReachedError(ConflictError):
+    """The user has reached the per-user document limit (FR-DOC-1)."""
+
+    code = "DOCUMENT_LIMIT_REACHED"
+
+
 class PermissionDeniedError(DomainError):
     """The authenticated user is not allowed to perform the action."""
 

@@ -48,6 +48,17 @@ services:
       mailpit:
         condition: service_started
     volumes:
+      - uploads:/app/data/uploads
       - ./backend:/app/backend:ro
       # Frontend files are read from disk on every request: edits appear on browser refresh.
       - ./frontend:/app/frontend:ro
+
+  worker:
+    # Restarts the worker when a Python file under backend/ changes.
+    command: ["watchfiles", "--filter", "python", "python -m app.worker", "backend"]
+    environment:
+      APP_ENV: development
+      WATCHFILES_FORCE_POLLING: "true"
+    volumes:
+      - uploads:/app/data/uploads
+      - ./backend:/app/backend:ro

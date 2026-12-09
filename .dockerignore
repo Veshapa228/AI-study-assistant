@@ -21,6 +21,7 @@ docs
 evals
 samples
 uploads
+data
 docker
 scripts
 *.md

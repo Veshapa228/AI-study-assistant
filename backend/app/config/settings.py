@@ -84,6 +84,21 @@ class Settings(BaseSettings):
         description="Root directory for stored uploads (ADR 0007).",
     )
 
+    # Background worker (ADR 0004, NFR-REL-1).
+    worker_poll_interval_seconds: float = Field(default=2.0, ge=0.1, le=60)
+    processing_max_attempts: int = Field(
+        default=3,
+        ge=1,
+        le=10,
+        description="Attempts per job before an unexpected error marks the document as failed.",
+    )
+    processing_stale_after_seconds: int = Field(
+        default=15 * 60,
+        ge=60,
+        le=24 * 3600,
+        description="A running job older than this is treated as abandoned by a crashed worker.",
+    )
+
     @model_validator(mode="after")
     def _check_chunk_overlap(self) -> Self:
         if self.document_chunk_overlap_chars >= self.document_chunk_size_chars:

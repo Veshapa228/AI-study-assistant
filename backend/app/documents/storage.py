@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 from typing import Protocol
 from uuid import UUID
@@ -24,6 +25,10 @@ class FileStorage(Protocol):
 
     def delete(self, storage_key: str) -> None:
         """Delete a stored file; succeeds if the file is already gone."""
+        ...
+
+    def delete_all_for_user(self, user_id: UUID) -> None:
+        """Delete every file of a user (account deletion, FR-AUTH-6)."""
         ...
 
 
@@ -51,6 +56,9 @@ class LocalFileStorage:
 
     def delete(self, storage_key: str) -> None:
         self._path(storage_key).unlink(missing_ok=True)
+
+    def delete_all_for_user(self, user_id: UUID) -> None:
+        shutil.rmtree(self._path(str(user_id)), ignore_errors=True)
 
     def _path(self, storage_key: str) -> Path:
         path = (self._root / storage_key).resolve()

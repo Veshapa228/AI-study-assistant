@@ -4,7 +4,18 @@ _Last updated: 2026-12-09_
 
 ## Current phase
 
-**Phase 3 — Authentication** (Giorgi) · branch `feature/authentication` · [PR #3](https://github.com/Veshapa228/AI-study-assistant/pull/3)
+**Phase 4 — Subjects, documents, worker** (Luka) · branch `feature/documents-api`, built on
+`feature/authentication` (Phase 3, Giorgi). Frontend pages follow the Stitch *Lumina Study* mockups.
+
+| Step | Description | Status |
+|---|---|---|
+| 4.1 | Document library: validation, extraction, chunking, file storage | ✅ Merged ([PR #2](https://github.com/Veshapa228/AI-study-assistant/pull/2)) |
+| 4.2 | Subject/document API contracts in `docs/API_INTEGRATION.md` | ✅ Done (`description`, `error_code`, GET by id) |
+| 4.3 | Database models and migration (subjects, documents, jobs, chunks) | ✅ Done (PR after Phase 3 lands on main) |
+| 4.4 | Subject/document API, worker, Stitch-matched frontend, Docker worker | ✅ Done (opening PR) |
+
+**Phase 3 — Authentication** (Giorgi) · branch `feature/authentication` · approved, mergeable
+([PR #3](https://github.com/Veshapa228/AI-study-assistant/pull/3)).
 
 | Step | Description | Status |
 |---|---|---|
@@ -15,15 +26,6 @@ _Last updated: 2026-12-09_
 | 3.5 | Account change password, profile, delete account | ✅ Done |
 | 3.6 | Frontend: register, login, logout, account, guards | ✅ Done |
 | 3.7 | Admin list/disable/role/delete + bootstrap CLI | ✅ Done |
-
-**Phase 4 — Subjects, documents, worker** (Luka) · 4.1 merged to `main` via [PR #2](https://github.com/Veshapa228/AI-study-assistant/pull/2)
-
-| Step | Description | Status |
-|---|---|---|
-| 4.1 | Document library: validation, extraction, chunking, file storage | ✅ Merged |
-| 4.2 | Subject/document API contracts in `docs/API_INTEGRATION.md` | ✅ Merged (with 4.1) |
-| 4.3 | Database models and migrations (subjects, documents, jobs, chunks) | 📋 Waits for Phase 3 `users` on `main` |
-| 4.4 | Upload routes, worker queue, processing jobs | 📋 After 4.3 |
 
 ## Completed phases
 

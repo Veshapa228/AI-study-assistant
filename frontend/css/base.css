@@ -138,6 +138,27 @@ svg {
   height: 16px;
 }
 
+.icon--lg {
+  width: 24px;
+  height: 24px;
+}
+
+.icon--spin {
+  animation: icon-spin 0.9s linear infinite;
+}
+
+@keyframes icon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon--spin {
+    animation: none;
+  }
+}
+
 /* Hidden visually but still read by screen readers */
 .visually-hidden {
   position: absolute;

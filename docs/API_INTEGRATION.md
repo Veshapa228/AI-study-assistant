@@ -78,7 +78,7 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 | Account ✅ | `DELETE /account` | 🔒 + CSRF | FR-AUTH-6 |
 | Admin ✅ | `GET /admin/users`, `GET /admin/usage` | 🔒🛡️ | FR-ADMIN-1 |
 | Admin ✅ | `PATCH /admin/users/{id}`, `PATCH .../role`, `DELETE ...` | 🔒🛡️ | FR-ADMIN-1, FR-ADMIN-2 |
-| Subjects | `GET`, `POST /subjects`; `PATCH`, `DELETE /subjects/{id}` | 🔒 | FR-SUBJ-1 |
+| Subjects | `GET`, `POST /subjects`; `GET`, `PATCH`, `DELETE /subjects/{id}` | 🔒 | FR-SUBJ-1 |
 | Documents | `GET /documents?subject_id=`; `POST /documents` | 🔒 | FR-DOC-1, FR-DOC-2, FR-DOC-5 |
 | Documents | `GET`, `DELETE /documents/{id}`; `POST /documents/{id}/retry` | 🔒 | FR-DOC-3, FR-DOC-5 |
 | Chat | `GET`, `POST /conversations`; `GET`, `PATCH`, `DELETE /conversations/{id}` | 🔒 | FR-CHAT-1, FR-CHAT-6 |
@@ -120,8 +120,8 @@ http://127.0.0.1:8025).
 
 ## 4. Subjects and documents (Phase 4 contracts)
 
-> **Status:** Contracts agreed before route implementation. Document library (4.1) is on `main`;
-> upload routes wait for the Phase 3 `users` migration. All routes require a valid session (`🔒`).
+> **Status:** Implemented on `feature/documents-api` (pending merge after Phase 3). All routes
+> require a valid session (`🔒`).
 
 ### Shared resource shapes
 
@@ -139,11 +139,14 @@ http://127.0.0.1:8025).
 {
   "id": "uuid",
   "name": "Algorithms",
+  "description": "Fall semester notes",
   "document_count": 3,
   "created_at": "…",
   "updated_at": "…"
 }
 ```
+
+`description` is optional (`null` when unset). Max length 500 characters.
 
 **Document**
 
@@ -155,6 +158,7 @@ http://127.0.0.1:8025).
   "file_type": "pdf",
   "size_bytes": 1048576,
   "status": "pending",
+  "error_code": null,
   "error_message": null,
   "page_count": null,
   "created_at": "…",
@@ -165,7 +169,7 @@ http://127.0.0.1:8025).
 
 Field names match the `documents` table in `DATABASE_DESIGN.md`. `file_type` is one of `pdf`,
 `docx`, `pptx`. `status` is one of `pending`, `processing`, `ready`, `failed` (FR-DOC-3).
-`error_message` is a user-safe explanation when `failed`, otherwise `null`. `page_count` is the
+`error_code` / `error_message` are set when `failed`, otherwise `null`. `page_count` is the
 number of pages or slides (`null` for DOCX and until processing finishes). The SHA-256 hash and
 storage location are internal and never returned.
 
@@ -173,11 +177,13 @@ storage location are internal and never returned.
 
 | Method | Path | Body | Success |
 |---|---|---|---|
-| `GET` | `/subjects` | — | `200` `{ "items": [Subject…], "total": N }` |
-| `POST` | `/subjects` | `{ "name": "string" }` | `201` Subject |
-| `PATCH` | `/subjects/{id}` | `{ "name": "string" }` | `200` Subject |
+| `GET` | `/subjects?limit=&offset=` | — | `200` `{ "items": [Subject…], "total", "limit", "offset" }` |
+| `POST` | `/subjects` | `{ "name": "string", "description"?: "string\|null" }` | `201` Subject |
+| `GET` | `/subjects/{id}` | — | `200` Subject |
+| `PATCH` | `/subjects/{id}` | `{ "name"?: "string", "description"?: "string\|null" }` | `200` Subject |
 | `DELETE` | `/subjects/{id}` | — | `204` |
 
+- Omitted PATCH fields stay unchanged; sending `"description": ""` or `null` clears it.
 - Duplicate name for the same user → `409` `CONFLICT`.
 - Unknown or another user's subject → `404` `NOT_FOUND`.
 

@@ -5,7 +5,13 @@ from __future__ import annotations
 from fastapi import APIRouter, Response, status
 
 from app.api.auth_http import clear_auth_cookies, user_response
-from app.api.dependencies import AccountServiceDep, CurrentAuthDep, DbSessionDep, SettingsDep
+from app.api.dependencies import (
+    AccountServiceDep,
+    CurrentAuthDep,
+    DbSessionDep,
+    SettingsDep,
+    StorageDep,
+)
 from app.domain.enums import UiLanguage
 from app.schemas.auth import (
     ChangePasswordRequest,
@@ -59,7 +65,11 @@ def delete_account(
     account_service: AccountServiceDep,
     session: DbSessionDep,
     settings: SettingsDep,
+    storage: StorageDep,
 ) -> None:
+    user_id = auth.user.id
     account_service.delete_account(auth.user, password=body.password)
     session.commit()
+    # Database rows are gone through cascades; uploaded files live outside the database.
+    storage.delete_all_for_user(user_id)
     clear_auth_cookies(response, settings)
