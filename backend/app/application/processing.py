@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.ai.embeddings import EmbeddingClient
 from app.ai.usage import record_embedding_usage
+from app.application.notifications import NotificationService
 from app.config.settings import Settings
 from app.data.models.document import DocumentChunk, ProcessingJob
 from app.data.repositories.documents import (
@@ -33,7 +34,7 @@ from app.documents.chunking import TextChunk, chunk_sections
 from app.documents.extractors import extract_document
 from app.documents.storage import FileStorage
 from app.documents.types import DocumentFormat
-from app.domain.enums import DocumentStatus, JobStatus
+from app.domain.enums import DocumentStatus, JobStatus, NotificationEventType
 from app.domain.exceptions import (
     EmptyDocumentError,
     ServiceUnavailableError,
@@ -217,6 +218,14 @@ class DocumentProcessor:
             document.error_message = None
             document.processed_at = datetime.now(UTC)
             _finish_job(job, JobStatus.DONE, last_error=None)
+            NotificationService(session).create(
+                document.user_id,
+                NotificationEventType.DOCUMENT_READY,
+                resource_type="document",
+                resource_id=document.id,
+                resource_title=document.original_filename,
+                href=f"/subject.html?id={document.subject_id}",
+            )
             session.commit()
         logger.info("Document %s is ready (%d chunks)", claimed.document_id, len(chunks))
 
@@ -230,6 +239,14 @@ class DocumentProcessor:
             document.error_code = code
             document.error_message = message
             _finish_job(job, JobStatus.FAILED, last_error=code)
+            NotificationService(session).create(
+                document.user_id,
+                NotificationEventType.DOCUMENT_FAILED,
+                resource_type="document",
+                resource_id=document.id,
+                resource_title=document.original_filename,
+                href=f"/subject.html?id={document.subject_id}",
+            )
             session.commit()
         logger.info("Document %s failed: %s", claimed.document_id, code)
 

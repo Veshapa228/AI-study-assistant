@@ -4,6 +4,7 @@
 
 import { logout } from '../api/auth.js';
 import { mountGlobalSearch } from './global-search.js';
+import { mountNotificationsPanel } from './notifications-panel.js';
 import { getLanguage, LANGUAGES, setLanguage, t, translatePage } from '../i18n/index.js';
 import { followSystemTheme, getTheme, toggleTheme } from '../theme.js';
 import { el, icon } from '../utils/dom.js';
@@ -212,12 +213,19 @@ function buildTopbar(header, drawer) {
 
   const searchMount = el('div', { className: 'topbar__search' });
   mountGlobalSearch(searchMount);
+  const notifMount = el('div', { className: 'topbar__notifications' });
+  mountNotificationsPanel(notifMount);
 
   header.replaceChildren(
     el('div', { className: 'topbar__inner' }, [
       menuButton,
       searchMount,
-      el('div', { className: 'topbar__actions' }, [languagePicker, themeButton, logoutButton]),
+      el('div', { className: 'topbar__actions' }, [
+        notifMount,
+        languagePicker,
+        themeButton,
+        logoutButton,
+      ]),
     ]),
   );
 }

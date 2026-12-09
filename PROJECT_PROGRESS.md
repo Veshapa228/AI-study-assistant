@@ -4,13 +4,14 @@ _Last updated: 2026-12-10_
 
 ## Current phase
 
-**Phase 10 — Global search** (Giorgi) · branch `feature/search`
+**Phase 11 — Notifications** (Giorgi) · branch `feature/notifications`
 
 | Step | Description | Status |
 |---|---|---|
-| 10.1 | Search service + `GET /search` (FR-SEARCH-1) | ✅ Done |
-| 10.2 | Top-bar search UI (EN/KA) | ✅ Done |
-| 10.3 | Isolation tests + docs + [PR #10](https://github.com/Veshapa228/AI-study-assistant/pull/10) — **do not merge without review** | 🔄 In progress |
+| 11.1 | Migration: `notifications` | ✅ Done |
+| 11.2 | Create on document ready/fail + study-tool ready | ✅ Done |
+| 11.3 | API + top-bar inbox (EN/KA) | ✅ Done |
+| 11.4 | Isolation tests + docs + [PR #11](https://github.com/Veshapa228/AI-study-assistant/pull/11) — **do not merge without review** | 🔄 In progress |
 
 ## Completed phases
 
@@ -21,11 +22,14 @@ _Last updated: 2026-12-10_
 | 7 — Web search | Merged ([PR #7](https://github.com/Veshapa228/AI-study-assistant/pull/7)) |
 | 8 — Study tools | Merged ([PR #8](https://github.com/Veshapa228/AI-study-assistant/pull/8)) |
 | 9 — Progress | Merged ([PR #9](https://github.com/Veshapa228/AI-study-assistant/pull/9)) |
+| 10 — Search | Merged ([PR #10](https://github.com/Veshapa228/AI-study-assistant/pull/10)) |
 
 ## Database changes (this branch)
 
-None — search queries existing title/name columns with owner filters.
+| Revision | Change |
+|---|---|
+| `e5f60718293a` | `notifications` table |
 
 ## Next approved task
 
-Finish Phase 10 verification, push PR for review — **do not merge without review**.
+Finish Phase 11 verification, push PR for review — **do not merge without review**.

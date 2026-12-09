@@ -121,7 +121,7 @@ reminders and email notifications; full-text search inside documents from the se
 | Web search provider | Phase 7 (ADR) |
 | Concrete usage quota values | Embedding monthly token quota default `2_000_000` (settings); chat quotas in Phase 6 |
 | Production email provider and hosting platform | Phase 11 |
-| Notification retention period | Phase 9 |
+| Notification retention period | Phase 11 — default 90 days (`NOTIFICATION_RETENTION_DAYS`); worker purges older rows |
 
 ---
 

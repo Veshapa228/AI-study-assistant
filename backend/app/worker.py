@@ -17,6 +17,7 @@ from types import FrameType
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.ai.embeddings import create_embedding_client
+from app.application.notifications import NotificationService
 from app.application.processing import DocumentProcessor
 from app.config.logging import configure_logging
 from app.config.settings import Settings, get_settings
@@ -40,6 +41,7 @@ def run_worker(settings: Settings, stop: threading.Event) -> None:
         LocalFileStorage(settings.uploads_root),
         create_embedding_client(settings),
     )
+    idle_cycles = 0
     logger.info("Worker started (environment: %s)", settings.app_env)
     try:
         while not stop.is_set():
@@ -53,7 +55,22 @@ def run_worker(settings: Settings, stop: threading.Event) -> None:
             except Exception:
                 logger.exception("Worker iteration failed")
                 processed = False
-            if not processed:
+            if processed:
+                idle_cycles = 0
+            else:
+                idle_cycles += 1
+                # Purge expired notifications occasionally while the queue is idle.
+                if idle_cycles % 20 == 0:
+                    try:
+                        with database.session_factory() as session:
+                            deleted = NotificationService(session).purge_expired(
+                                retention_days=settings.notification_retention_days
+                            )
+                            session.commit()
+                        if deleted:
+                            logger.info("Purged %d expired notifications", deleted)
+                    except Exception:
+                        logger.exception("Notification retention purge failed")
                 stop.wait(settings.worker_poll_interval_seconds)
     finally:
         database.dispose()
