@@ -98,6 +98,12 @@ export default {
   'account.deleteSubmit': 'ანგარიშის წაშლა',
   'account.deleteConfirm':
     'წავშალოთ ანგარიში სამუდამოდ? ყველა მონაცემი დაიკარგება და თავიდან დაგჭირდებათ რეგისტრაცია.',
+  'account.usageTitle': 'AI გამოყენება ამ თვეში',
+  'account.usageDescription':
+    'თვიური ტოკენების ლიმიტები ჩატისთვის და დოკუმენტების ინდექსაციისთვის. ლიმიტის მიღწევისას სხვა ფუნქციები მუშაობას აგრძელებს.',
+  'account.usageChat': 'ჩატი და სასწავლო ინსტრუმენტები',
+  'account.usageEmbedding': 'დოკუმენტების ინდექსაცია',
+  'account.usageUsedOf': '{used} / {limit} ტოკენი',
 
   'admin.documentTitle': 'ადმინისტრირება — AI Study Assistant',
   'admin.title': 'მომხმარებელთა ადმინისტრირება',
@@ -330,6 +336,8 @@ export default {
   'error.VALIDATION_ERROR': 'მოთხოვნა არასწორია. შეამოწმეთ ბმული და სცადეთ თავიდან.',
   'error.TOO_MANY_REQUESTS':
     'ძალიან ბევრი მოთხოვნაა. გთხოვთ, ცოტა ხანს მოიცადოთ და სცადოთ თავიდან.',
+  'error.USAGE_QUOTA_EXCEEDED':
+    'თვიური AI ლიმიტი ამოიწურა. სხვა ფუნქციები მუშაობს; სცადეთ შემდეგ თვეში.',
   'error.SERVICE_UNAVAILABLE': 'სერვისი დროებით მიუწვდომელია. გთხოვთ, მალე სცადოთ თავიდან.',
   'error.INTERNAL_ERROR': 'ჩვენს მხარეს შეცდომა მოხდა. გთხოვთ, სცადოთ თავიდან.',
   'error.PAYLOAD_TOO_LARGE': 'ფაილი ძალიან დიდია. ზღვარია 20 MB.',

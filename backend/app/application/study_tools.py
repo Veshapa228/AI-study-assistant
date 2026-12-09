@@ -22,6 +22,7 @@ from app.ai.study_prompts import (
 from app.application.notifications import NotificationService
 from app.application.progress import ProgressService
 from app.application.retrieval import RetrievalService
+from app.application.usage_quotas import UsageQuotaService
 from app.config.settings import Settings
 from app.data.models.document import Document, Subject
 from app.data.models.study import (
@@ -68,6 +69,7 @@ class StudyToolsService:
         self._retrieval = RetrievalService(session, settings, embeddings)
         self._progress = ProgressService(session)
         self._notifications = NotificationService(session)
+        self._quotas = UsageQuotaService(session, settings)
 
     # --- Notes (FR-NOTE-1) -------------------------------------------------
 
@@ -102,6 +104,8 @@ class StudyToolsService:
         document_id: uuid.UUID | None,
         language_hint: str = "English",
     ) -> Note:
+        self._quotas.ensure_chat_quota(user_id)
+        self._quotas.ensure_embedding_quota(user_id)
         subject, document = self._resolve_scope(user_id, subject_id, document_id)
         excerpts, _chunk_ids = self._gather_excerpts(
             user_id, subject_id=subject.id, document_id=document.id if document else None
@@ -180,6 +184,8 @@ class StudyToolsService:
         question_count: int,
         language_hint: str = "English",
     ) -> tuple[Quiz, list[QuizQuestion]]:
+        self._quotas.ensure_chat_quota(user_id)
+        self._quotas.ensure_embedding_quota(user_id)
         minimum = self._settings.study_quiz_question_min
         maximum = self._settings.study_quiz_question_max
         if question_count < minimum or question_count > maximum:
@@ -356,6 +362,8 @@ class StudyToolsService:
         card_count: int | None = None,
         language_hint: str = "English",
     ) -> tuple[FlashcardDeck, list[Flashcard]]:
+        self._quotas.ensure_chat_quota(user_id)
+        self._quotas.ensure_embedding_quota(user_id)
         count = card_count or self._settings.study_flashcard_count_default
         if count < 4 or count > 40:
             raise ValidationError(

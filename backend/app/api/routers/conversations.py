@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import CurrentAuthDep, DbSessionDep, SettingsDep
 from app.application.chat import ChatService, CitationView, StreamedAnswer
+from app.application.usage_quotas import UsageQuotaService
 from app.data.models.conversation import Conversation
 from app.domain.exceptions import DomainError
 from app.schemas.chat import (
@@ -182,6 +183,10 @@ def post_message(
     # Ownership check before streaming so missing conversations return HTTP 404,
     # not a 200 SSE payload with an error event.
     service.get_conversation(auth.user.id, conversation_id)
+    # Quotas before StreamingResponse so FR-USAGE-1 returns HTTP 429, not SSE error.
+    quotas = UsageQuotaService(session, settings)
+    quotas.ensure_chat_quota(auth.user.id)
+    quotas.ensure_embedding_quota(auth.user.id)
 
     def event_stream() -> Iterator[str]:
         citations: list[dict[str, object]] = []

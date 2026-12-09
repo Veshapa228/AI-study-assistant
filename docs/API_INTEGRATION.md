@@ -73,6 +73,7 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 | Auth ✅ | `GET /auth/me` | 🔒 | FR-AUTH-3 |
 | Auth ✅ | `POST /auth/password-reset/request` | — | FR-AUTH-4 (generic message always) |
 | Auth ✅ | `POST /auth/password-reset/confirm` | — | FR-AUTH-4 |
+| Account ✅ | `GET /account/usage` | 🔒 | FR-USAGE-1 |
 | Account ✅ | `PATCH /account/password` | 🔒 + CSRF | FR-AUTH-6 (clears all sessions) |
 | Account ✅ | `PATCH /account/profile` | 🔒 + CSRF | FR-I18N-1 |
 | Account ✅ | `DELETE /account` | 🔒 + CSRF | FR-AUTH-6 |
@@ -356,7 +357,28 @@ Only names/titles (and document filenames) are searched — not subject descript
 `event_type` values: `document_ready`, `document_failed`, `note_ready`, `note_failed`,
 `quiz_ready`, `quiz_failed`, `deck_ready`, `deck_failed`. Frontend translates via `notif.event.*`.
 
-## 9. Contract change process
+## 9. Usage quotas (Phase 12 contracts)
+
+> **Status:** Implemented. Monthly per-user token budgets from `llm_usage` (FR-USAGE-1,
+> NFR-COST-1). Defaults: `CHAT_MONTHLY_TOKEN_QUOTA=500000`, `EMBEDDING_MONTHLY_TOKEN_QUOTA=2000000`.
+> Chat operations (`chat`, `notes`, `quiz`, `flashcards`) share the chat budget; `embed` uses the
+> embedding budget. When exhausted, AI actions return `429` with code `USAGE_QUOTA_EXCEEDED`
+> (chat checks run before SSE so streaming still returns HTTP 429). Document indexing fails the
+> job with the same code; non-AI features keep working.
+
+| Method | Path | Success |
+|---|---|---|
+| `GET` | `/account/usage` | `200` `{ chat, embedding }` each `{ kind, used, limit, remaining, period_start }` |
+
+### Operator notes
+
+| Topic | Behaviour |
+|---|---|
+| Reset period | Calendar month in **UTC** (`period_start` = first day of the UTC month). Not a per-user billing anniversary. |
+| Concurrency | Check-then-use without reservation; two parallel requests near the limit can both pass. Acceptable at current scale. |
+| Chat coupling | Grounded chat needs query embedding, so chat requires **both** chat and embedding headroom. Exhausted embed quota also blocks chat/notes/quiz/deck generation even if chat tokens remain. |
+
+## 10. Contract change process
 
 
 1. Propose the change in the pull request description (and update this file).

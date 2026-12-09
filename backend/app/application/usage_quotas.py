@@ -1,0 +1,115 @@
+"""Per-user monthly AI token quotas (FR-USAGE-1, NFR-COST-1).
+
+Budgets reset on the UTC calendar month (not a per-user anniversary). Enforcement is
+check-then-use without reservation, so concurrent requests near the limit can both pass.
+Grounded chat and study-tool generation also require embedding headroom for query vectors.
+"""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.config.settings import Settings
+from app.data.models.usage import LlmUsage
+from app.domain.exceptions import UsageQuotaExceededError
+
+CHAT_OPERATIONS = frozenset({"chat", "notes", "quiz", "flashcards"})
+EMBED_OPERATIONS = frozenset({"embed"})
+
+
+@dataclass(frozen=True, slots=True)
+class QuotaStatus:
+    kind: str
+    used: int
+    limit: int
+    remaining: int
+    period_start: datetime
+
+
+class UsageQuotaService:
+    def __init__(self, session: Session, settings: Settings) -> None:
+        self._session = session
+        self._settings = settings
+
+    def ensure_chat_quota(self, user_id: uuid.UUID) -> None:
+        status = self.chat_status(user_id)
+        if status.used >= status.limit:
+            raise UsageQuotaExceededError(
+                "You have reached your monthly AI chat limit. "
+                "Other features still work; try again next month or ask an admin.",
+                details={
+                    "quota": "chat",
+                    "used": status.used,
+                    "limit": status.limit,
+                    "period_start": status.period_start.isoformat(),
+                },
+            )
+
+    def ensure_embedding_quota(self, user_id: uuid.UUID) -> None:
+        status = self.embedding_status(user_id)
+        if status.used >= status.limit:
+            raise UsageQuotaExceededError(
+                "You have reached your monthly embedding limit. "
+                "Document indexing and search-backed chat are paused until next month.",
+                details={
+                    "quota": "embedding",
+                    "used": status.used,
+                    "limit": status.limit,
+                    "period_start": status.period_start.isoformat(),
+                },
+            )
+
+    def chat_status(self, user_id: uuid.UUID) -> QuotaStatus:
+        return self._status(
+            user_id,
+            kind="chat",
+            operations=CHAT_OPERATIONS,
+            limit=self._settings.chat_monthly_token_quota,
+        )
+
+    def embedding_status(self, user_id: uuid.UUID) -> QuotaStatus:
+        return self._status(
+            user_id,
+            kind="embedding",
+            operations=EMBED_OPERATIONS,
+            limit=self._settings.embedding_monthly_token_quota,
+        )
+
+    def _status(
+        self,
+        user_id: uuid.UUID,
+        *,
+        kind: str,
+        operations: frozenset[str],
+        limit: int,
+    ) -> QuotaStatus:
+        period_start = self._month_start()
+        used = int(
+            self._session.scalar(
+                select(
+                    func.coalesce(func.sum(LlmUsage.input_tokens + LlmUsage.output_tokens), 0)
+                ).where(
+                    LlmUsage.user_id == user_id,
+                    LlmUsage.operation.in_(operations),
+                    LlmUsage.created_at >= period_start,
+                )
+            )
+            or 0
+        )
+        return QuotaStatus(
+            kind=kind,
+            used=used,
+            limit=limit,
+            remaining=max(0, limit - used),
+            period_start=period_start,
+        )
+
+    @staticmethod
+    def _month_start() -> datetime:
+        now = datetime.now(UTC)
+        return datetime(now.year, now.month, 1, tzinfo=UTC)

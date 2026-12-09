@@ -119,7 +119,7 @@ reminders and email notifications; full-text search inside documents from the se
 |---|---|
 | LLM and embedding provider/models (Georgian support is decisive) | Embedding: ADR 0009 (Cohere `embed-multilingual-v3.0`). Chat LLM: Phase 6 (ADR) |
 | Web search provider | Phase 7 (ADR) |
-| Concrete usage quota values | Embedding monthly token quota default `2_000_000` (settings); chat quotas in Phase 6 |
+| Concrete usage quota values | Phase 12 — chat `500_000` / embedding `2_000_000` monthly tokens (env-configurable) |
 | Production email provider and hosting platform | Phase 11 |
 | Notification retention period | Phase 11 — default 90 days (`NOTIFICATION_RETENTION_DAYS`); worker purges older rows |
 
