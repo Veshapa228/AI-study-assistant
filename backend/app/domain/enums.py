@@ -40,3 +40,25 @@ class JobStatus(StrEnum):
     RUNNING = "running"
     DONE = "done"
     FAILED = "failed"
+
+
+class ConversationScope(StrEnum):
+    """Which materials a conversation may retrieve from (FR-CHAT-1)."""
+
+    DOCUMENT = "document"
+    SUBJECT = "subject"
+    ALL = "all"
+
+
+class MessageRole(StrEnum):
+    """Chat message author."""
+
+    USER = "user"
+    ASSISTANT = "assistant"
+
+
+class SourceType(StrEnum):
+    """Citation origin (web sources arrive in Phase 7)."""
+
+    DOCUMENT = "document"
+    WEB = "web"

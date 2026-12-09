@@ -4,16 +4,18 @@ _Last updated: 2026-12-09_
 
 ## Current phase
 
-**Phase 5 — AI service layer and embeddings** (Giorgi) · branch `feature/embeddings`
+**Phase 6 — Chat / RAG answers** (Giorgi) · branch `feature/chat`
 
 | Step | Description | Status |
 |---|---|---|
-| 5.1 | ADR 0009: Cohere `embed-multilingual-v3.0` (Georgian `ka` listed) | ✅ Done |
-| 5.2 | `backend/app/ai/` EmbeddingClient + Cohere + Fake | ✅ Done |
-| 5.3 | Migration: `vector(1024)`, HNSW, `search_vector`, `llm_usage` | ✅ Done |
-| 5.4 | Worker embeds chunks before marking documents ready | ✅ Done |
-| 5.5 | Owner-filtered similarity search (`RetrievalService`) | ✅ Done |
-| 5.6 | Tests + docs (no chat UI — that is Phase 6) | ✅ Done |
+| 6.1 | ADR 0010: OpenAI `gpt-6-luna` streaming Chat Completions (Georgian) | ✅ Done |
+| 6.2 | Migration: `conversations`, `messages`, `message_sources` | ✅ Done |
+| 6.3 | `ChatClient` + Fake + OpenAI + RAG system prompt | ✅ Done |
+| 6.4 | `ChatService` + conversation API + SSE `token`/`sources`/`done`/`error` | ✅ Done |
+| 6.5 | Frontend chat page (EN/KA) wired to streaming API | ✅ Done |
+| 6.6 | Tests + docs; open PR — **do not merge without review** | ✅ Done (PR pending review) |
+
+Out of scope this phase: web search toggle (FR-CHAT-4 → Phase 7).
 
 ## Completed phases
 
@@ -23,48 +25,23 @@ _Last updated: 2026-12-09_
 | 2 — Project foundation | Merged into `main` on 2026-12-09 ([PR #1](https://github.com/Veshapa228/AI-study-assistant/pull/1)). |
 | 3 — Authentication | Merged into `main` on 2026-12-09 ([PR #3](https://github.com/Veshapa228/AI-study-assistant/pull/3)). |
 | 4 — Documents / worker / Stitch UI | Merged into `main` on 2026-12-09 ([PR #2](https://github.com/Veshapa228/AI-study-assistant/pull/2), [PR #4](https://github.com/Veshapa228/AI-study-assistant/pull/4)). |
+| 5 — Embeddings / retrieval | Merged into `main` on 2026-12-09 ([PR #5](https://github.com/Veshapa228/AI-study-assistant/pull/5)). |
 
 ## Implemented components
 
 | Component | Location | Notes |
 |---|---|---|
-| Application factory | `backend/app/main.py` | `create_app(settings)`; run with `uvicorn app.main:create_app --factory --app-dir backend` |
-| Settings | `backend/app/config/settings.py` | Typed, from env / `.env`; `DATABASE_URL` required and stored as a secret |
-| Logging | `backend/app/config/logging.py` | Text or JSON; every record carries the request ID |
-| Request-ID middleware | `backend/app/api/middleware.py` | `X-Request-ID` header, one log line per request (path only, no query string) |
-| Error handling | `backend/app/api/errors.py` | Standard error format; no stack traces or submitted values leaked |
-| Domain exceptions | `backend/app/domain/exceptions.py` | Auth + document errors (`AuthenticationError`, `InvalidCurrentPasswordError`, `FileTooLargeError`, …) |
-| Document processing | `backend/app/documents/` | Format detection, extraction, chunking, `LocalFileStorage` |
-| AI embeddings | `backend/app/ai/` | Cohere multilingual embed + fake client; usage rows in `llm_usage` |
-| Retrieval | `backend/app/application/retrieval.py` | Owner-filtered cosine search (chat wiring in Phase 6) |
-| Auth service | `backend/app/application/auth.py` | Register, verify, login/lockout (timing-safe), reset, sessions |
-| Account service | `backend/app/application/account.py` | Change password, profile, delete account |
-| Admin service | `backend/app/application/admin.py` | List/disable/delete users, roles, usage |
-| Auth / account / admin API | `backend/app/api/routers/` | Cookie sessions + CSRF |
-| Email | `backend/app/email/` | SMTP + memory sender; EN/KA templates (HTML-escaped) |
-| Admin CLI | `scripts/create_admin.py` | First admin (never via the web UI) |
-| Frontend auth pages | `frontend/*.html`, `js/pages/` | Login, register, verify, reset, account, admin |
-| Database | `backend/app/data/db.py` | Engine with connection pool, session factory, connectivity check |
-| Dependencies | `backend/app/api/dependencies.py` | `DatabaseDep`, `DbSessionDep`, auth deps |
-| Health endpoints | `backend/app/api/routers/health.py` | `GET /api/v1/health`, `GET /api/v1/health/ready` |
-| ORM base | `backend/app/data/models/base.py` | `Base` with constraint naming convention |
-| Auth models | `backend/app/data/models/user.py` | Users, sessions, security tokens, login attempts, admin role audit |
-| Migrations | `alembic.ini`, `backend/migrations/` | URL read from settings; date-prefixed files; Ruff runs on new migrations |
-| Container image | `Dockerfile`, `.dockerignore` | Multi-stage uv build, non-root user, health check |
-| Local services | `compose.yaml`, `compose.dev.yaml`, `docker/postgres/init/` | PostgreSQL 18 + pgvector 1.0.0, Mailpit, test database, auto-reload |
-| Config template | `.env.example` | Copy to the git-ignored `.env` |
-| Frontend serving | `backend/app/main.py` | `frontend/` mounted at `/` after the API routes; correct MIME types on Windows |
-| Security headers | `backend/app/api/middleware.py` | Strict CSP, nosniff, no framing, HSTS in production, no caching of API responses |
-| Design tokens and CSS | `frontend/css/` | From the Stitch design system; light and dark themes (FR-UI-1) |
-| Fonts and icons | `frontend/assets/`, `scripts/` | Self-hosted Noto Sans (+ Georgian), Source Code Pro; 21-icon SVG sprite |
-| App shell | `frontend/js/components/app-shell.js` | Sidebar, top bar, mobile drawer, language and theme controls; logout; admin nav |
-| Translations | `frontend/js/i18n/` | English and Georgian, `t(key)`; browser preference before login (FR-I18N-1) |
-| API client | `frontend/js/api/client.js` | `apiRequest()`, `ApiError`; timeouts, CSRF, network errors |
-| Home page | `frontend/index.html`, `frontend/js/pages/home.js` | Live system-status card (readiness check) |
-| Commit hooks | `.pre-commit-config.yaml` | No commits to `main`, large files, private keys, gitleaks, YAML/TOML/JSON, LF, Ruff, ESLint, Prettier |
-| CI | `.github/workflows/ci.yml` | Backend (Ruff, mypy, migrations, `alembic check`, pytest on PostgreSQL + pgvector), frontend, Docker image smoke test, gitleaks history scan |
-| Dependency updates | `.github/dependabot.yml` | Monthly grouped pull requests for Actions, Python, npm |
-| Pull request template | `.github/pull_request_template.md` | Testing steps and checklist (data isolation, migrations, contracts, translations) |
+| Application factory | `backend/app/main.py` | `create_app(settings)`; embeddings + chat clients on `app.state` |
+| Settings | `backend/app/config/settings.py` | Typed, from env / `.env`; chat + embedding providers |
+| AI embeddings | `backend/app/ai/` | Cohere multilingual embed + fake client; usage in `llm_usage` |
+| AI chat | `backend/app/ai/` | OpenAI streaming + fake client; RAG prompts (ADR 0010) |
+| Retrieval | `backend/app/application/retrieval.py` | Owner-filtered cosine search |
+| Chat service | `backend/app/application/chat.py` | Conversations, grounded streaming answers, citations |
+| Conversations API | `backend/app/api/routers/conversations.py` | CRUD + SSE messages |
+| Chat UI | `frontend/chat.html`, `js/pages/chat.js`, `js/api/chat.js` | History + streaming composer |
+| Auth / account / admin / subjects / documents | `backend/app/api/routers/` | Cookie sessions + CSRF |
+| Database | PostgreSQL + pgvector; Alembic migrations through chat tables | |
+| Frontend shell | `frontend/js/components/app-shell.js` | Chat nav enabled |
 
 ## Project structure
 
@@ -72,7 +49,7 @@ _Last updated: 2026-12-09_
 .cursor/rules/project.mdc   engineering rules for both developers' Cursor agents
 .github/                    CI workflow, Dependabot, pull request template
 .pre-commit-config.yaml     checks run before every commit
-backend/app/                FastAPI application (api, application, config, data, documents, domain, email, schemas, security)
+backend/app/                FastAPI application (api, application, ai, config, data, documents, domain, email, schemas, security)
 backend/migrations/         Alembic migration environment and versions
 frontend/                   HTML pages, CSS, JavaScript modules, self-hosted assets
 scripts/                    asset generators (fonts, icon sprite), create_admin.py
@@ -90,7 +67,7 @@ README.md, CONTRIBUTING.md, PROJECT_PROGRESS.md
 
 ## Architectural decisions
 
-See `docs/adr/` — ADRs 0001–0009 accepted on 2026-12-09.
+See `docs/adr/` — ADRs 0001–0010 accepted on 2026-12-09.
 
 ## Database changes
 
@@ -101,15 +78,16 @@ See `docs/adr/` — ADRs 0001–0009 accepted on 2026-12-09.
 | `00180c63fc60` | 3.7 | `admin_role_changes` audit table |
 | `73bbbe4c6417` | 4.3 | Subjects, documents, jobs, chunks |
 | `a1b2c3d4e5f6` | 5 | Chunk embeddings `vector(1024)`, HNSW, `search_vector`, `llm_usage` |
+| `b2c3d4e5f607` | 6 | `conversations`, `messages`, `message_sources` |
 
 ## API changes
 
 | Endpoint | Added |
 |---|---|
-| `GET /api/v1/health` (liveness) | 2.4 |
-| `GET /api/v1/health/ready` (readiness, checks database) | 2.4 |
-| `GET /api/v1/openapi.json`, `GET /docs` | 2.4 |
-| Auth, account, admin routes (`/api/v1/auth/*`, `/account/*`, `/admin/*`) | 3.x |
+| Health, OpenAPI | 2.4 |
+| Auth, account, admin | 3.x |
+| Subjects, documents | 4.x |
+| Conversations + SSE messages | 6 |
 
 ## Dependencies introduced
 
@@ -118,69 +96,46 @@ Python 3.12 (pinned in `.python-version`); exact versions locked in `uv.lock`.
 | Package | Group | Purpose | Added |
 |---|---|---|---|
 | fastapi | runtime | Web framework / REST API | 2.3 |
-| uvicorn[standard] | runtime | ASGI server that runs FastAPI (with auto-reload support) | 2.3 |
-| pydantic-settings | runtime | Typed settings from environment variables / `.env` | 2.3 |
-| sqlalchemy | runtime | ORM and database toolkit | 2.3 |
-| psycopg[binary] | runtime | PostgreSQL driver (precompiled, works on Windows without extra installs) | 2.3 |
-| alembic | runtime | Database schema migrations | 2.3 |
-| pytest | dev | Test runner | 2.3 |
-| httpx2 | dev | HTTP client used by FastAPI's `TestClient` (Starlette's preferred successor to `httpx`) | 2.4 |
-| ruff | dev | Linter and formatter | 2.3 |
-| mypy | dev | Static type checker | 2.3 |
-| pre-commit | dev | Runs checks automatically before each commit | 2.3 |
-| argon2-cffi | runtime | Password hashing (Argon2id) | 3.1 |
-| email-validator | runtime | Email normalisation / validation | 3.1 |
-| pypdf | runtime | PDF text extraction, page by page | 4.1 |
-| python-docx | runtime | Word (DOCX) text extraction, including tables | 4.1 |
-| python-pptx | runtime | PowerPoint (PPTX) text extraction, slide by slide | 4.1 |
-| python-multipart | runtime | Multipart document uploads | 4.4 |
-| pgvector | runtime | SQLAlchemy `Vector` type + distance ops | 5 |
-| httpx | runtime | Cohere Embed HTTP client | 5 |
-
-JavaScript development tools (exact versions in `package.json`, full tree in `package-lock.json`;
-never shipped to the browser): `eslint` 10.16.0, `@eslint/js` 10.0.1, `globals` 17.15.0 (lint),
-`prettier` 3.10.2 (formatting). Added in 2.6.
-
-Docker images (tags pinned in the Compose files and `Dockerfile`): `python:3.12-slim-trixie`,
-`ghcr.io/astral-sh/uv:0.13.13`, `pgvector/pgvector:1.0.0-pg18-trixie`, `axllent/mailpit:v1.34`.
-
-Commit hooks (versions pinned in `.pre-commit-config.yaml`, added in 2.7): `pre-commit-hooks`
-v6.0.0, `gitleaks` v8.30.1, `ruff-pre-commit` v0.17.6. CI actions (pinned by commit SHA):
-`actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `astral-sh/setup-uv` v10.4.2.
+| uvicorn[standard] | runtime | ASGI server | 2.3 |
+| pydantic-settings | runtime | Typed settings from environment | 2.3 |
+| sqlalchemy | runtime | ORM | 2.3 |
+| psycopg[binary] | runtime | PostgreSQL driver | 2.3 |
+| alembic | runtime | Migrations | 2.3 |
+| argon2-cffi | runtime | Password hashing | 3.1 |
+| email-validator | runtime | Email normalisation | 3.1 |
+| pypdf / python-docx / python-pptx | runtime | Document extraction | 4.1 |
+| python-multipart | runtime | Multipart uploads | 4.4 |
+| pgvector | runtime | Vector columns + distance ops | 5 |
+| httpx | runtime | Cohere Embed + OpenAI Chat HTTP | 5–6 |
 
 ## Tests
 
-154 pytest tests passing locally on Phase 5 branch (fake embedder in CI/test). Includes owner-scoped
-retrieval isolation and embedding storage after worker processing. Ruff and mypy (strict) pass.
-
-Manually verified (step 2.5): all containers healthy; readiness `200` inside Docker; app runs as
-uid 10001; no `.env` or tests in the image; auto-reload works; data survives `docker compose down`.
+Phase 6 adds unit tests for fake chat / prompts and integration tests for conversation CRUD,
+streaming SSE, citation persistence, and multi-user isolation. Run with Docker Postgres up.
 
 ## Known bugs
 
 None.
 
-Known limitations: unknown frontend URLs return the JSON 404 error (an HTML "page not found" comes
-with more pages); Georgian interface strings were written by the AI assistant and need a native
-speaker's review.
+Known limitations: Georgian UI strings need a native speaker's review; FR-CHAT-4 web search not
+implemented yet.
 
 ## Outstanding issues
 
-- Sample study materials (English and Georgian) to be collected for testing and evaluation.
+- Sample study materials (English and Georgian) for evaluation.
 - Production email provider decided in Phase 11.
-- Georgian UI and email strings need a native speaker's review.
+- Chat monthly quota enforcement (setting exists; soft limit enforcement can follow usage UI).
 
 ## Task ownership
 
 | Area | Owner |
 |---|---|
-| Phase 2–4 | Complete on `main` |
-| Phase 5 embeddings | Giorgi (`feature/embeddings`) |
-| Phase 6 chat / RAG answers | Next after Phase 5 merges |
+| Phase 2–5 | Complete on `main` |
+| Phase 6 chat / RAG answers | Giorgi (`feature/chat`) |
 
 ## Next approved task
 
-Review and merge Phase 5 (`feature/embeddings`) after CI is green — **do not merge without review**.
-Then Phase 6: chat LLM provider ADR + streaming RAG answers using `RetrievalService`.
+Finish Phase 6 verification, push `feature/chat`, open PR for Luka — **do not merge without
+review**. Then Phase 7 (web search) or parallel study-tool phases as agreed.
 
 Migration rule (agreed 2026-12-09): only one open pull request with a migration at a time.

@@ -11,7 +11,7 @@ import { el, icon } from '../utils/dom.js';
 const NAV_ITEMS = [
   { id: 'dashboard', href: '/', icon: 'dashboard', activeIcon: 'dashboard-fill' },
   { id: 'subjects', href: '/subjects.html', icon: 'menu_book' },
-  { id: 'chat', icon: 'forum' },
+  { id: 'chat', href: '/chat.html', icon: 'forum' },
   { id: 'notes', icon: 'description' },
   { id: 'quizzes', icon: 'quiz' },
   { id: 'flashcards', icon: 'style' },

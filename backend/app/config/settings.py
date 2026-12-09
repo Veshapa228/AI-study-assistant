@@ -11,6 +11,7 @@ Environment = Literal["development", "test", "production"]
 LogFormat = Literal["text", "json"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 EmbeddingProvider = Literal["cohere", "fake"]
+ChatProvider = Literal["openai", "fake"]
 
 
 class Settings(BaseSettings):
@@ -107,9 +108,19 @@ class Settings(BaseSettings):
     embedding_batch_size: int = Field(default=96, ge=1, le=96)
     embedding_timeout_seconds: float = Field(default=60.0, ge=1.0, le=300.0)
     cohere_api_key: SecretStr | None = None
-    # Soft monthly embedding token budget per user (NFR-COST-1); chat quotas arrive in Phase 6.
+    # Soft monthly embedding token budget per user (NFR-COST-1).
     embedding_monthly_token_quota: int = Field(default=2_000_000, ge=1000)
     retrieval_default_limit: int = Field(default=8, ge=1, le=50)
+    # Cosine distance upper bound (0 = identical, 2 = opposite). Fake embedder is noisy.
+    retrieval_max_cosine_distance: float = Field(default=1.25, ge=0.0, le=2.0)
+
+    # Chat LLM (ADR 0010).
+    chat_provider: ChatProvider = "openai"
+    chat_model: str = "gpt-6-luna"
+    chat_timeout_seconds: float = Field(default=120.0, ge=5.0, le=600.0)
+    chat_reasoning_effort: str = "none"
+    openai_api_key: SecretStr | None = None
+    chat_monthly_token_quota: int = Field(default=500_000, ge=1000)
 
     @model_validator(mode="after")
     def _check_chunk_overlap(self) -> Self:

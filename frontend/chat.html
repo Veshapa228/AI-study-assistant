@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Chat — AI Study Assistant</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/assets/fonts/noto-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/chat.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+
+    <div class="app">
+      <aside
+        id="app-sidebar"
+        class="sidebar"
+        aria-label="Primary navigation"
+        data-i18n-attr="aria-label:shell.primaryNavigation"
+      ></aside>
+
+      <div class="app__column">
+        <header id="app-topbar" class="topbar"></header>
+
+        <main id="main" class="page page--chat" tabindex="-1">
+          <section class="chat-layout" aria-labelledby="page-title">
+            <aside class="chat-sidebar" aria-labelledby="chat-list-title">
+              <div class="chat-sidebar__header">
+                <h1 id="page-title" class="visually-hidden" data-i18n="chat.title">Chat</h1>
+                <h2 id="chat-list-title" class="chat-sidebar__title" data-i18n="chat.historyTitle">
+                  Conversations
+                </h2>
+                <button type="button" id="new-chat" class="button button--primary button--sm">
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#add"></use>
+                  </svg>
+                  <span data-i18n="chat.newChat">New chat</span>
+                </button>
+              </div>
+              <p id="chat-list-loading" class="text-body-sm text-muted" role="status">
+                <span class="spinner" aria-hidden="true"></span>
+                <span data-i18n="common.loading">Loading…</span>
+              </p>
+              <p id="chat-list-error" class="form-error" role="alert" hidden></p>
+              <p
+                id="chat-list-empty"
+                class="text-body-sm text-muted"
+                hidden
+                data-i18n="chat.emptyHistory"
+              >
+                No conversations yet. Start a new chat to ask about your materials.
+              </p>
+              <ul id="chat-list" class="chat-list" hidden></ul>
+            </aside>
+
+            <section class="chat-panel" aria-labelledby="chat-panel-title">
+              <div class="chat-panel__header">
+                <h2 id="chat-panel-title" class="chat-panel__title" data-i18n="chat.readyTitle">
+                  Ask about your study materials
+                </h2>
+                <p class="text-body-sm text-muted" data-i18n="chat.readySubtitle">
+                  Answers come only from your uploaded documents, with citations.
+                </p>
+              </div>
+
+              <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+
+              <p id="chat-error" class="form-error" role="alert" hidden></p>
+
+              <form id="chat-form" class="chat-composer" novalidate>
+                <label class="visually-hidden" for="chat-input" data-i18n="chat.inputLabel"
+                  >Your question</label
+                >
+                <textarea
+                  id="chat-input"
+                  name="content"
+                  rows="2"
+                  maxlength="8000"
+                  required
+                  data-i18n-attr="placeholder:chat.inputPlaceholder"
+                  placeholder="Ask a question about your materials…"
+                ></textarea>
+                <div class="chat-composer__actions">
+                  <button
+                    type="submit"
+                    id="chat-send"
+                    class="button button--primary"
+                    data-i18n="chat.send"
+                  >
+                    Send
+                  </button>
+                </div>
+              </form>
+            </section>
+          </section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>
