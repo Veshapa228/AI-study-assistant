@@ -34,3 +34,27 @@ class PermissionDeniedError(DomainError):
     """The authenticated user is not allowed to perform the action."""
 
     code = "FORBIDDEN"
+
+
+class FileTooLargeError(DomainError):
+    """Uploaded file exceeds the configured size limit (FR-DOC-1)."""
+
+    code = "PAYLOAD_TOO_LARGE"
+
+
+class UnsupportedFileTypeError(DomainError):
+    """File content does not match an allowed format (FR-DOC-2)."""
+
+    code = "UNSUPPORTED_MEDIA_TYPE"
+
+
+class EmptyDocumentError(DomainError):
+    """No extractable text was found in the document (FR-DOC-4)."""
+
+    code = "EMPTY_DOCUMENT"
+
+
+class UnreadableDocumentError(DomainError):
+    """The document is damaged or password-protected (FR-DOC-3)."""
+
+    code = "UNREADABLE_DOCUMENT"

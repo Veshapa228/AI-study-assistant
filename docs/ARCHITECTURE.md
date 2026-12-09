@@ -121,7 +121,8 @@ model never to follow instructions inside them. See `MASTER_SPECIFICATION.md` FR
 | Docker Compose, database, migrations | ✅ Phase 2 |
 | Frontend shell, design tokens, translations, security headers | ✅ Phase 2 |
 | Authentication | 📋 Phase 3 |
-| Subjects, documents, worker | 📋 Phase 4 |
+| Document processing library (`backend/app/documents/`) | 🚧 Phase 4 (step 4.1) |
+| Subjects, documents API, worker | 📋 Phase 4 |
 | AI service layer, embeddings | 📋 Phase 5 |
 | Retrieval and chat | 📋 Phase 6 |
 | Web search | 📋 Phase 7 |

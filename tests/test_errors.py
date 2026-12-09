@@ -7,7 +7,15 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from app.domain.exceptions import ConflictError, NotFoundError, PermissionDeniedError
+from app.domain.exceptions import (
+    ConflictError,
+    EmptyDocumentError,
+    FileTooLargeError,
+    NotFoundError,
+    PermissionDeniedError,
+    UnreadableDocumentError,
+    UnsupportedFileTypeError,
+)
 
 
 class LoginForm(BaseModel):
@@ -30,6 +38,22 @@ def error_client(app: FastAPI) -> Iterator[TestClient]:
     @app.get("/test/forbidden")
     def raise_forbidden() -> None:
         raise PermissionDeniedError("Administrator access required.")
+
+    @app.get("/test/too-large")
+    def raise_too_large() -> None:
+        raise FileTooLargeError("File too large.")
+
+    @app.get("/test/unsupported-type")
+    def raise_unsupported_type() -> None:
+        raise UnsupportedFileTypeError("Unsupported type.")
+
+    @app.get("/test/empty-document")
+    def raise_empty_document() -> None:
+        raise EmptyDocumentError("No text found.")
+
+    @app.get("/test/unreadable-document")
+    def raise_unreadable_document() -> None:
+        raise UnreadableDocumentError("File is damaged.")
 
     @app.get("/test/crash")
     def raise_unexpected() -> None:
@@ -66,6 +90,10 @@ def assert_error_format(body: dict[str, object], code: str) -> None:
         ("/test/not-found", 404, "NOT_FOUND"),
         ("/test/conflict", 409, "CONFLICT"),
         ("/test/forbidden", 403, "FORBIDDEN"),
+        ("/test/too-large", 413, "PAYLOAD_TOO_LARGE"),
+        ("/test/unsupported-type", 415, "UNSUPPORTED_MEDIA_TYPE"),
+        ("/test/empty-document", 422, "EMPTY_DOCUMENT"),
+        ("/test/unreadable-document", 422, "UNREADABLE_DOCUMENT"),
     ],
 )
 def test_domain_errors_map_to_http_status(

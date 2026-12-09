@@ -15,8 +15,12 @@ from app.config.logging import request_id_var
 from app.domain.exceptions import (
     ConflictError,
     DomainError,
+    EmptyDocumentError,
+    FileTooLargeError,
     NotFoundError,
     PermissionDeniedError,
+    UnreadableDocumentError,
+    UnsupportedFileTypeError,
 )
 from app.schemas.errors import ErrorBody, ErrorResponse
 
@@ -40,6 +44,10 @@ STATUS_BY_DOMAIN_ERROR: dict[type[DomainError], int] = {
     NotFoundError: 404,
     ConflictError: 409,
     PermissionDeniedError: 403,
+    FileTooLargeError: 413,
+    UnsupportedFileTypeError: 415,
+    EmptyDocumentError: 422,
+    UnreadableDocumentError: 422,
 }
 
 

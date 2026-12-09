@@ -37,3 +37,13 @@ def test_database_url_is_not_revealed_in_repr() -> None:
 def test_invalid_environment_is_rejected() -> None:
     with pytest.raises(ValidationError, match="app_env"):
         Settings(_env_file=None, database_url=UNREACHABLE_DATABASE_URL, app_env="staging")
+
+
+def test_chunk_overlap_must_be_smaller_than_chunk_size() -> None:
+    with pytest.raises(ValidationError, match="CHUNK_OVERLAP"):
+        Settings(
+            _env_file=None,
+            database_url=UNREACHABLE_DATABASE_URL,
+            document_chunk_size_chars=500,
+            document_chunk_overlap_chars=500,
+        )

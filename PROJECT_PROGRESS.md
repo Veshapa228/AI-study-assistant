@@ -4,24 +4,22 @@ _Last updated: 2026-12-09_
 
 ## Current phase
 
-**Phase 2 — Project foundation** (approved 2026-12-09) · branch `feature/project-foundation`
+**Phase 4 — Subjects, documents, worker** (Luka) · branch `feature/document-processing`.
+Phase 3 — Authentication (Giorgi) runs in parallel on `feature/authentication`.
 
 | Step | Description | Status |
 |---|---|---|
-| 2.1 | Repository hygiene, first commit and push to `main` | ✅ Done (`c8153a8`) |
-| 2.2 | Documentation (specification, architecture, design docs, ADRs) | ✅ Done |
-| 2.3 | Python project with uv | ✅ Done |
-| 2.4 | Backend skeleton (FastAPI, settings, logging, errors, health) | ✅ Done |
-| 2.5 | Docker Compose, PostgreSQL + pgvector, Mailpit, Alembic | ✅ Done |
-| 2.6 | Frontend shell, design tokens, API client, JS tooling | ✅ Done |
-| 2.7 | Quality tooling, pre-commit, GitHub Actions CI | ✅ Done |
-| 2.8 | Teammate onboarding and first pull request review | 📋 Next |
+| 4.1 | Document library: validation, extraction, chunking, file storage (`backend/app/documents/`) | 🔍 In review |
+| 4.2 | Subject/document API contracts in `docs/API_INTEGRATION.md` | 🔍 In review |
+| 4.3 | Database models and migrations (subjects, documents, jobs, chunks) | 📋 Waits for the Phase 3 `users` migration |
+| 4.4 | Upload routes, worker queue, processing jobs | 📋 After 4.3 |
 
 ## Completed phases
 
 | Phase | Result |
 |---|---|
 | 1 — System planning | Approved 2026-12-09. Outputs recorded in `docs/`. |
+| 2 — Project foundation | Merged into `main` on 2026-12-09 ([PR #1](https://github.com/Veshapa228/AI-study-assistant/pull/1)). |
 
 ## Implemented components
 
@@ -32,7 +30,8 @@ _Last updated: 2026-12-09_
 | Logging | `backend/app/config/logging.py` | Text or JSON; every record carries the request ID |
 | Request-ID middleware | `backend/app/api/middleware.py` | `X-Request-ID` header, one log line per request (path only, no query string) |
 | Error handling | `backend/app/api/errors.py` | Standard error format; no stack traces or submitted values leaked |
-| Domain exceptions | `backend/app/domain/exceptions.py` | `NotFoundError`, `ConflictError`, `PermissionDeniedError` |
+| Domain exceptions | `backend/app/domain/exceptions.py` | `NotFoundError`, `ConflictError`, `PermissionDeniedError`; document errors for Phase 4 |
+| Document processing | `backend/app/documents/` | Format detection from content, size and zip-bomb limits, per-page/slide extraction, cleanup, chunking with page ranges, `LocalFileStorage` (not used by any route yet) |
 | Database | `backend/app/data/db.py` | Engine with connection pool, session factory, connectivity check |
 | Dependencies | `backend/app/api/dependencies.py` | `DatabaseDep`, `DbSessionDep` |
 | Health endpoints | `backend/app/api/routers/health.py` | `GET /api/v1/health`, `GET /api/v1/health/ready` |
@@ -111,6 +110,9 @@ Python 3.12 (pinned in `.python-version`); exact versions locked in `uv.lock`.
 | ruff | dev | Linter and formatter | 2.3 |
 | mypy | dev | Static type checker | 2.3 |
 | pre-commit | dev | Runs checks automatically before each commit | 2.3 |
+| pypdf | runtime | PDF text extraction, page by page | 4.1 |
+| python-docx | runtime | Word (DOCX) text extraction, including tables | 4.1 |
+| python-pptx | runtime | PowerPoint (PPTX) text extraction, slide by slide | 4.1 |
 
 JavaScript development tools (exact versions in `package.json`, full tree in `package-lock.json`;
 never shipped to the browser): `eslint` 10.16.0, `@eslint/js` 10.0.1, `globals` 17.15.0 (lint),
@@ -123,12 +125,16 @@ Commit hooks (versions pinned in `.pre-commit-config.yaml`, added in 2.7): `pre-
 v6.0.0, `gitleaks` v8.30.1, `ruff-pre-commit` v0.17.6. CI actions (pinned by commit SHA):
 `actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `astral-sh/setup-uv` v10.4.2.
 
-Deferred until needed: `pgvector` Python package (Phase 5), `argon2-cffi` (Phase 3), `python-multipart` (Phase 3/4),
-document parsers (Phase 4).
+Deferred until needed: `pgvector` Python package (Phase 5), `argon2-cffi` (Phase 3),
+`python-multipart` (Phase 3/4 upload routes).
 
 ## Tests
 
-47 tests (pytest), all passing on 2026-12-09. Step 2.6 added frontend serving, content types,
+86 tests (pytest), all passing on 2026-12-09, 0 skipped. Step 4.1 added 39 tests (document library, new error codes, chunk settings):
+format detection from real PDF/DOCX/PPTX files, rejection of renamed executables, plain ZIPs and
+oversized Office archives, page and slide numbers, DOCX and PPTX tables, password-protected and
+damaged files, Georgian chunking without broken words, chunk overlap and page ranges, and storage
+keys that cannot escape the upload folder. Step 2.6 added frontend serving, content types,
 path traversal, security headers and English/Georgian translation key parity; ESLint and Prettier
 pass. Earlier tests: health and readiness, request IDs, error format
 (domain errors, 404, 405, 422 without echoing input, 500 without internal details), settings
@@ -167,11 +173,15 @@ speaker's review.
 | Area | Owner |
 |---|---|
 | Phase 2 foundation | Both (Giorgi implementing, Luka reviewing) |
-| Phase 3 authentication | Developer A (to be assigned) |
-| Phase 4 documents and worker | Developer B (to be assigned) |
+| Phase 3 authentication | Giorgi |
+| Phase 4 documents and worker | Luka |
 
 ## Next approved task
 
-Step 2.8 — Teammate onboarding: Luka sets up his machine following `CONTRIBUTING.md`, reviews
-the `feature/project-foundation` pull request (including the specification amendments), and it
-is squash-merged into `main` once CI is green and he approves.
+Giorgi: Phase 3 authentication (users migration and session routes) on `feature/authentication`.
+
+Luka: Continue Phase 4 extraction and chunking on `feature/document-processing`. Any migration that
+adds `documents.user_id` (subjects, documents, jobs, chunks) waits until Giorgi's `users` migration
+is on `main`, or branches from `feature/authentication` after coordinating with Giorgi.
+
+Migration rule (agreed 2026-12-09): only one open pull request with a migration at a time.
