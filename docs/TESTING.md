@@ -47,7 +47,9 @@ set they are **skipped** — except in CI, where skipping is an error; if it is 
 database is unreachable they **fail**.
 
 Browser E2E (marker `e2e`) starts a live uvicorn against the test database with fake AI
-providers and `MemoryEmailSender`. Install the browser once: `uv run playwright install chromium`.
+providers and `MemoryEmailSender`. Shared DB fixtures live in `tests/db.py` (loaded from
+top-level `tests/conftest.py` via `pytest_plugins`) so E2E and integration tests share
+`migrated_database`. Install the browser once: `uv run playwright install chromium`.
 
 ```powershell
 uv run pytest tests/e2e -m e2e --browser chromium

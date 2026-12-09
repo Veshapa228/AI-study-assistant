@@ -9,6 +9,10 @@ from fastapi.testclient import TestClient
 from app.config.settings import Settings
 from app.main import create_app
 
+# Database fixtures for integration + E2E (must be top-level; nested pytest_plugins
+# are rejected by modern pytest).
+pytest_plugins = ["tests.db"]
+
 # Port 1 is never a PostgreSQL server, so nothing here can touch a real database.
 UNREACHABLE_DATABASE_URL = "postgresql+psycopg://test:test@127.0.0.1:1/test"
 

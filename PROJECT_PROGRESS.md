@@ -11,7 +11,8 @@ _Last updated: 2026-12-10_
 | 14.1 | Add Playwright + live uvicorn E2E harness | ✅ Done |
 | 14.2 | Critical auth flows (gate, register/verify/login/logout) | ✅ Done |
 | 14.3 | Fix `detectLanguage` export breaking auth pages | ✅ Done |
-| 14.4 | CI Chromium + docs + [PR #14](https://github.com/Veshapa228/AI-study-assistant/pull/14) — **do not merge without review** | 🔄 In progress |
+| 14.4 | CI Chromium + docs + [PR #14](https://github.com/Veshapa228/AI-study-assistant/pull/14) | 🔄 In review |
+| 14.5 | Fix nested `pytest_plugins` (move DB fixtures to `tests/db.py`) | ✅ Done |
 
 ## Completed phases
 

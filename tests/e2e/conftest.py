@@ -18,8 +18,7 @@ from app.config.settings import Settings
 from app.email.sender import MemoryEmailSender
 from app.main import create_app
 
-# Reuse the integration DB migration fixtures.
-pytest_plugins = ["tests.integration.conftest"]
+# ``migrated_database`` comes from ``tests.db`` via top-level ``pytest_plugins``.
 
 PASSWORD = "correct-horse-1"
 ORIGIN_HOST = "127.0.0.1"
