@@ -10,7 +10,7 @@ _Last updated: 2026-12-10_
 |---|---|---|
 | 10.1 | Search service + `GET /search` (FR-SEARCH-1) | ✅ Done |
 | 10.2 | Top-bar search UI (EN/KA) | ✅ Done |
-| 10.3 | Isolation tests + docs + PR — **do not merge without review** | 🔄 In progress |
+| 10.3 | Isolation tests + docs + [PR #10](https://github.com/Veshapa228/AI-study-assistant/pull/10) — **do not merge without review** | 🔄 In progress |
 
 ## Completed phases
 
