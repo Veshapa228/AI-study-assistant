@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-
 from sqlalchemy.orm import Session
 
 from app.config.settings import Settings
@@ -11,7 +9,7 @@ from app.data.models.user import User
 from app.data.repositories.sessions import SessionRepository
 from app.data.repositories.users import UserRepository
 from app.domain.enums import UiLanguage
-from app.domain.exceptions import AuthenticationError, ValidationError
+from app.domain.exceptions import InvalidCurrentPasswordError, ValidationError
 from app.security.passwords import hash_password, validate_password_strength, verify_password
 
 
@@ -24,7 +22,7 @@ class AccountService:
 
     def change_password(self, user: User, *, current_password: str, new_password: str) -> None:
         if not verify_password(user.password_hash, current_password):
-            raise AuthenticationError("Current password is incorrect.")
+            raise InvalidCurrentPasswordError("Current password is incorrect.")
         validate_password_strength(new_password, min_length=self._settings.password_min_length)
         if current_password == new_password:
             raise ValidationError(
@@ -58,8 +56,6 @@ class AccountService:
 
     def delete_account(self, user: User, *, password: str) -> None:
         if not verify_password(user.password_hash, password):
-            raise AuthenticationError("Current password is incorrect.")
+            raise InvalidCurrentPasswordError("Current password is incorrect.")
         # Cascades remove sessions, tokens, and (later) user-owned content.
         self._users.delete(user)
-        # Touch updated_at is irrelevant; ensure the session sees the delete time for logs.
-        _ = datetime.now(UTC)

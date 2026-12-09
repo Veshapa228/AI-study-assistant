@@ -12,6 +12,9 @@ from app.domain.exceptions import ValidationError
 # Library defaults: Argon2id, time_cost=3, memory_cost=65536 KiB, parallelism=4.
 _HASHER = PasswordHasher()
 
+# Precomputed once at import so login can burn the same verify cost when no user exists.
+DUMMY_PASSWORD_HASH = _HASHER.hash("__timing-equalization-dummy-not-a-real-password__")
+
 MIN_PASSWORD_LENGTH = 12
 
 

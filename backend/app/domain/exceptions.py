@@ -48,6 +48,12 @@ class AuthenticationError(DomainError):
     code = "NOT_AUTHENTICATED"
 
 
+class InvalidCurrentPasswordError(DomainError):
+    """The authenticated user submitted the wrong current password."""
+
+    code = "INVALID_CURRENT_PASSWORD"
+
+
 class ServiceUnavailableError(DomainError):
     """A required external dependency failed (e.g. email delivery)."""
 

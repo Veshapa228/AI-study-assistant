@@ -29,6 +29,7 @@ from app.email.sender import EmailMessage, EmailSender
 from app.email.templates import password_reset_email, verification_email
 from app.security.emails import normalize_email
 from app.security.passwords import (
+    DUMMY_PASSWORD_HASH,
     hash_password,
     needs_rehash,
     validate_password_strength,
@@ -189,8 +190,10 @@ class AuthService:
         now = datetime.now(UTC)
         self._enforce_login_lockout(email, now=now)
         user = self._users.get_by_email(email)
+        password_hash = user.password_hash if user is not None else DUMMY_PASSWORD_HASH
+        password_ok = verify_password(password_hash, password)
 
-        if user is None or not verify_password(user.password_hash, password):
+        if user is None or not password_ok:
             self._login_attempts.add(email=email, succeeded=False, when=now)
             self._enforce_login_lockout(email, now=now)
             raise AuthenticationError(GENERIC_LOGIN_FAILURE)

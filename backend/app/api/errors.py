@@ -16,6 +16,7 @@ from app.domain.exceptions import (
     AuthenticationError,
     ConflictError,
     DomainError,
+    InvalidCurrentPasswordError,
     NotFoundError,
     PermissionDeniedError,
     RateLimitError,
@@ -46,6 +47,7 @@ STATUS_BY_DOMAIN_ERROR: dict[type[DomainError], int] = {
     PermissionDeniedError: 403,
     ValidationError: 422,
     AuthenticationError: 401,
+    InvalidCurrentPasswordError: 403,
     ServiceUnavailableError: 503,
     RateLimitError: 429,
 }

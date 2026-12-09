@@ -145,6 +145,7 @@ export default {
   'error.TIMEOUT': 'The server did not respond in time. Please try again.',
   'error.NOT_FOUND': 'The requested item was not found.',
   'error.NOT_AUTHENTICATED': 'Please log in to continue.',
+  'error.INVALID_CURRENT_PASSWORD': 'The current password is incorrect.',
   'error.FORBIDDEN': 'You do not have permission to do that.',
   'error.CONFLICT': 'This action could not be completed because of a conflict.',
   'error.VALIDATION_ERROR': 'The request was invalid. Check the link and try again.',

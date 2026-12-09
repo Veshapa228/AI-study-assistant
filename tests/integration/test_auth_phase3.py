@@ -154,6 +154,15 @@ def test_change_password_and_delete_account(auth_client: TestClient) -> None:
     _login(auth_client, email)
     csrf = _csrf(auth_client)
 
+    wrong = auth_client.patch(
+        "/api/v1/account/password",
+        json={"current_password": "WrongPassword1!", "new_password": NEW_PASSWORD},
+        headers={"Origin": ORIGIN, CSRF_HEADER: csrf},
+    )
+    assert wrong.status_code == 403
+    assert wrong.json()["error"]["code"] == "INVALID_CURRENT_PASSWORD"
+    assert auth_client.get("/api/v1/auth/me").status_code == 200
+
     changed = auth_client.patch(
         "/api/v1/account/password",
         json={"current_password": PASSWORD, "new_password": NEW_PASSWORD},
