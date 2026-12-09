@@ -11,7 +11,7 @@ _Last updated: 2026-12-10_
 | 11.1 | Migration: `notifications` | ✅ Done |
 | 11.2 | Create on document ready/fail + study-tool ready | ✅ Done |
 | 11.3 | API + top-bar inbox (EN/KA) | ✅ Done |
-| 11.4 | Isolation tests + docs + PR — **do not merge without review** | 🔄 In progress |
+| 11.4 | Isolation tests + docs + [PR #11](https://github.com/Veshapa228/AI-study-assistant/pull/11) — **do not merge without review** | 🔄 In progress |
 
 ## Completed phases
 
