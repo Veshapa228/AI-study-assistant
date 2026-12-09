@@ -42,7 +42,8 @@ These must exist and pass for every user-owned resource type:
 Integration tests (marker `integration`, folder `tests/integration/`) use the database in
 `TEST_DATABASE_URL` (`study_assistant_test`, created automatically by the dev Compose setup).
 They migrate it to the latest revision at the start of the run. If `TEST_DATABASE_URL` is not
-set they are **skipped**; if it is set but the database is unreachable they **fail**.
+set they are **skipped** — except in CI, where skipping is an error; if it is set but the
+database is unreachable they **fail**.
 
 ```powershell
 # From the project root; start the database first:
@@ -55,9 +56,31 @@ npm run check                  # JavaScript lint (ESLint) + formatting (Prettier
 uv run ruff check              # lint
 uv run ruff format --check     # formatting
 uv run mypy                    # static type check (strict)
+uv run pre-commit run --all-files   # every commit hook on every file
 ```
 
-## 5. Results log
+## 5. Automation
+
+**Before each commit (pre-commit, `.pre-commit-config.yaml`).** Install once per clone with
+`uv run pre-commit install`. On `git commit`, the staged files are checked: no direct commits to
+`main`, no files over 500 KB, no private keys or secrets (gitleaks), valid YAML/TOML/JSON, LF line
+endings, Ruff, ESLint and Prettier. Hooks that fix files (Ruff, Prettier, line endings) stop the
+commit; review the changes, `git add` them and commit again. `git commit --no-verify` skips the
+hooks — CI still runs the same checks, so it only postpones the failure.
+
+**On every pull request and push to `main` (GitHub Actions, `.github/workflows/ci.yml`).**
+
+| Job | Checks |
+|---|---|
+| Backend | `uv sync --locked`, Ruff, mypy, `alembic upgrade head` on an empty PostgreSQL + pgvector (same image as Compose), `alembic check` (models match migrations), pytest including integration tests |
+| Frontend | `npm ci`, ESLint, Prettier |
+| Docker image | Production build, runs as uid 10001, container starts and serves the API and `/` |
+| Secret scan | gitleaks over the full Git history |
+
+A pull request is merged only when all four jobs are green. Dependabot (`.github/dependabot.yml`)
+proposes grouped monthly updates for GitHub Actions, Python and npm packages.
+
+## 6. Results log
 
 | Date | Phase | Result |
 |---|---|---|

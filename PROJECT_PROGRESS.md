@@ -14,8 +14,8 @@ _Last updated: 2026-12-09_
 | 2.4 | Backend skeleton (FastAPI, settings, logging, errors, health) | ✅ Done |
 | 2.5 | Docker Compose, PostgreSQL + pgvector, Mailpit, Alembic | ✅ Done |
 | 2.6 | Frontend shell, design tokens, API client, JS tooling | ✅ Done |
-| 2.7 | Quality tooling, pre-commit, GitHub Actions CI | 📋 Next |
-| 2.8 | Teammate onboarding and first pull request review | 📋 |
+| 2.7 | Quality tooling, pre-commit, GitHub Actions CI | ✅ Done |
+| 2.8 | Teammate onboarding and first pull request review | 📋 Next |
 
 ## Completed phases
 
@@ -49,11 +49,17 @@ _Last updated: 2026-12-09_
 | Translations | `frontend/js/i18n/` | English and Georgian, `t(key)`; browser preference before login (FR-I18N-1) |
 | API client | `frontend/js/api/client.js` | `apiRequest()`, `ApiError`; timeouts and network errors |
 | Home page | `frontend/index.html`, `frontend/js/pages/home.js` | Live system-status card (readiness check) |
+| Commit hooks | `.pre-commit-config.yaml` | No commits to `main`, large files, private keys, gitleaks, YAML/TOML/JSON, LF, Ruff, ESLint, Prettier |
+| CI | `.github/workflows/ci.yml` | Backend (Ruff, mypy, migrations, `alembic check`, pytest on PostgreSQL + pgvector), frontend, Docker image smoke test, gitleaks history scan |
+| Dependency updates | `.github/dependabot.yml` | Monthly grouped pull requests for Actions, Python, npm |
+| Pull request template | `.github/pull_request_template.md` | Testing steps and checklist (data isolation, migrations, contracts, translations) |
 
 ## Project structure
 
 ```
 .cursor/rules/project.mdc   engineering rules for both developers' Cursor agents
+.github/                    CI workflow, Dependabot, pull request template
+.pre-commit-config.yaml     checks run before every commit
 backend/app/                FastAPI application (api, config, data, domain, schemas)
 backend/migrations/         Alembic migration environment and versions
 frontend/                   HTML pages, CSS, JavaScript modules, self-hosted assets
@@ -113,6 +119,10 @@ never shipped to the browser): `eslint` 10.16.0, `@eslint/js` 10.0.1, `globals` 
 Docker images (tags pinned in the Compose files and `Dockerfile`): `python:3.12-slim-trixie`,
 `ghcr.io/astral-sh/uv:0.13.13`, `pgvector/pgvector:1.0.0-pg18-trixie`, `axllent/mailpit:v1.34`.
 
+Commit hooks (versions pinned in `.pre-commit-config.yaml`, added in 2.7): `pre-commit-hooks`
+v6.0.0, `gitleaks` v8.30.1, `ruff-pre-commit` v0.17.6. CI actions (pinned by commit SHA):
+`actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `astral-sh/setup-uv` v10.4.2.
+
 Deferred until needed: `pgvector` Python package (Phase 5), `argon2-cffi` (Phase 3), `python-multipart` (Phase 3/4),
 document parsers (Phase 4).
 
@@ -139,7 +149,12 @@ speaker's review.
 
 ## Outstanding issues
 
-- Teammate (Luka070) has been invited to the repository; invitation pending acceptance.
+- Teammate (Luka070) has accepted the repository invitation; onboarding in step 2.8.
+- `main` has no branch protection yet (to be set up by the repository owner after the first CI
+  run: require a pull request with one approval and the four CI checks). GitHub may require a
+  paid plan for this on private repositories; if it is unavailable, the `no-commit-to-branch`
+  hook, CI and the review rule in `CONTRIBUTING.md` are the safeguards (a hook can be bypassed,
+  so this relies on discipline).
 - Stitch UI design received 2026-12-09 (22 screens + design system; kept outside the repository by
   decision). It is converted to our own CSS in step 2.6 (tokens) and per feature in later phases.
   Fonts (Noto Sans, Noto Sans Georgian) and icons are self-hosted. The specification was amended
@@ -157,6 +172,6 @@ speaker's review.
 
 ## Next approved task
 
-Step 2.7 — Quality automation: pre-commit hooks (Ruff, ESLint, Prettier, secret and large-file
-checks), GitHub Actions CI (Python checks, tests with a PostgreSQL service, migrations, JS checks),
-pull request template.
+Step 2.8 — Teammate onboarding: Luka sets up his machine following `CONTRIBUTING.md`, reviews
+the `feature/project-foundation` pull request (including the specification amendments), and it
+is squash-merged into `main` once CI is green and he approves.

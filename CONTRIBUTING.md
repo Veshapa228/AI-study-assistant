@@ -5,6 +5,24 @@ GitHub is the single source of truth: Cursor subscriptions do not share chats, c
 Decisions are recorded in `docs/` (and `docs/adr/`) so both developers and their AI agents work
 from the same information.
 
+## First-time setup (once per computer, PowerShell)
+
+Install Git, Docker Desktop, [uv](https://docs.astral.sh/uv/) and Node.js 22.13 or newer, then:
+
+```powershell
+git clone https://github.com/Veshapa228/AI-study-assistant.git
+cd AI-study-assistant
+uv sync                                   # Python 3.12 virtual environment with all dependencies
+npm ci                                    # ESLint and Prettier, exactly as locked
+uv run pre-commit install                 # run the checks automatically before each commit
+Copy-Item .env.example .env               # then choose your own database password in .env
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build --wait
+uv run alembic upgrade head
+uv run pytest                             # everything should pass, nothing skipped
+```
+
+Open http://127.0.0.1:8000. Each developer has an independent local database.
+
 ## Branching model
 
 - `main` — always stable and working. Never commit directly to `main`.
@@ -57,8 +75,14 @@ Write the description in the imperative ("add login endpoint", not "added").
 - Fill in the pull request template: what changed, requirement IDs, how it was tested,
   migrations, API contract changes.
 - The other developer reviews and approves before merging.
-- All CI checks must pass.
+- All CI checks must pass (see `docs/TESTING.md`, section 5). The commit hooks run the fast
+  checks locally first; if a hook changes a file, review it, `git add` it and commit again.
 - Merge with **squash merge**, then delete the branch.
+
+**Reviewing** means checking behaviour, not only style: read the tests, run the branch locally
+when in doubt (`git fetch`, then `git switch feature/...`), and check that every query on
+user-owned data is filtered by the authenticated user. Comment on the code, not the person;
+"why did you choose X?" is a good review comment.
 
 ## Avoiding merge conflicts
 
@@ -69,6 +93,8 @@ Write the description in the imperative ("add login endpoint", not "added").
   Review every migration before merging.
 - **Lock files** (`uv.lock`, `package-lock.json`): never edit by hand; on conflict, regenerate them.
 - **Shared documents:** update `PROJECT_PROGRESS.md` in your pull request for your own task only.
+- **Shared frontend files** (`tokens.css`, `components.css`, `app-shell.js`, `i18n/en.js`,
+  `i18n/ka.js`) and `backend/app/main.py`: keep edits small and mention them in the pull request.
 - Pull `main` before starting any new task.
 
 ## Never commit

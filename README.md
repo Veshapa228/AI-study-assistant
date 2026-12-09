@@ -41,6 +41,7 @@ project root.
 ```powershell
 uv sync                                   # create .venv with Python 3.12 and all dependencies
 npm ci                                    # install ESLint and Prettier exactly as locked
+uv run pre-commit install                 # run the checks automatically before each commit
 Copy-Item .env.example .env               # then set your own database password in .env
 docker compose -f compose.yaml -f compose.dev.yaml up -d --build --wait
 uv run alembic upgrade head               # create / update the database schema
@@ -55,4 +56,6 @@ backend edits restart the server automatically. See [`docs/DEPLOYMENT.md`](docs/
 ## Team
 
 Two developers collaborating through this repository using feature branches and pull requests.
-Project engineering rules live in `.cursor/rules/project.mdc`.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for setup, the daily workflow and review rules. Every
+pull request runs the CI checks described in [`docs/TESTING.md`](docs/TESTING.md). Project
+engineering rules live in `.cursor/rules/project.mdc`.

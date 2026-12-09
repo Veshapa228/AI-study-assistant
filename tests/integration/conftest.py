@@ -1,10 +1,12 @@
 """Fixtures for tests against the real test database.
 
 ``TEST_DATABASE_URL`` is read from the environment or ``.env``. If it is not set, every
-integration test is skipped. If it is set but the database is unreachable, the tests fail —
+integration test is skipped — except in CI (the ``CI`` variable, set by GitHub Actions), where a
+missing database is an error. If it is set but the database is unreachable, the tests fail —
 a misconfigured database must never look like a passing test run.
 """
 
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -32,6 +34,8 @@ class IntegrationTestSettings(BaseSettings):
 def test_database_url() -> str:
     url = IntegrationTestSettings().test_database_url
     if url is None or not url.get_secret_value():
+        if os.environ.get("CI") == "true":
+            pytest.fail("TEST_DATABASE_URL must be set in CI; integration tests may not be skipped")
         pytest.skip("TEST_DATABASE_URL is not set; start the database and configure .env")
     return url.get_secret_value()
 
