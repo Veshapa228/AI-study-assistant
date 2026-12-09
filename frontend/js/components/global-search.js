@@ -50,11 +50,34 @@ export function mountGlobalSearch(mountPoint) {
   let controller = null;
   /** @type {ReturnType<typeof setTimeout>|null} */
   let timer = null;
+  let activeIndex = -1;
+
+  function hitLinks() {
+    return [...results.querySelectorAll('.search-box__hit')];
+  }
+
+  function setActive(index) {
+    const hits = hitLinks();
+    hits.forEach((hit, i) => {
+      const isActive = i === index;
+      hit.classList.toggle('is-active', isActive);
+      hit.setAttribute('aria-selected', String(isActive));
+    });
+    activeIndex = index;
+    if (index >= 0 && hits[index]) {
+      hits[index].scrollIntoView({ block: 'nearest' });
+      input.setAttribute('aria-activedescendant', hits[index].id);
+    } else {
+      input.removeAttribute('aria-activedescendant');
+    }
+  }
 
   function closeResults() {
     results.hidden = true;
     results.replaceChildren();
     input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    activeIndex = -1;
   }
 
   function openResults() {
@@ -64,6 +87,7 @@ export function mountGlobalSearch(mountPoint) {
 
   function renderEmpty(messageKey) {
     openResults();
+    activeIndex = -1;
     results.replaceChildren(
       el('p', { className: 'search-box__empty text-body-sm text-muted', text: t(messageKey) }),
     );
@@ -75,6 +99,7 @@ export function mountGlobalSearch(mountPoint) {
       return;
     }
     openResults();
+    let hitIndex = 0;
     results.replaceChildren(
       ...groups.map((group) =>
         el('section', { className: 'search-box__group' }, [
@@ -85,25 +110,33 @@ export function mountGlobalSearch(mountPoint) {
           el(
             'ul',
             { className: 'search-box__list' },
-            group.items.map((item) =>
-              el('li', {}, [
+            group.items.map((item) => {
+              const id = `global-search-hit-${hitIndex}`;
+              hitIndex += 1;
+              return el('li', {}, [
                 el(
                   'a',
                   {
                     className: 'search-box__hit',
-                    attrs: { href: item.href, role: 'option' },
+                    attrs: {
+                      id,
+                      href: item.href,
+                      role: 'option',
+                      'aria-selected': 'false',
+                    },
                   },
                   [
                     icon(TYPE_ICON[item.resource_type] ?? 'search', 'icon--sm'),
                     el('span', { text: item.title }),
                   ],
                 ),
-              ]),
-            ),
+              ]);
+            }),
           ),
         ]),
       ),
     );
+    setActive(-1);
   }
 
   async function runSearch(query) {
@@ -117,6 +150,7 @@ export function mountGlobalSearch(mountPoint) {
     } catch (error) {
       if (signal.aborted) return;
       openResults();
+      activeIndex = -1;
       results.replaceChildren(
         el('p', {
           className: 'search-box__empty text-body-sm text-muted',
@@ -139,9 +173,22 @@ export function mountGlobalSearch(mountPoint) {
   });
 
   input.addEventListener('keydown', (event) => {
+    const hits = hitLinks();
     if (event.key === 'Escape') {
       closeResults();
       input.blur();
+      return;
+    }
+    if (results.hidden || !hits.length) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActive(activeIndex < hits.length - 1 ? activeIndex + 1 : 0);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActive(activeIndex > 0 ? activeIndex - 1 : hits.length - 1);
+    } else if (event.key === 'Enter' && activeIndex >= 0) {
+      event.preventDefault();
+      hits[activeIndex]?.click();
     }
   });
 

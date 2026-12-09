@@ -335,6 +335,7 @@ Quiz and deck links use `?id=` so the target page can open that resource directl
 
 `resource_type` is one of `subject`, `document`, `note`, `quiz`, `deck`. Empty query → `422`.
 Results are owner-scoped and case-insensitive; Georgian titles match by substring.
+Only names/titles (and document filenames) are searched — not subject descriptions or bodies.
 
 ## 8. Contract change process
 

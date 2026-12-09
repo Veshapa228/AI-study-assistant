@@ -1547,7 +1547,8 @@ a.nav-link:hover {
 }
 
 .search-box__hit:hover,
-.search-box__hit:focus-visible {
+.search-box__hit:focus-visible,
+.search-box__hit.is-active {
   background: var(--color-surface-container);
   outline: none;
 }

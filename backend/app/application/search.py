@@ -6,7 +6,7 @@ import re
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.data.models.document import Document, Subject
@@ -82,15 +82,10 @@ class SearchService:
         return SearchResults(query=cleaned, groups=[group for group in groups if group.items])
 
     def _subjects(self, user_id: uuid.UUID, pattern: str) -> list[SearchHit]:
+        # FR-SEARCH-1: names/titles only (not subject description).
         rows = self._session.scalars(
             select(Subject)
-            .where(
-                Subject.user_id == user_id,
-                or_(
-                    Subject.name.ilike(pattern, escape="\\"),
-                    Subject.description.ilike(pattern, escape="\\"),
-                ),
-            )
+            .where(Subject.user_id == user_id, Subject.name.ilike(pattern, escape="\\"))
             .order_by(func.lower(Subject.name), Subject.id)
             .limit(_PER_TYPE)
         ).all()
