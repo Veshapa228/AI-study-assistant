@@ -175,14 +175,18 @@ def test_progress_summary_continue_and_isolation(user_a: UserClient, user_b: Use
     assert len(payload["quiz_scores"]) >= 1
     assert payload["quiz_scores"][0]["quiz_title"]
     assert payload["continue_studying"] is not None
-    assert payload["continue_studying"]["resource_type"] in {
+    continue_item = payload["continue_studying"]
+    assert continue_item["resource_type"] in {
         "note",
         "quiz",
         "deck",
         "subject",
         "document",
     }
-    assert payload["continue_studying"]["href"].startswith("/")
+    assert continue_item["href"].startswith("/")
+    assert continue_item["suggested_action"].startswith("progress.action.")
+    if continue_item["resource_type"] in {"note", "quiz", "deck", "subject"}:
+        assert str(continue_item["resource_id"]) in continue_item["href"]
 
     weak = user_a.get("/api/v1/progress/weak-topics")
     assert weak.status_code == 200

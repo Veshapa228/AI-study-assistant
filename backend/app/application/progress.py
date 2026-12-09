@@ -56,7 +56,22 @@ class ProgressService:
         resource_type: str | None = None,
         resource_id: uuid.UUID | None = None,
         resource_title: str | None = None,
-    ) -> StudyEvent:
+    ) -> StudyEvent | None:
+        # Debounce repeated "opened" events for the same resource (dashboard refreshes).
+        if event_type.value.endswith("_opened") and resource_id is not None:
+            cutoff = datetime.now(UTC) - timedelta(minutes=10)
+            recent = self._session.scalars(
+                select(StudyEvent.id)
+                .where(
+                    StudyEvent.user_id == user_id,
+                    StudyEvent.event_type == event_type.value,
+                    StudyEvent.resource_id == resource_id,
+                    StudyEvent.created_at >= cutoff,
+                )
+                .limit(1)
+            ).first()
+            if recent is not None:
+                return None
         event = StudyEvent(
             user_id=user_id,
             event_type=event_type.value,
@@ -255,75 +270,42 @@ class ProgressService:
             return self._continue_from_event(latest_event)
 
         candidates: list[tuple[datetime, ContinueStudying]] = []
+
+        def add_candidate(
+            when: datetime,
+            resource_type: str,
+            resource_id: uuid.UUID,
+            title: str,
+            *,
+            subject_id: uuid.UUID | None,
+        ) -> None:
+            item = self._continue_item(resource_type, resource_id, title, subject_id=subject_id)
+            if item is not None:
+                candidates.append((when, item))
+
         for note in self._session.scalars(
             select(Note).where(Note.user_id == user_id).order_by(Note.updated_at.desc()).limit(1)
         ):
-            candidates.append(
-                (
-                    note.updated_at,
-                    ContinueStudying(
-                        resource_type="note",
-                        resource_id=note.id,
-                        title=note.title,
-                        href=f"/notes.html?id={note.id}",
-                        suggested_action="Open your latest notes",
-                        subject_id=note.subject_id,
-                    ),
-                )
-            )
+            add_candidate(note.updated_at, "note", note.id, note.title, subject_id=note.subject_id)
         for quiz in self._session.scalars(
             select(Quiz).where(Quiz.user_id == user_id).order_by(Quiz.updated_at.desc()).limit(1)
         ):
-            candidates.append(
-                (
-                    quiz.updated_at,
-                    ContinueStudying(
-                        resource_type="quiz",
-                        resource_id=quiz.id,
-                        title=quiz.title,
-                        href="/quizzes.html",
-                        suggested_action="Take this quiz again",
-                        subject_id=quiz.subject_id,
-                    ),
-                )
-            )
+            add_candidate(quiz.updated_at, "quiz", quiz.id, quiz.title, subject_id=quiz.subject_id)
         for deck in self._session.scalars(
             select(FlashcardDeck)
             .where(FlashcardDeck.user_id == user_id)
             .order_by(FlashcardDeck.updated_at.desc())
             .limit(1)
         ):
-            candidates.append(
-                (
-                    deck.updated_at,
-                    ContinueStudying(
-                        resource_type="deck",
-                        resource_id=deck.id,
-                        title=deck.title,
-                        href="/flashcards.html",
-                        suggested_action="Review due flashcards",
-                        subject_id=deck.subject_id,
-                    ),
-                )
-            )
+            add_candidate(deck.updated_at, "deck", deck.id, deck.title, subject_id=deck.subject_id)
         for subject in self._session.scalars(
             select(Subject)
             .where(Subject.user_id == user_id)
             .order_by(Subject.updated_at.desc())
             .limit(1)
         ):
-            candidates.append(
-                (
-                    subject.updated_at,
-                    ContinueStudying(
-                        resource_type="subject",
-                        resource_id=subject.id,
-                        title=subject.name,
-                        href=f"/subject.html?id={subject.id}",
-                        suggested_action="Continue with this subject",
-                        subject_id=subject.id,
-                    ),
-                )
+            add_candidate(
+                subject.updated_at, "subject", subject.id, subject.name, subject_id=subject.id
             )
         for document in self._session.scalars(
             select(Document)
@@ -331,22 +313,16 @@ class ProgressService:
             .order_by(Document.updated_at.desc())
             .limit(1)
         ):
-            candidates.append(
-                (
-                    document.updated_at,
-                    ContinueStudying(
-                        resource_type="document",
-                        resource_id=document.id,
-                        title=document.original_filename,
-                        href=f"/subject.html?id={document.subject_id}",
-                        suggested_action="Open this document's subject",
-                        subject_id=document.subject_id,
-                    ),
-                )
+            add_candidate(
+                document.updated_at,
+                "document",
+                document.id,
+                document.original_filename,
+                subject_id=document.subject_id,
             )
         if not candidates:
             return None
-        candidates.sort(key=lambda item: item[0], reverse=True)
+        candidates.sort(key=lambda row: row[0], reverse=True)
         return candidates[0][1]
 
     def _continue_from_event(self, event: StudyEvent) -> ContinueStudying | None:
@@ -354,29 +330,45 @@ class ProgressService:
         resource_type = event.resource_type
         if resource_id is None or resource_type is None:
             return None
+        return self._continue_item(
+            resource_type,
+            resource_id,
+            event.resource_title or resource_type.title(),
+            subject_id=event.subject_id,
+        )
+
+    def _continue_item(
+        self,
+        resource_type: str,
+        resource_id: uuid.UUID,
+        title: str,
+        *,
+        subject_id: uuid.UUID | None,
+    ) -> ContinueStudying | None:
+        # suggested_action is an i18n key; the frontend translates it (FR-I18N-1).
         href_map = {
             "note": f"/notes.html?id={resource_id}",
-            "quiz": "/quizzes.html",
-            "deck": "/flashcards.html",
+            "quiz": f"/quizzes.html?id={resource_id}",
+            "deck": f"/flashcards.html?id={resource_id}",
             "subject": f"/subject.html?id={resource_id}",
             "document": (
-                f"/subject.html?id={event.subject_id}" if event.subject_id else "/subjects.html"
+                f"/subject.html?id={subject_id}" if subject_id is not None else "/subjects.html"
             ),
         }
         action_map = {
-            "note": "Open your notes",
-            "quiz": "Continue with this quiz",
-            "deck": "Review flashcards",
-            "subject": "Continue with this subject",
-            "document": "Open this document's subject",
+            "note": "progress.action.note",
+            "quiz": "progress.action.quiz",
+            "deck": "progress.action.deck",
+            "subject": "progress.action.subject",
+            "document": "progress.action.document",
         }
         if resource_type not in href_map:
             return None
         return ContinueStudying(
             resource_type=resource_type,
             resource_id=resource_id,
-            title=event.resource_title or resource_type.title(),
+            title=title,
             href=href_map[resource_type],
             suggested_action=action_map[resource_type],
-            subject_id=event.subject_id,
+            subject_id=subject_id,
         )

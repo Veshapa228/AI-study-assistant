@@ -1,6 +1,6 @@
 import { requireAuth } from '../api/auth.js';
 import { listSubjects } from '../api/documents.js';
-import { createNote, deleteNote, listNotes } from '../api/study.js';
+import { createNote, deleteNote, getNote, listNotes } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { t } from '../i18n/index.js';
 import { el } from '../utils/dom.js';
@@ -54,7 +54,17 @@ function renderNotes(items) {
 async function load() {
   showError('');
   const data = await listNotes();
-  renderNotes(data.items);
+  const deepLinkId = new URLSearchParams(window.location.search).get('id');
+  let items = data.items;
+  if (deepLinkId) {
+    try {
+      const note = await getNote(deepLinkId);
+      items = [note, ...data.items.filter((item) => item.id !== note.id)];
+    } catch {
+      // Keep the full list if the deep link is missing or inaccessible.
+    }
+  }
+  renderNotes(items);
 }
 
 generateButton.addEventListener('click', async () => {

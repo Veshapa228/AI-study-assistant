@@ -262,6 +262,11 @@ export default {
 
   'progress.continueLabel': 'განაგრძეთ სწავლა',
   'progress.continueCta': 'გაგრძელება',
+  'progress.action.note': 'გახსენით თქვენი კონსპექტები',
+  'progress.action.quiz': 'გააგრძელეთ ეს ქვიზი',
+  'progress.action.deck': 'გაიმეორეთ გასამეორებელი ბარათები',
+  'progress.action.subject': 'გააგრძელეთ ეს საგანი',
+  'progress.action.document': 'გახსენით ამ დოკუმენტის საგანი',
   'progress.streak': 'სწავლის სერია',
   'progress.flashcardsDue': 'გასამეორებელი ბარათები',
   'progress.flashcardsKnown': 'ცნობილი ბარათები',

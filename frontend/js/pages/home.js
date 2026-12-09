@@ -43,7 +43,7 @@ function renderContinue(item) {
     return;
   }
   continueTitle.textContent = item.title;
-  continueAction.textContent = item.suggested_action;
+  continueAction.textContent = t(item.suggested_action);
   continueLink.href = item.href;
   continueLink.replaceChildren(
     el('span', { text: t('progress.continueCta') }),

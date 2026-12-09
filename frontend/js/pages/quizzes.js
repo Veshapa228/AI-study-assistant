@@ -160,6 +160,10 @@ const user = await requireAuth();
 mountAppShell({ activeNav: 'quizzes', titleKey: 'quizzes.documentTitle', user });
 try {
   await load();
+  const deepLinkId = new URLSearchParams(window.location.search).get('id');
+  if (deepLinkId) {
+    await takeQuiz(deepLinkId);
+  }
 } catch (error) {
   showError(errorMessage(error));
 }

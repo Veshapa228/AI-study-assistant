@@ -312,14 +312,16 @@ SSE events from `POST .../messages`:
     "resource_type": "deck",
     "resource_id": "uuid",
     "title": "Deck — Biology",
-    "href": "/flashcards.html",
-    "suggested_action": "Review flashcards",
+    "href": "/flashcards.html?id=uuid",
+    "suggested_action": "progress.action.deck",
     "subject_id": "uuid"
   }
 }
 ```
 
 `continue_studying` may be `null` when the user has no study resources yet.
+`suggested_action` is an i18n key (`progress.action.*`) translated by the frontend.
+Quiz and deck links use `?id=` so the target page can open that resource directly.
 
 ## 7. Contract change process
 

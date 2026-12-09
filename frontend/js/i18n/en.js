@@ -263,6 +263,11 @@ export default {
 
   'progress.continueLabel': 'Continue studying',
   'progress.continueCta': 'Continue',
+  'progress.action.note': 'Open your notes',
+  'progress.action.quiz': 'Continue with this quiz',
+  'progress.action.deck': 'Review due flashcards',
+  'progress.action.subject': 'Continue with this subject',
+  'progress.action.document': "Open this document's subject",
   'progress.streak': 'Study streak',
   'progress.flashcardsDue': 'Flashcards due',
   'progress.flashcardsKnown': 'Flashcards known',
