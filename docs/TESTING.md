@@ -91,3 +91,4 @@ proposes grouped monthly updates for GitHub Actions, Python and npm packages.
 | 2026-12-09 | 3.1 | 60 passed (Argon2 hashing, token helpers, auth tables/repositories on real PostgreSQL); `alembic check` clean after `118f2e6c4851` |
 | 2026-12-09 | 3.2 | Auth HTTP round-trip (register → verify in DB → login → me → logout), CSRF required on logout, generic duplicate/login errors |
 | 2026-12-09 | 3.3 | 69 passed; register emails a verification link (MemoryEmailSender in tests; live check against Mailpit succeeded); `POST /auth/verify-email`; used tokens rejected; EN/KA email copy |
+| 2026-12-09 | 3.4–3.7 | 73 passed; password reset, login lockout (`429`), account password/delete, admin list/disable/role; frontend auth pages + translation key parity |

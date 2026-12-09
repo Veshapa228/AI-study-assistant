@@ -9,15 +9,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.data.models.user import User
+from app.domain.enums import UserRole
 from app.security.emails import normalize_email
 
 
 class UserRepository:
-    """Owner-aware lookups will appear when other user-owned tables exist.
-
-    Email uniqueness is enforced by ``ix_users_email_lower``; callers should catch integrity
-    errors and map them to a generic conflict message (FR-AUTH-1).
-    """
+    """Email uniqueness is enforced by ``ix_users_email_lower``."""
 
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -35,8 +32,67 @@ class UserRepository:
         self._session.flush()
         return user
 
+    def delete(self, user: User) -> None:
+        self._session.delete(user)
+
+    def list_users(self, *, limit: int, offset: int) -> tuple[list[User], int]:
+        total = int(self._session.scalar(select(func.count()).select_from(User)) or 0)
+        statement = select(User).order_by(User.created_at.desc()).limit(limit).offset(offset)
+        return list(self._session.scalars(statement)), total
+
+    def count_admins(self) -> int:
+        return int(
+            self._session.scalar(
+                select(func.count()).select_from(User).where(User.role == UserRole.ADMIN.value)
+            )
+            or 0
+        )
+
+    def usage_summary(self) -> dict[str, int]:
+        total = int(self._session.scalar(select(func.count()).select_from(User)) or 0)
+        active = int(
+            self._session.scalar(
+                select(func.count()).select_from(User).where(User.is_active.is_(True))
+            )
+            or 0
+        )
+        verified = int(
+            self._session.scalar(
+                select(func.count()).select_from(User).where(User.email_verified_at.is_not(None))
+            )
+            or 0
+        )
+        admins = self.count_admins()
+        return {
+            "users_total": total,
+            "users_active": active,
+            "users_verified": verified,
+            "users_admin": admins,
+        }
+
     def mark_email_verified(self, user: User, *, when: datetime) -> None:
         user.email_verified_at = when
 
     def record_login(self, user: User, *, when: datetime) -> None:
         user.last_login_at = when
+
+    def set_password_hash(self, user: User, password_hash: str) -> None:
+        user.password_hash = password_hash
+
+    def set_active(self, user: User, *, is_active: bool) -> None:
+        user.is_active = is_active
+
+    def set_role(self, user: User, *, role: UserRole) -> None:
+        user.role = role.value
+
+    def update_profile(
+        self,
+        user: User,
+        *,
+        display_name: str | None = None,
+        ui_language: str | None = None,
+    ) -> None:
+        if display_name is not None:
+            user.display_name = display_name
+        if ui_language is not None:
+            user.ui_language = ui_language

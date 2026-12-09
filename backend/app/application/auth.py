@@ -1,4 +1,4 @@
-"""Authentication use cases: register, login, logout, verify email, resolve session."""
+"""Authentication use cases (FR-AUTH-1 … FR-AUTH-5)."""
 
 from __future__ import annotations
 
@@ -21,11 +21,12 @@ from app.domain.enums import SecurityTokenPurpose, UiLanguage, UserRole
 from app.domain.exceptions import (
     AuthenticationError,
     ConflictError,
+    RateLimitError,
     ServiceUnavailableError,
     ValidationError,
 )
 from app.email.sender import EmailMessage, EmailSender
-from app.email.templates import verification_email
+from app.email.templates import password_reset_email, verification_email
 from app.security.emails import normalize_email
 from app.security.passwords import (
     hash_password,
@@ -41,12 +42,13 @@ GENERIC_LOGIN_FAILURE = "Invalid email or password."
 GENERIC_REGISTER_CONFLICT = "Unable to create an account with that email."
 EMAIL_NOT_VERIFIED = "Please verify your email before logging in."
 INVALID_VERIFICATION_LINK = "This verification link is invalid or has expired."
+INVALID_RESET_LINK = "This password-reset link is invalid or has expired."
+RESET_REQUEST_ACCEPTED = "If an account exists for that email, we sent password-reset instructions."
+LOGIN_LOCKED = "Too many failed login attempts. Please try again later."
 
 
 @dataclass(frozen=True, slots=True)
 class SessionTokens:
-    """Raw tokens returned once to the API layer for Set-Cookie."""
-
     session_token: str
     csrf_token: str
 
@@ -75,7 +77,6 @@ class AuthService:
         display_name: str,
         ui_language: UiLanguage = UiLanguage.EN,
     ) -> User:
-        """Create an unverified account and email a verification link (FR-AUTH-1, FR-AUTH-2)."""
         cleaned_name = display_name.strip()
         if not cleaned_name or len(cleaned_name) > 100:
             raise ValidationError(
@@ -108,15 +109,17 @@ class AuthService:
             )
         )
         self._session.flush()
-        self._send_verification_email(user, raw_token=raw_token)
+        self._send_link_email(
+            user,
+            raw_token=raw_token,
+            kind="verify",
+        )
         return user
 
     def verify_email(self, raw_token: str) -> User:
-        """Mark the account verified when ``raw_token`` is unused and unexpired (FR-AUTH-2)."""
         cleaned = raw_token.strip()
         if not cleaned:
             raise ValidationError(INVALID_VERIFICATION_LINK, details={"field": "token"})
-
         now = datetime.now(UTC)
         token = self._security_tokens.get_usable(
             cleaned,
@@ -125,20 +128,71 @@ class AuthService:
         )
         if token is None:
             raise ValidationError(INVALID_VERIFICATION_LINK, details={"field": "token"})
-
         user = token.user
         if user.email_verified_at is None:
             self._users.mark_email_verified(user, when=now)
         self._security_tokens.mark_used(token, when=now)
         return user
 
-    def login(self, *, email: str, password: str) -> tuple[User, SessionTokens]:
-        """Validate credentials and create a new server-side session (FR-AUTH-3)."""
+    def request_password_reset(self, *, email: str) -> str:
+        """Always return the same message (FR-AUTH-4). Send mail only when the account exists."""
+        user = self._users.get_by_email(email)
+        if user is not None and user.is_active:
+            now = datetime.now(UTC)
+            self._security_tokens.invalidate_unused_for_user(
+                user.id,
+                purpose=SecurityTokenPurpose.RESET_PASSWORD,
+                when=now,
+            )
+            raw_token = generate_token()
+            self._security_tokens.add(
+                SecurityToken(
+                    user_id=user.id,
+                    purpose=SecurityTokenPurpose.RESET_PASSWORD.value,
+                    token_hash=hash_token(raw_token),
+                    expires_at=now + timedelta(seconds=self._settings.security_token_ttl_seconds),
+                )
+            )
+            self._session.flush()
+            try:
+                self._send_link_email(user, raw_token=raw_token, kind="reset")
+            except ServiceUnavailableError:
+                # Do not reveal whether the account exists by failing differently.
+                logger.warning("Password-reset email could not be sent for %s", user.email)
+        return RESET_REQUEST_ACCEPTED
+
+    def confirm_password_reset(self, *, raw_token: str, new_password: str) -> User:
+        cleaned = raw_token.strip()
+        if not cleaned:
+            raise ValidationError(INVALID_RESET_LINK, details={"field": "token"})
+        validate_password_strength(new_password, min_length=self._settings.password_min_length)
         now = datetime.now(UTC)
+        token = self._security_tokens.get_usable(
+            cleaned,
+            purpose=SecurityTokenPurpose.RESET_PASSWORD,
+            now=now,
+        )
+        if token is None:
+            raise ValidationError(INVALID_RESET_LINK, details={"field": "token"})
+        user = token.user
+        self._users.set_password_hash(user, hash_password(new_password))
+        self._security_tokens.mark_used(token, when=now)
+        self._security_tokens.invalidate_unused_for_user(
+            user.id,
+            purpose=SecurityTokenPurpose.RESET_PASSWORD,
+            when=now,
+        )
+        self._sessions.delete_all_for_user(user.id)
+        return user
+
+    def login(self, *, email: str, password: str) -> tuple[User, SessionTokens]:
+        now = datetime.now(UTC)
+        self._enforce_login_lockout(email, now=now)
         user = self._users.get_by_email(email)
 
         if user is None or not verify_password(user.password_hash, password):
             self._login_attempts.add(email=email, succeeded=False, when=now)
+            self._enforce_login_lockout(email, now=now)
             raise AuthenticationError(GENERIC_LOGIN_FAILURE)
 
         if not user.is_active:
@@ -154,29 +208,24 @@ class AuthService:
 
         self._login_attempts.add(email=email, succeeded=True, when=now)
         self._users.record_login(user, when=now)
-        tokens = self._create_session(user, now=now)
-        return user, tokens
+        return user, self._create_session(user, now=now)
 
     def logout(self, user_session: UserSession) -> None:
         self._sessions.delete(user_session)
 
     def resolve_session(self, raw_session_token: str | None) -> AuthenticatedSession | None:
-        """Return the active session for a cookie value, or ``None`` if missing/expired."""
         if not raw_session_token:
             return None
         user_session = self._sessions.get_by_raw_token(raw_session_token)
         if user_session is None:
             return None
-
         now = datetime.now(UTC)
         if not self._session_is_valid(user_session, now=now):
             self._sessions.delete(user_session)
             return None
-
         if not user_session.user.is_active:
             self._sessions.delete(user_session)
             return None
-
         absolute_deadline = user_session.created_at + timedelta(
             seconds=self._settings.session_absolute_timeout_seconds
         )
@@ -188,17 +237,41 @@ class AuthService:
         )
         return AuthenticatedSession(user=user_session.user, session=user_session)
 
-    def _send_verification_email(self, user: User, *, raw_token: str) -> None:
+    def _enforce_login_lockout(self, email: str, *, now: datetime) -> None:
+        since = now - timedelta(seconds=self._settings.login_lockout_seconds)
+        failures = self._login_attempts.count_failures_since_last_success(email, since=since)
+        if failures >= self._settings.login_max_failures:
+            latest = self._login_attempts.latest_failure_at(email, since=since)
+            retry_after = self._settings.login_lockout_seconds
+            if latest is not None:
+                elapsed = int((now - latest).total_seconds())
+                retry_after = max(1, self._settings.login_lockout_seconds - elapsed)
+            raise RateLimitError(LOGIN_LOCKED, details={"retry_after_seconds": retry_after})
+
+    def _send_link_email(self, user: User, *, raw_token: str, kind: str) -> None:
         language = UiLanguage(user.ui_language)
-        verify_url = (
-            f"{self._settings.app_origin.rstrip('/')}/verify-email.html?"
-            f"{urlencode({'token': raw_token})}"
-        )
-        content = verification_email(
-            language=language,
-            display_name=user.display_name,
-            verify_url=verify_url,
-        )
+        if kind == "verify":
+            url = (
+                f"{self._settings.app_origin.rstrip('/')}/verify-email.html?"
+                f"{urlencode({'token': raw_token})}"
+            )
+            content = verification_email(
+                language=language,
+                display_name=user.display_name,
+                verify_url=url,
+            )
+            failure = "We could not send the verification email. Please try again shortly."
+        else:
+            url = (
+                f"{self._settings.app_origin.rstrip('/')}/reset-password.html?"
+                f"{urlencode({'token': raw_token})}"
+            )
+            content = password_reset_email(
+                language=language,
+                display_name=user.display_name,
+                reset_url=url,
+            )
+            failure = "We could not send the password-reset email. Please try again shortly."
         try:
             self._mailer.send(
                 EmailMessage(
@@ -210,13 +283,9 @@ class AuthService:
             )
         except (OSError, smtplib.SMTPException) as exc:
             logger.warning(
-                "Failed to send verification email to %s: %s",
-                user.email,
-                type(exc).__name__,
+                "Failed to send %s email to %s: %s", kind, user.email, type(exc).__name__
             )
-            raise ServiceUnavailableError(
-                "We could not send the verification email. Please try again shortly."
-            ) from exc
+            raise ServiceUnavailableError(failure) from exc
 
     def _create_session(self, user: User, *, now: datetime) -> SessionTokens:
         session_token = generate_token()

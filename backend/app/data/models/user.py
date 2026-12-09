@@ -132,3 +132,23 @@ class LoginAttempt(Base):
         nullable=False,
     )
     succeeded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class AdminRoleChange(CreatedAtMixin, Base):
+    """Audit log for admin role grants and revocations (FR-ADMIN-2)."""
+
+    __tablename__ = "admin_role_changes"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="SET NULL"),
+        index=True,
+    )
+    target_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="SET NULL"),
+        index=True,
+    )
+    old_role: Mapped[str] = mapped_column(String(20), nullable=False)
+    new_role: Mapped[str] = mapped_column(String(20), nullable=False)

@@ -42,3 +42,24 @@ def verification_email(
         f"<p>{ignore}</p>"
     )
     return VerificationEmailContent(subject=subject, text_body=text_body, html_body=html_body)
+
+
+def password_reset_email(
+    *, language: UiLanguage, display_name: str, reset_url: str
+) -> VerificationEmailContent:
+    if language is UiLanguage.KA:
+        subject = "პაროლის აღდგენა — AI Study Assistant"
+        greeting = f"გამარჯობა, {display_name}."
+        body = "პაროლის შესაცვლელად გახსენით ქვემოთ მოცემული ბმული (ის მოქმედებს შეზღუდული დროით):"
+        ignore = "თუ თქვენ არ მოითხოვეთ პაროლის აღდგენა, უბრალოდ დააიგნორეთ ეს წერილი."
+    else:
+        subject = "Reset your password — AI Study Assistant"
+        greeting = f"Hello, {display_name}."
+        body = "Open the link below to choose a new password (it expires after a limited time):"
+        ignore = "If you did not request a password reset, you can ignore this email."
+
+    text_body = f"{greeting}\n\n{body}\n\n{reset_url}\n\n{ignore}\n"
+    html_body = (
+        f'<p>{greeting}</p><p>{body}</p><p><a href="{reset_url}">{reset_url}</a></p><p>{ignore}</p>'
+    )
+    return VerificationEmailContent(subject=subject, text_body=text_body, html_body=html_body)

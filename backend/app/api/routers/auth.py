@@ -1,11 +1,10 @@
-"""Authentication HTTP endpoints (FR-AUTH-1, FR-AUTH-3)."""
+"""Authentication HTTP endpoints (FR-AUTH-1 … FR-AUTH-5)."""
 
 from __future__ import annotations
 
-from typing import Any
-
 from fastapi import APIRouter, Response, status
 
+from app.api.auth_http import clear_auth_cookies, set_auth_cookies, user_response
 from app.api.dependencies import (
     AuthServiceDep,
     CurrentAuthDep,
@@ -13,56 +12,19 @@ from app.api.dependencies import (
     SettingsDep,
 )
 from app.domain.enums import UiLanguage
+from app.domain.exceptions import AuthenticationError, RateLimitError
 from app.schemas.auth import (
     LoginRequest,
+    MessageResponse,
+    PasswordResetConfirmRequest,
+    PasswordResetRequest,
     RegisterRequest,
     RegisterResponse,
     SessionResponse,
-    UserResponse,
     VerifyEmailRequest,
-)
-from app.security.cookies import (
-    cookie_common_kwargs,
-    csrf_cookie_name,
-    session_cookie_name,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-
-
-def _user_response(user: Any) -> UserResponse:
-    return UserResponse.model_validate(user)
-
-
-def _set_auth_cookies(
-    response: Response,
-    *,
-    settings: SettingsDep,
-    session_token: str,
-    csrf_token: str,
-) -> None:
-    common = cookie_common_kwargs(
-        settings,
-        max_age=settings.session_absolute_timeout_seconds,
-    )
-    response.set_cookie(
-        key=session_cookie_name(settings),
-        value=session_token,
-        httponly=True,
-        **common,
-    )
-    response.set_cookie(
-        key=csrf_cookie_name(settings),
-        value=csrf_token,
-        httponly=False,
-        **common,
-    )
-
-
-def _clear_auth_cookies(response: Response, settings: SettingsDep) -> None:
-    common = cookie_common_kwargs(settings, max_age=0)
-    response.delete_cookie(key=session_cookie_name(settings), path=common["path"])
-    response.delete_cookie(key=csrf_cookie_name(settings), path=common["path"])
 
 
 @router.post(
@@ -75,7 +37,6 @@ def register(
     auth_service: AuthServiceDep,
     session: DbSessionDep,
 ) -> RegisterResponse:
-    """Create an account and send a verification email (FR-AUTH-1, FR-AUTH-2)."""
     user = auth_service.register(
         email=str(body.email),
         password=body.password,
@@ -84,7 +45,7 @@ def register(
     )
     session.commit()
     return RegisterResponse(
-        user=_user_response(user),
+        user=user_response(user),
         message="Account created. Please verify your email before logging in.",
     )
 
@@ -95,10 +56,31 @@ def verify_email(
     auth_service: AuthServiceDep,
     session: DbSessionDep,
 ) -> SessionResponse:
-    """Confirm the email address using the one-time token from the verification link."""
     user = auth_service.verify_email(body.token)
     session.commit()
-    return SessionResponse(user=_user_response(user))
+    return SessionResponse(user=user_response(user))
+
+
+@router.post("/password-reset/request", response_model=MessageResponse)
+def password_reset_request(
+    body: PasswordResetRequest,
+    auth_service: AuthServiceDep,
+    session: DbSessionDep,
+) -> MessageResponse:
+    message = auth_service.request_password_reset(email=str(body.email))
+    session.commit()
+    return MessageResponse(message=message)
+
+
+@router.post("/password-reset/confirm", response_model=MessageResponse)
+def password_reset_confirm(
+    body: PasswordResetConfirmRequest,
+    auth_service: AuthServiceDep,
+    session: DbSessionDep,
+) -> MessageResponse:
+    auth_service.confirm_password_reset(raw_token=body.token, new_password=body.new_password)
+    session.commit()
+    return MessageResponse(message="Password updated. You can log in with your new password.")
 
 
 @router.post("/login", response_model=SessionResponse)
@@ -109,15 +91,20 @@ def login(
     session: DbSessionDep,
     settings: SettingsDep,
 ) -> SessionResponse:
-    user, tokens = auth_service.login(email=str(body.email), password=body.password)
+    try:
+        user, tokens = auth_service.login(email=str(body.email), password=body.password)
+    except (AuthenticationError, RateLimitError):
+        # Persist failed attempts so lockout survives the request rollback.
+        session.commit()
+        raise
     session.commit()
-    _set_auth_cookies(
+    set_auth_cookies(
         response,
         settings=settings,
         session_token=tokens.session_token,
         csrf_token=tokens.csrf_token,
     )
-    return SessionResponse(user=_user_response(user))
+    return SessionResponse(user=user_response(user))
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -130,10 +117,9 @@ def logout(
 ) -> None:
     auth_service.logout(auth.session)
     session.commit()
-    _clear_auth_cookies(response, settings)
+    clear_auth_cookies(response, settings)
 
 
 @router.get("/me", response_model=SessionResponse)
 def me(auth: CurrentAuthDep) -> SessionResponse:
-    """Return the current user when a valid session cookie is present."""
-    return SessionResponse(user=_user_response(auth.user))
+    return SessionResponse(user=user_response(auth.user))

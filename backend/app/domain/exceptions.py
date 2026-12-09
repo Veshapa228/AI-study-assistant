@@ -52,3 +52,9 @@ class ServiceUnavailableError(DomainError):
     """A required external dependency failed (e.g. email delivery)."""
 
     code = "SERVICE_UNAVAILABLE"
+
+
+class RateLimitError(DomainError):
+    """Too many attempts; the client should wait before retrying."""
+
+    code = "TOO_MANY_REQUESTS"

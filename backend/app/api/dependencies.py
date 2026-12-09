@@ -11,6 +11,8 @@ from typing import Annotated
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
+from app.application.account import AccountService
+from app.application.admin import AdminService, require_admin
 from app.application.auth import AuthenticatedSession, AuthService
 from app.config.settings import Settings
 from app.data.db import Database
@@ -70,6 +72,20 @@ def get_auth_service(
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 
 
+def get_account_service(session: DbSessionDep, settings: SettingsDep) -> AccountService:
+    return AccountService(session, settings)
+
+
+AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]
+
+
+def get_admin_service(session: DbSessionDep) -> AdminService:
+    return AdminService(session)
+
+
+AdminServiceDep = Annotated[AdminService, Depends(get_admin_service)]
+
+
 @dataclass(frozen=True, slots=True)
 class RequestAuth:
     """Authenticated user and session for the current request."""
@@ -108,3 +124,11 @@ def get_required_auth(
 
 
 CurrentAuthDep = Annotated[RequestAuth, Depends(get_required_auth)]
+
+
+def get_admin_auth(auth: CurrentAuthDep) -> RequestAuth:
+    require_admin(auth.user)
+    return auth
+
+
+AdminAuthDep = Annotated[RequestAuth, Depends(get_admin_auth)]

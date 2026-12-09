@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
 from app.data.models.user import LoginAttempt
@@ -26,15 +26,41 @@ class LoginAttemptRepository:
         self._session.flush()
         return attempt
 
-    def count_recent_failures(self, email: str, *, since: datetime) -> int:
+    def count_failures_since_last_success(self, email: str, *, since: datetime) -> int:
+        """Count failed attempts after the most recent success (or ``since`` if none)."""
         normalized = normalize_email(email)
+        last_success_at = self._session.scalar(
+            select(func.max(LoginAttempt.attempted_at)).where(
+                LoginAttempt.email_normalized == normalized,
+                LoginAttempt.succeeded.is_(True),
+                LoginAttempt.attempted_at >= since,
+            )
+        )
+        if last_success_at is not None:
+            # Strictly after the success so same-timestamp earlier failures are ignored.
+            failure_filter = LoginAttempt.attempted_at > last_success_at
+        else:
+            failure_filter = LoginAttempt.attempted_at >= since
         statement = (
             select(func.count())
             .select_from(LoginAttempt)
             .where(
                 LoginAttempt.email_normalized == normalized,
                 LoginAttempt.succeeded.is_(False),
-                LoginAttempt.attempted_at >= since,
+                failure_filter,
             )
         )
         return int(self._session.scalar(statement) or 0)
+
+    def latest_failure_at(self, email: str, *, since: datetime) -> datetime | None:
+        normalized = normalize_email(email)
+        return self._session.scalar(
+            select(LoginAttempt.attempted_at)
+            .where(
+                LoginAttempt.email_normalized == normalized,
+                LoginAttempt.succeeded.is_(False),
+                LoginAttempt.attempted_at >= since,
+            )
+            .order_by(desc(LoginAttempt.attempted_at))
+            .limit(1)
+        )

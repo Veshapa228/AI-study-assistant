@@ -3,6 +3,10 @@
 //   { "error": { "code": "NOT_FOUND", "message": "...", "details": null } }
 // Session cookies are sent automatically (credentials: 'same-origin'). State-changing
 // requests include X-CSRF-Token from the readable csrf cookie (ADR 0002).
+//
+// HTTP 401 is thrown as ApiError (code NOT_AUTHENTICATED). This module does not redirect
+// to the login page; use auth.js (requireAuth, redirectIfAuthenticated) or handle 401 in
+// the calling page (e.g. login/register/me probes).
 
 import { readCsrfToken } from './csrf.js';
 

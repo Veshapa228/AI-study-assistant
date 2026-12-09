@@ -23,9 +23,12 @@ Copy-Item .env.example .env               # then choose your own database passwo
 docker compose -f compose.yaml -f compose.dev.yaml up -d --build --wait
 uv run alembic upgrade head
 uv run pytest                             # everything should pass, nothing skipped
+# Optional: create the first administrator (never via the web UI)
+uv run python scripts/create_admin.py --email admin@example.com --password 'your-long-password' --name Admin
 ```
 
-Open http://127.0.0.1:8000. Each developer has an independent local database.
+Open http://127.0.0.1:8000 (unauthenticated visitors are sent to `/login.html`).
+Mailpit inbox: http://127.0.0.1:8025. Each developer has an independent local database.
 
 ## Branching model
 

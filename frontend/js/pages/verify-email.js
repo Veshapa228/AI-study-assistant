@@ -1,4 +1,5 @@
-import { apiRequest, ApiError } from '../api/client.js';
+import { verifyEmail } from '../api/auth.js';
+import { ApiError } from '../api/client.js';
 import { t, translatePage, setLanguage, detectLanguage } from '../i18n/index.js';
 import { errorMessage } from '../utils/errors.js';
 
@@ -31,7 +32,7 @@ async function main() {
 
   show('pending', 'verify.working');
   try {
-    await apiRequest('/auth/verify-email', { method: 'POST', body: { token } });
+    await verifyEmail(token);
     show('ok', 'verify.success');
   } catch (error) {
     const message = error instanceof ApiError ? errorMessage(error) : t('error.generic');

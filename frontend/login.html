@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Log in — AI Study Assistant</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/login.js"></script>
+  </head>
+  <body>
+    <main id="main" class="page auth-page" tabindex="-1">
+      <div class="card auth-page__card">
+        <h1 class="text-headline-md" data-i18n="auth.loginTitle">Log in</h1>
+
+        <form id="login-form" class="auth-form" novalidate>
+          <div class="form-field">
+            <label for="login-email" data-i18n="auth.emailLabel">Email</label>
+            <input id="login-email" name="email" type="email" autocomplete="email" required />
+          </div>
+          <div class="form-field">
+            <label for="login-password" data-i18n="auth.passwordLabel">Password</label>
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+          <p id="login-message" class="form-error" role="alert" hidden></p>
+          <div class="form-actions">
+            <button type="submit" class="button button--primary" data-i18n="auth.loginSubmit">
+              Log in
+            </button>
+          </div>
+        </form>
+
+        <nav class="auth-page__links" aria-label="Related pages">
+          <a href="/register.html" data-i18n="auth.registerLink">Create an account</a>
+          <a href="/forgot-password.html" data-i18n="auth.forgotPasswordLink"
+            >Forgot your password?</a
+          >
+        </nav>
+      </div>
+    </main>
+  </body>
+</html>

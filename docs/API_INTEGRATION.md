@@ -68,13 +68,16 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 | Health ✅ | `GET /health/ready` → `200` or `503 {"status", "checks": {"database"}}` | — | NFR-REL-1 |
 | Auth ✅ | `POST /auth/register` | — | FR-AUTH-1 |
 | Auth ✅ | `POST /auth/verify-email` | — | FR-AUTH-2 |
-| Auth ✅ | `POST /auth/login` | — | FR-AUTH-3 (rate limit: 3.4) |
+| Auth ✅ | `POST /auth/login` | — | FR-AUTH-3, FR-AUTH-5 (`429` when locked) |
 | Auth ✅ | `POST /auth/logout` | 🔒 + CSRF | FR-AUTH-3 |
 | Auth ✅ | `GET /auth/me` | 🔒 | FR-AUTH-3 |
-| Auth | `POST /auth/password-reset/request` | — | FR-AUTH-4 |
-| Auth | `POST /auth/password-reset/confirm` | — | FR-AUTH-4 |
-| Account | `PATCH /account/password` | 🔒 | FR-AUTH-6 |
-| Account | `DELETE /account` | 🔒 | FR-AUTH-6 |
+| Auth ✅ | `POST /auth/password-reset/request` | — | FR-AUTH-4 (generic message always) |
+| Auth ✅ | `POST /auth/password-reset/confirm` | — | FR-AUTH-4 |
+| Account ✅ | `PATCH /account/password` | 🔒 + CSRF | FR-AUTH-6 (clears all sessions) |
+| Account ✅ | `PATCH /account/profile` | 🔒 + CSRF | FR-I18N-1 |
+| Account ✅ | `DELETE /account` | 🔒 + CSRF | FR-AUTH-6 |
+| Admin ✅ | `GET /admin/users`, `GET /admin/usage` | 🔒🛡️ | FR-ADMIN-1 |
+| Admin ✅ | `PATCH /admin/users/{id}`, `PATCH .../role`, `DELETE ...` | 🔒🛡️ | FR-ADMIN-1, FR-ADMIN-2 |
 | Subjects | `GET`, `POST /subjects`; `PATCH`, `DELETE /subjects/{id}` | 🔒 | FR-SUBJ-1 |
 | Documents | `GET /documents?subject_id=`; `POST /documents` | 🔒 | FR-DOC-1, FR-DOC-2, FR-DOC-5 |
 | Documents | `GET`, `DELETE /documents/{id}`; `POST /documents/{id}/retry` | 🔒 | FR-DOC-3, FR-DOC-5 |

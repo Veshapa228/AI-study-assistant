@@ -26,6 +26,7 @@
 | `user_sessions` | id, user_id, token_hash, csrf_token_hash, created_at, last_seen_at, expires_at | `token_hash` unique; cascade on user delete |
 | `security_tokens` | id, user_id, purpose (`verify_email`/`reset_password`), token_hash, expires_at, used_at | Single use; cascade on user delete |
 | `login_attempts` | id, email_normalized, attempted_at, succeeded | Index on `(email_normalized, attempted_at)` |
+| `admin_role_changes` | id, actor_user_id, target_user_id, old_role, new_role, created_at | Audit log (FR-ADMIN-2); FKs `ON DELETE SET NULL` |
 
 Only **hashes** of session, CSRF, and email tokens are stored, so a database leak does not expose
 usable tokens.
@@ -133,3 +134,4 @@ enforces this — two heads mean two branches added migrations in parallel).
 |---|---|---|
 | `b33c58197d20` | 2.5 | Enable the `vector` extension (pgvector 1.0.0) |
 | `118f2e6c4851` | 3.1 | Create `users`, `user_sessions`, `security_tokens`, `login_attempts` |
+| `00180c63fc60` | 3.7 | Create `admin_role_changes` |

@@ -158,4 +158,10 @@ def test_login_attempt_failure_count(db_session: Session) -> None:
     db_session.flush()
 
     since = now - timedelta(minutes=15)
-    assert attempts.count_recent_failures("LOCK@example.com", since=since) == 2
+    assert attempts.count_failures_since_last_success("LOCK@example.com", since=since) == 0
+    # After the successful attempt, only later failures count; add two more failures.
+    later = now + timedelta(seconds=1)
+    attempts.add(email="lock@example.com", succeeded=False, when=later)
+    attempts.add(email="lock@example.com", succeeded=False, when=later)
+    db_session.flush()
+    assert attempts.count_failures_since_last_success("LOCK@example.com", since=since) == 2
