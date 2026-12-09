@@ -43,6 +43,7 @@ def app(migrated_database: str, uploads_root: Path) -> FastAPI:
             uploads_root=uploads_root,
             embedding_provider="fake",
             chat_provider="fake",
+            web_search_provider="fake",
         )
     )
 
@@ -302,3 +303,28 @@ def test_deleting_conversation_removes_messages(user_a: UserClient) -> None:
             .where(Message.conversation_id == uuid.UUID(conversation_id))
         )
         assert int(message_count or 0) == 0
+
+
+def test_web_search_toggle_adds_web_sources(user_a: UserClient) -> None:
+    created = user_a.post("/api/v1/conversations", json={"scope_type": "all"})
+    conversation_id = created.json()["id"]
+    response = user_a.post(
+        f"/api/v1/conversations/{conversation_id}/messages",
+        json={"content": "What is chlorophyll?", "web_search": True},
+    )
+    assert response.status_code == 200
+    events = _parse_sse(response.text)
+    assert "error" not in [name for name, _payload in events]
+    sources_event = next(payload for name, payload in events if name == "sources")
+    source_items = sources_event["items"]
+    assert isinstance(source_items, list)
+    web_items = [
+        item for item in source_items if isinstance(item, dict) and item.get("source_type") == "web"
+    ]
+    assert web_items
+    assert web_items[0].get("url")
+
+    history = user_a.get(f"/api/v1/conversations/{conversation_id}/messages")
+    messages = history.json()["items"]
+    assert messages[0]["web_search_used"] is True
+    assert any(source["source_type"] == "web" for source in messages[1]["sources"])

@@ -82,7 +82,7 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 | Documents | `GET /documents?subject_id=`; `POST /documents` | 🔒 | FR-DOC-1, FR-DOC-2, FR-DOC-5 |
 | Documents | `GET`, `DELETE /documents/{id}`; `POST /documents/{id}/retry` | 🔒 | FR-DOC-3, FR-DOC-5 |
 | Chat ✅ | `GET`, `POST /conversations`; `GET`, `PATCH`, `DELETE /conversations/{id}` | 🔒 | FR-CHAT-1, FR-CHAT-6 |
-| Chat ✅ | `GET`, `POST /conversations/{id}/messages` | 🔒 | FR-CHAT-2 … FR-CHAT-6 (web search FR-CHAT-4 deferred) |
+| Chat ✅ | `GET`, `POST /conversations/{id}/messages` | 🔒 | FR-CHAT-2 … FR-CHAT-6 |
 | Notes | `GET`, `POST /notes`; `GET`, `DELETE /notes/{id}` | 🔒 | FR-NOTE-1 |
 | Quizzes | `GET`, `POST /quizzes`; `GET`, `DELETE /quizzes/{id}` | 🔒 | FR-QUIZ-1 |
 | Quizzes | `GET`, `POST /quizzes/{id}/attempts` | 🔒 | FR-QUIZ-2 |
@@ -220,8 +220,7 @@ List queries always filter by the authenticated owner; `subject_id` is optional 
 
 ## 5. Conversations and chat (Phase 6 contracts)
 
-> **Status:** Implemented on `feature/chat`. Session required. Web search toggle (FR-CHAT-4) is
-> deferred to Phase 7.
+> **Status:** Implemented. Session required. Web search toggle (FR-CHAT-4) uses Tavily (ADR 0011).
 
 **Conversation**
 
@@ -272,7 +271,7 @@ caller's own resources (`404` otherwise).
 | Method | Path | Body | Success |
 |---|---|---|---|
 | `GET` | `/conversations/{id}/messages?limit&offset` | — | `200` `{ "items": [Message], "total" }` |
-| `POST` | `/conversations/{id}/messages` | `{ content }` (1–8000 chars) | `200` `text/event-stream` |
+| `POST` | `/conversations/{id}/messages` | `{ content, web_search? }` (`web_search` default `false`) | `200` `text/event-stream` |
 
 SSE events from `POST .../messages`:
 

@@ -35,6 +35,7 @@ def _chat_service(request: Request, session: Session, settings: SettingsDep) -> 
         settings,
         request.app.state.embeddings,
         request.app.state.chat,
+        request.app.state.web_search,
     )
 
 
@@ -185,7 +186,12 @@ def post_message(
     def event_stream() -> Iterator[str]:
         citations: list[dict[str, object]] = []
         try:
-            for item in service.stream_answer(auth.user.id, conversation_id, content=body.content):
+            for item in service.stream_answer(
+                auth.user.id,
+                conversation_id,
+                content=body.content,
+                web_search=body.web_search,
+            ):
                 if isinstance(item, str):
                     yield _sse("token", {"text": item})
                 elif isinstance(item, CitationView):

@@ -49,6 +49,7 @@ def test_hsts_is_sent_only_in_production(settings: Settings) -> None:
             "app_env": "production",
             "embedding_provider": "fake",
             "chat_provider": "fake",
+            "web_search_provider": "fake",
         }
     )
     with TestClient(create_app(production)) as production_client:

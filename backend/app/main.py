@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.ai.chat import create_chat_client
 from app.ai.embeddings import create_embedding_client
+from app.ai.web_search import create_web_search_client
 from app.api.errors import register_exception_handlers
 from app.api.middleware import RequestIdMiddleware, SecurityHeadersMiddleware
 from app.api.routers import api_router
@@ -83,6 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.storage = LocalFileStorage(settings.uploads_root)
     app.state.embeddings = create_embedding_client(settings)
     app.state.chat = create_chat_client(settings)
+    app.state.web_search = create_web_search_client(settings)
 
     register_exception_handlers(app)
     app.add_middleware(

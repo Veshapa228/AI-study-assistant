@@ -1308,7 +1308,26 @@ a.nav-link:hover {
 
 .chat-composer__actions {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.chat-composer__web {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--text-label-md-size);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.chat-composer__web input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-primary);
 }
 
 .button--sm {

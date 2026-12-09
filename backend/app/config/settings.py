@@ -12,6 +12,13 @@ LogFormat = Literal["text", "json"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 EmbeddingProvider = Literal["cohere", "fake"]
 ChatProvider = Literal["openai", "fake"]
+WebSearchProvider = Literal["tavily", "fake"]
+
+# Educational / reference hosts for FR-CHAT-4 (override with WEB_SEARCH_ALLOWLIST).
+_DEFAULT_WEB_SEARCH_ALLOWLIST = (
+    "wikipedia.org,britannica.com,khanacademy.org,openstax.org,arxiv.org,"
+    "stanford.edu,mit.edu,harvard.edu"
+)
 
 
 class Settings(BaseSettings):
@@ -122,6 +129,14 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     chat_monthly_token_quota: int = Field(default=500_000, ge=1000)
 
+    # Web search for optional chat enrichment (ADR 0011 / FR-CHAT-4).
+    web_search_provider: WebSearchProvider = "tavily"
+    tavily_api_key: SecretStr | None = None
+    web_search_timeout_seconds: float = Field(default=30.0, ge=1.0, le=120.0)
+    web_search_max_results: int = Field(default=5, ge=1, le=10)
+    # Comma-separated hostnames; empty disables live search even when the toggle is on.
+    web_search_allowlist: str = _DEFAULT_WEB_SEARCH_ALLOWLIST
+
     @model_validator(mode="after")
     def _check_chunk_overlap(self) -> Self:
         if self.document_chunk_overlap_chars >= self.document_chunk_size_chars:
@@ -147,6 +162,15 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         """Whether the application runs with production settings."""
         return self.app_env == "production"
+
+    @property
+    def web_search_allowlist_domains(self) -> list[str]:
+        """Parsed hostname allowlist for FR-CHAT-4."""
+        return [
+            part.strip().lower().removeprefix("www.")
+            for part in self.web_search_allowlist.split(",")
+            if part.strip()
+        ]
 
 
 @lru_cache
