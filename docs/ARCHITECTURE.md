@@ -120,8 +120,10 @@ model never to follow instructions inside them. See `MASTER_SPECIFICATION.md` FR
 | Backend skeleton, configuration, logging, error handling, health checks | ✅ Phase 2 |
 | Docker Compose, database, migrations | ✅ Phase 2 |
 | Frontend shell, design tokens, translations, security headers | ✅ Phase 2 |
-| Authentication (full Phase 3: sessions, email, reset, account, admin UI) | ✅ Phase 3 |
-| Subjects, documents, worker | 📋 Phase 4 |
+| Authentication (full Phase 3: sessions, email, reset, account, admin UI) | 🚧 Phase 3 (PR #3) |
+| Document processing library (`backend/app/documents/`) | ✅ Phase 4.1 (merged) |
+| Subjects, documents API, worker | 📋 Phase 4.3–4.4 |
+
 | AI service layer, embeddings | 📋 Phase 5 |
 | Retrieval and chat | 📋 Phase 6 |
 | Web search | 📋 Phase 7 |

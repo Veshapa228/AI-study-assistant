@@ -118,7 +118,102 @@ http://127.0.0.1:8025).
 
 `POST /auth/logout` → `204` (requires CSRF) + clears cookies
 
-## 4. Contract change process
+## 4. Subjects and documents (Phase 4 contracts)
+
+> **Status:** Contracts agreed before route implementation. Document library (4.1) is on `main`;
+> upload routes wait for the Phase 3 `users` migration. All routes require a valid session (`🔒`).
+
+### Shared resource shapes
+
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "created_at": "2026-12-09T12:00:00+00:00",
+  "updated_at": "2026-12-09T12:00:00+00:00"
+}
+```
+
+**Subject**
+
+```json
+{
+  "id": "uuid",
+  "name": "Algorithms",
+  "document_count": 3,
+  "created_at": "…",
+  "updated_at": "…"
+}
+```
+
+**Document**
+
+```json
+{
+  "id": "uuid",
+  "subject_id": "uuid",
+  "original_filename": "lecture-01.pdf",
+  "file_type": "pdf",
+  "size_bytes": 1048576,
+  "status": "pending",
+  "error_message": null,
+  "page_count": null,
+  "created_at": "…",
+  "updated_at": "…",
+  "processed_at": null
+}
+```
+
+Field names match the `documents` table in `DATABASE_DESIGN.md`. `file_type` is one of `pdf`,
+`docx`, `pptx`. `status` is one of `pending`, `processing`, `ready`, `failed` (FR-DOC-3).
+`error_message` is a user-safe explanation when `failed`, otherwise `null`. `page_count` is the
+number of pages or slides (`null` for DOCX and until processing finishes). The SHA-256 hash and
+storage location are internal and never returned.
+
+### Subjects
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| `GET` | `/subjects` | — | `200` `{ "items": [Subject…], "total": N }` |
+| `POST` | `/subjects` | `{ "name": "string" }` | `201` Subject |
+| `PATCH` | `/subjects/{id}` | `{ "name": "string" }` | `200` Subject |
+| `DELETE` | `/subjects/{id}` | — | `204` |
+
+- Duplicate name for the same user → `409` `CONFLICT`.
+- Unknown or another user's subject → `404` `NOT_FOUND`.
+
+### Documents
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| `GET` | `/documents?subject_id={uuid}&limit=&offset=` | — | `200` `{ "items": [Document…], "total": N }` |
+| `POST` | `/documents` | `multipart/form-data`: `subject_id` (text), `file` | `201` Document |
+| `GET` | `/documents/{id}` | — | `200` Document |
+| `DELETE` | `/documents/{id}` | — | `204` |
+| `POST` | `/documents/{id}/retry` | — | `202` Document |
+
+Upload rules (FR-DOC-1, FR-DOC-2):
+
+- Max file size default **20 MiB** → `413` `PAYLOAD_TOO_LARGE`. A DOCX/PPTX file whose unpacked
+  contents exceed 200 MiB also returns `413`.
+- Allowed types PDF, DOCX, PPTX, validated by content, not by file name → `415`
+  `UNSUPPORTED_MEDIA_TYPE`.
+- Identical content (same SHA-256) already uploaded by the same user → `409` `DUPLICATE_DOCUMENT`
+  with `details.existing_document_id`.
+- Per-user document limit (default **50**) reached → `409` `DOCUMENT_LIMIT_REACHED`. (`409`, not
+  `429`: waiting does not help; the user has to delete documents first.)
+
+Processing happens in the background worker (ADR 0004), so extraction problems never fail the
+upload request. They set the document to `failed` with an `error_message`:
+
+| Problem | Error code (backend) |
+|---|---|
+| No extractable text, e.g. a scanned document (FR-DOC-4) | `EMPTY_DOCUMENT` |
+| Damaged or password-protected file | `UNREADABLE_DOCUMENT` |
+
+List queries always filter by the authenticated owner; `subject_id` is optional (all subjects).
+
+## 5. Contract change process
+
 
 1. Propose the change in the pull request description (and update this file).
 2. The other developer reviews it — especially if their frontend or backend code depends on it.

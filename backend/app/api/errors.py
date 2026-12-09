@@ -16,11 +16,15 @@ from app.domain.exceptions import (
     AuthenticationError,
     ConflictError,
     DomainError,
+    EmptyDocumentError,
+    FileTooLargeError,
     InvalidCurrentPasswordError,
     NotFoundError,
     PermissionDeniedError,
     RateLimitError,
     ServiceUnavailableError,
+    UnreadableDocumentError,
+    UnsupportedFileTypeError,
     ValidationError,
 )
 from app.schemas.errors import ErrorBody, ErrorResponse
@@ -50,6 +54,10 @@ STATUS_BY_DOMAIN_ERROR: dict[type[DomainError], int] = {
     InvalidCurrentPasswordError: 403,
     ServiceUnavailableError: 503,
     RateLimitError: 429,
+    FileTooLargeError: 413,
+    UnsupportedFileTypeError: 415,
+    EmptyDocumentError: 422,
+    UnreadableDocumentError: 422,
 }
 
 
