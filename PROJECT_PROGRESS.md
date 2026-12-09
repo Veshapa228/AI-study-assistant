@@ -11,7 +11,7 @@ _Last updated: 2026-12-10_
 | 13.1 | ADR 0012: VPS + Docker Compose + Caddy | ✅ Done |
 | 13.2 | `compose.prod.yaml` + `docker/Caddyfile` + backup script | ✅ Done |
 | 13.3 | Production settings hardening + tests | ✅ Done |
-| 13.4 | DEPLOYMENT.md runbook + PR — **do not merge without review** | 🔄 In progress |
+| 13.4 | DEPLOYMENT.md runbook + [PR #13](https://github.com/Veshapa228/AI-study-assistant/pull/13) — **do not merge without review** | 🔄 In progress |
 
 ## Completed phases
 
