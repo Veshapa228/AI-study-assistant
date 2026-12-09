@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -117,10 +118,10 @@ def _ready_document(client: UserClient, subject_id: str, filename: str) -> str:
             break
     else:
         pytest.fail("document not processed")
-    return document_id
+    return str(document_id)
 
 
-def _groups(payload: dict) -> dict[str, list[dict]]:
+def _groups(payload: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     return {group["resource_type"]: group["items"] for group in payload["groups"]}
 
 
