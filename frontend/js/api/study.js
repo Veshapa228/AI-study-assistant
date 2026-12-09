@@ -1,0 +1,82 @@
+// Notes, quizzes and flashcard endpoints (Phase 8).
+
+import { apiRequest } from './client.js';
+
+export function listNotes() {
+  return apiRequest('/notes?limit=50');
+}
+
+export function createNote(subjectId, documentId = null) {
+  const body = { subject_id: subjectId };
+  if (documentId) body.document_id = documentId;
+  return apiRequest('/notes', { method: 'POST', body, timeoutMs: 120_000 });
+}
+
+export function getNote(noteId) {
+  return apiRequest(`/notes/${encodeURIComponent(noteId)}`);
+}
+
+export function deleteNote(noteId) {
+  return apiRequest(`/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
+}
+
+export function listQuizzes() {
+  return apiRequest('/quizzes?limit=50');
+}
+
+export function createQuiz(subjectId, documentId = null, questionCount = 5) {
+  const body = { subject_id: subjectId, question_count: questionCount };
+  if (documentId) body.document_id = documentId;
+  return apiRequest('/quizzes', { method: 'POST', body, timeoutMs: 120_000 });
+}
+
+export function getQuiz(quizId) {
+  return apiRequest(`/quizzes/${encodeURIComponent(quizId)}`);
+}
+
+export function deleteQuiz(quizId) {
+  return apiRequest(`/quizzes/${encodeURIComponent(quizId)}`, { method: 'DELETE' });
+}
+
+export function startAttempt(quizId) {
+  return apiRequest(`/quizzes/${encodeURIComponent(quizId)}/attempts`, {
+    method: 'POST',
+  });
+}
+
+export function submitAttempt(quizId, attemptId, answers) {
+  return apiRequest(
+    `/quizzes/${encodeURIComponent(quizId)}/attempts/${encodeURIComponent(attemptId)}/submit`,
+    { method: 'POST', body: { answers } },
+  );
+}
+
+export function listDecks() {
+  return apiRequest('/decks?limit=50');
+}
+
+export function createDeck(subjectId, documentId = null, cardCount = 12) {
+  const body = { subject_id: subjectId, card_count: cardCount };
+  if (documentId) body.document_id = documentId;
+  return apiRequest('/decks', { method: 'POST', body, timeoutMs: 120_000 });
+}
+
+export function getDeck(deckId) {
+  return apiRequest(`/decks/${encodeURIComponent(deckId)}`);
+}
+
+export function deleteDeck(deckId) {
+  return apiRequest(`/decks/${encodeURIComponent(deckId)}`, { method: 'DELETE' });
+}
+
+export function reviewSession(deckId, practiceAll = false) {
+  const query = new URLSearchParams({ practice_all: String(practiceAll) });
+  return apiRequest(`/decks/${encodeURIComponent(deckId)}/review?${query}`);
+}
+
+export function reviewCard(cardId, known) {
+  return apiRequest(`/flashcards/${encodeURIComponent(cardId)}`, {
+    method: 'PATCH',
+    body: { known },
+  });
+}

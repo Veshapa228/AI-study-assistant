@@ -1,0 +1,142 @@
+"""Request/response schemas for notes, quizzes and flashcards."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class NoteCreate(BaseModel):
+    subject_id: uuid.UUID
+    document_id: uuid.UUID | None = None
+
+
+class NoteOut(BaseModel):
+    id: uuid.UUID
+    subject_id: uuid.UUID
+    document_id: uuid.UUID | None
+    title: str
+    content: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class NoteListOut(BaseModel):
+    items: list[NoteOut]
+    total: int
+
+
+class QuizCreate(BaseModel):
+    subject_id: uuid.UUID
+    document_id: uuid.UUID | None = None
+    question_count: int = Field(default=5, ge=1, le=50)
+
+
+class QuizQuestionOut(BaseModel):
+    id: uuid.UUID
+    question_type: str
+    question_text: str
+    options: list[Any] | None
+    topic: str | None
+    position: int
+
+
+class QuizQuestionReviewOut(QuizQuestionOut):
+    correct_answer: str
+    explanation: str
+    source_chunk_id: uuid.UUID | None
+
+
+class QuizOut(BaseModel):
+    id: uuid.UUID
+    subject_id: uuid.UUID
+    document_id: uuid.UUID | None
+    title: str
+    question_count: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class QuizDetailOut(QuizOut):
+    questions: list[QuizQuestionOut]
+
+
+class QuizListOut(BaseModel):
+    items: list[QuizOut]
+    total: int
+
+
+class AttemptOut(BaseModel):
+    id: uuid.UUID
+    quiz_id: uuid.UUID
+    started_at: datetime
+    completed_at: datetime | None
+    score: int | None
+    max_score: int | None
+
+
+class AttemptAnswerIn(BaseModel):
+    question_id: uuid.UUID
+    given_answer: str = Field(min_length=1, max_length=500)
+
+
+class AttemptSubmit(BaseModel):
+    answers: list[AttemptAnswerIn]
+
+
+class AttemptAnswerOut(BaseModel):
+    question_id: uuid.UUID
+    given_answer: str
+    is_correct: bool
+    correct_answer: str
+    explanation: str
+
+
+class AttemptResultOut(BaseModel):
+    attempt: AttemptOut
+    answers: list[AttemptAnswerOut]
+
+
+class DeckCreate(BaseModel):
+    subject_id: uuid.UUID
+    document_id: uuid.UUID | None = None
+    card_count: int | None = Field(default=None, ge=4, le=40)
+
+
+class DeckOut(BaseModel):
+    id: uuid.UUID
+    subject_id: uuid.UUID
+    document_id: uuid.UUID | None
+    title: str
+    card_count: int
+    due_count: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class DeckListOut(BaseModel):
+    items: list[DeckOut]
+    total: int
+
+
+class FlashcardOut(BaseModel):
+    id: uuid.UUID
+    front: str
+    back: str
+    topic: str | None
+    status: str
+    leitner_box: int
+    due_at: datetime
+    review_count: int
+    last_reviewed_at: datetime | None
+
+
+class DeckDetailOut(DeckOut):
+    cards: list[FlashcardOut]
+
+
+class FlashcardReviewIn(BaseModel):
+    known: bool

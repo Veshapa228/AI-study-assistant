@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Quizzes — AI Study Assistant</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/quizzes.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+    <div class="app">
+      <aside
+        id="app-sidebar"
+        class="sidebar"
+        data-i18n-attr="aria-label:shell.primaryNavigation"
+      ></aside>
+      <div class="app__column">
+        <header id="app-topbar" class="topbar"></header>
+        <main id="main" class="page" tabindex="-1">
+          <section class="page-header page-header--row">
+            <div>
+              <h1 data-i18n="quizzes.title">Quizzes</h1>
+              <p class="text-body-sm text-muted" data-i18n="quizzes.subtitle">
+                Practice with multiple-choice and true/false questions.
+              </p>
+            </div>
+            <button
+              type="button"
+              id="generate-quiz"
+              class="button button--primary"
+              data-i18n="quizzes.generate"
+            >
+              Generate quiz
+            </button>
+          </section>
+          <p id="quizzes-error" class="form-error" role="alert" hidden></p>
+          <div id="quiz-panel" class="study-panel" hidden></div>
+          <div id="quizzes-list" class="stack-list"></div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

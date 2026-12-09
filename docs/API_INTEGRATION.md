@@ -83,10 +83,10 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 | Documents | `GET`, `DELETE /documents/{id}`; `POST /documents/{id}/retry` | 🔒 | FR-DOC-3, FR-DOC-5 |
 | Chat ✅ | `GET`, `POST /conversations`; `GET`, `PATCH`, `DELETE /conversations/{id}` | 🔒 | FR-CHAT-1, FR-CHAT-6 |
 | Chat ✅ | `GET`, `POST /conversations/{id}/messages` | 🔒 | FR-CHAT-2 … FR-CHAT-6 |
-| Notes | `GET`, `POST /notes`; `GET`, `DELETE /notes/{id}` | 🔒 | FR-NOTE-1 |
-| Quizzes | `GET`, `POST /quizzes`; `GET`, `DELETE /quizzes/{id}` | 🔒 | FR-QUIZ-1 |
-| Quizzes | `GET`, `POST /quizzes/{id}/attempts` | 🔒 | FR-QUIZ-2 |
-| Flashcards | `GET`, `POST /decks`; `GET`, `DELETE /decks/{id}`; `PATCH /flashcards/{id}` | 🔒 | FR-FLASH-1 |
+| Notes ✅ | `GET`, `POST /notes`; `GET`, `DELETE /notes/{id}` | 🔒 | FR-NOTE-1 |
+| Quizzes ✅ | `GET`, `POST /quizzes`; `GET`, `DELETE /quizzes/{id}` | 🔒 | FR-QUIZ-1 |
+| Quizzes ✅ | `POST /quizzes/{id}/attempts`; `POST .../attempts/{id}/submit` | 🔒 | FR-QUIZ-2 |
+| Flashcards ✅ | `GET`, `POST /decks`; `GET`, `DELETE /decks/{id}`; `GET /decks/{id}/review`; `PATCH /flashcards/{id}` | 🔒 | FR-FLASH-1/2 |
 | Progress | `GET /progress/summary`; `GET /progress/weak-topics` | 🔒 | FR-PROG-1 |
 | Admin | `GET /admin/users`; `PATCH`, `DELETE /admin/users/{id}`; `GET /admin/usage` | 🔒🛡️ | FR-ADMIN-1 |
 

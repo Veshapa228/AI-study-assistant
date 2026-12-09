@@ -2,7 +2,19 @@
 
 from fastapi import APIRouter
 
-from app.api.routers import account, admin, auth, conversations, documents, health, subjects
+from app.api.routers import (
+    account,
+    admin,
+    auth,
+    conversations,
+    decks,
+    documents,
+    flashcards,
+    health,
+    notes,
+    quizzes,
+    subjects,
+)
 
 api_router = APIRouter()
 api_router.include_router(health.router)
@@ -12,3 +24,7 @@ api_router.include_router(admin.router)
 api_router.include_router(subjects.router)
 api_router.include_router(documents.router)
 api_router.include_router(conversations.router)
+api_router.include_router(notes.router)
+api_router.include_router(quizzes.router)
+api_router.include_router(decks.router)
+api_router.include_router(flashcards.router)

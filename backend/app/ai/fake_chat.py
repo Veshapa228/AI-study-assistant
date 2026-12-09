@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Iterator
 
 from app.ai.chat import ChatMessage, ChatUsage
+from app.ai.study_prompts import FLASHCARDS_MARKER, NOTES_MARKER, QUIZ_MARKER
 
 _NOT_FOUND = (
     "I could not find that in your uploaded materials. "
@@ -26,13 +29,31 @@ class FakeChatClient:
 
     def stream(self, messages: list[ChatMessage]) -> Iterator[str]:
         text, _usage = self.complete(messages)
-        # Yield in small pieces so the SSE path is exercised.
         for index in range(0, len(text), 24):
             yield text[index : index + 24]
 
     def complete(self, messages: list[ChatMessage]) -> tuple[str, ChatUsage]:
         user = next((m.content for m in reversed(messages) if m.role == "user"), "")
         context = next((m.content for m in messages if m.role == "system"), "")
+
+        if NOTES_MARKER in context:
+            answer = self._notes(context)
+        elif QUIZ_MARKER in context:
+            answer = self._quiz(context)
+        elif FLASHCARDS_MARKER in context:
+            answer = self._flashcards(context)
+        else:
+            answer = self._rag_chat(context, user)
+
+        usage = ChatUsage(
+            input_tokens=sum(max(1, len(m.content.split())) for m in messages),
+            output_tokens=max(1, len(answer.split())),
+            model=self._model,
+            provider="fake",
+        )
+        return answer, usage
+
+    def _rag_chat(self, context: str, user: str) -> str:
         from app.ai.prompts import (
             EXCERPT_END,
             EXCERPT_START,
@@ -57,11 +78,74 @@ class FakeChatClient:
             web_body = context.split(WEB_START, 1)[1].split(WEB_END, 1)[0].strip()
             if web_body:
                 answer = f"{answer}\n\n{WEB_SECTION_HEADING}\n{web_body[:500]}"
+        return answer
 
-        usage = ChatUsage(
-            input_tokens=sum(max(1, len(m.content.split())) for m in messages),
-            output_tokens=max(1, len(answer.split())),
-            model=self._model,
-            provider="fake",
+    def _notes(self, context: str) -> str:
+        snippet = self._excerpt_snippet(context)
+        if not snippet:
+            return "# Insufficient material\n\nNot enough excerpts to write notes."
+        return (
+            f"# Study notes\n\n"
+            f"## Key points\n"
+            f"- {snippet[:180]}\n"
+            f"- Review related definitions from your uploads.\n"
         )
-        return answer, usage
+
+    def _quiz(self, context: str) -> str:
+        count = self._requested_count(context, default=3)
+        snippet = self._excerpt_snippet(context) or "uploaded material"
+        items = []
+        for index in range(count):
+            if index % 2 == 0:
+                items.append(
+                    {
+                        "question_type": "mcq",
+                        "question_text": f"What is related to: {snippet[:60]}? ({index + 1})",
+                        "options": ["Option A", "Option B", "Option C", "Option D"],
+                        "correct_answer": "Option A",
+                        "explanation": f"Supported by excerpt: {snippet[:80]}",
+                        "topic": "General",
+                        "source_index": 1,
+                    }
+                )
+            else:
+                items.append(
+                    {
+                        "question_type": "tf",
+                        "question_text": f"The materials discuss: {snippet[:60]} ({index + 1})",
+                        "options": ["True", "False"],
+                        "correct_answer": "True",
+                        "explanation": f"Supported by excerpt: {snippet[:80]}",
+                        "topic": "General",
+                        "source_index": 1,
+                    }
+                )
+        return json.dumps(items)
+
+    def _flashcards(self, context: str) -> str:
+        count = self._requested_count(context, default=4)
+        snippet = self._excerpt_snippet(context) or "topic"
+        items = [
+            {
+                "front": f"Term {index + 1} from materials",
+                "back": f"{snippet[:100]} (card {index + 1})",
+                "topic": "General",
+            }
+            for index in range(count)
+        ]
+        return json.dumps(items)
+
+    def _excerpt_snippet(self, context: str) -> str:
+        match = re.search(r"EXCERPTS:\s*(.*)$", context, flags=re.DOTALL)
+        if not match:
+            return ""
+        body = match.group(1).strip()
+        if "[no relevant excerpts]" in body.lower():
+            return ""
+        return re.sub(r"\s+", " ", body)[:240]
+
+    def _requested_count(self, context: str, *, default: int) -> int:
+        match = re.search(r"exactly\s+(\d+)", context, flags=re.IGNORECASE)
+        if not match:
+            return default
+        return max(1, min(20, int(match.group(1))))

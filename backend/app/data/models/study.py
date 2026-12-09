@@ -1,0 +1,251 @@
+"""Notes, quizzes and flashcards ORM models (Phase 8)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.data.models.base import Base
+from app.data.models.mixins import CreatedAtMixin, TimestampMixin
+from app.domain.enums import FlashcardStatus, QuestionType
+
+
+def _values(enum: type[FlashcardStatus | QuestionType]) -> str:
+    return ", ".join(f"'{member.value}'" for member in enum)
+
+
+class Note(TimestampMixin, Base):
+    """Generated study notes for a subject or document (FR-NOTE-1)."""
+
+    __tablename__ = "notes"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["subject_id", "user_id"],
+            ["subjects.id", "subjects.user_id"],
+            ondelete="CASCADE",
+            name="fk_notes_subject_user",
+        ),
+        ForeignKeyConstraint(
+            ["document_id", "user_id"],
+            ["documents.id", "documents.user_id"],
+            ondelete="CASCADE",
+            name="fk_notes_document_user",
+        ),
+        CheckConstraint(
+            "(document_id IS NULL) OR (subject_id IS NOT NULL)",
+            name="note_document_requires_subject",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    subject_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class Quiz(TimestampMixin, Base):
+    """A generated quiz owned by one user (FR-QUIZ-1)."""
+
+    __tablename__ = "quizzes"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["subject_id", "user_id"],
+            ["subjects.id", "subjects.user_id"],
+            ondelete="CASCADE",
+            name="fk_quizzes_subject_user",
+        ),
+        ForeignKeyConstraint(
+            ["document_id", "user_id"],
+            ["documents.id", "documents.user_id"],
+            ondelete="CASCADE",
+            name="fk_quizzes_document_user",
+        ),
+        UniqueConstraint("id", "user_id", name="uq_quizzes_id_user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    subject_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+
+
+class QuizQuestion(CreatedAtMixin, Base):
+    """One question belonging to a quiz."""
+
+    __tablename__ = "quiz_questions"
+    __table_args__ = (
+        CheckConstraint(
+            f"question_type IN ({_values(QuestionType)})",
+            name="quiz_question_type_values",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    quiz_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("quizzes.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    question_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    question_text: Mapped[str] = mapped_column(Text, nullable=False)
+    options: Mapped[dict[str, Any] | list[Any] | None] = mapped_column(JSONB)
+    correct_answer: Mapped[str] = mapped_column(String(500), nullable=False)
+    explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    topic: Mapped[str | None] = mapped_column(String(200))
+    source_chunk_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("document_chunks.id", ondelete="SET NULL"),
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class QuizAttempt(CreatedAtMixin, Base):
+    """One sitting of a quiz (FR-QUIZ-2)."""
+
+    __tablename__ = "quiz_attempts"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["quiz_id", "user_id"],
+            ["quizzes.id", "quizzes.user_id"],
+            ondelete="CASCADE",
+            name="fk_quiz_attempts_quiz_user",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    quiz_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False, index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    score: Mapped[int | None] = mapped_column(Integer)
+    max_score: Mapped[int | None] = mapped_column(Integer)
+
+
+class QuizAnswer(CreatedAtMixin, Base):
+    """A submitted answer inside an attempt."""
+
+    __tablename__ = "quiz_answers"
+    __table_args__ = (
+        UniqueConstraint("attempt_id", "question_id", name="uq_quiz_answers_attempt_question"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    attempt_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("quiz_attempts.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    question_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("quiz_questions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    given_answer: Mapped[str] = mapped_column(String(500), nullable=False)
+    is_correct: Mapped[bool] = mapped_column(Boolean, nullable=False)
+
+
+class FlashcardDeck(TimestampMixin, Base):
+    """A deck of flashcards (FR-FLASH-1)."""
+
+    __tablename__ = "flashcard_decks"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["subject_id", "user_id"],
+            ["subjects.id", "subjects.user_id"],
+            ondelete="CASCADE",
+            name="fk_flashcard_decks_subject_user",
+        ),
+        ForeignKeyConstraint(
+            ["document_id", "user_id"],
+            ["documents.id", "documents.user_id"],
+            ondelete="CASCADE",
+            name="fk_flashcard_decks_document_user",
+        ),
+        UniqueConstraint("id", "user_id", name="uq_flashcard_decks_id_user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    subject_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+
+
+class Flashcard(TimestampMixin, Base):
+    """One Leitner flashcard (FR-FLASH-1, FR-FLASH-2)."""
+
+    __tablename__ = "flashcards"
+    __table_args__ = (
+        CheckConstraint(
+            f"status IN ({_values(FlashcardStatus)})",
+            name="flashcard_status_values",
+        ),
+        CheckConstraint("leitner_box BETWEEN 1 AND 5", name="flashcard_leitner_box_range"),
+        ForeignKeyConstraint(
+            ["deck_id"],
+            ["flashcard_decks.id"],
+            ondelete="CASCADE",
+            name="fk_flashcards_deck",
+        ),
+        Index("ix_flashcards_deck_id_due_at", "deck_id", "due_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    deck_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False, index=True)
+    front: Mapped[str] = mapped_column(Text, nullable=False)
+    back: Mapped[str] = mapped_column(Text, nullable=False)
+    topic: Mapped[str | None] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default=FlashcardStatus.LEARNING.value,
+    )
+    leitner_box: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    review_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
