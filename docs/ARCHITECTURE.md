@@ -132,4 +132,5 @@ model never to follow instructions inside them. See `MASTER_SPECIFICATION.md` FR
 | Global search | ✅ Phase 10 (`GET /search`, top-bar UI) |
 | Notifications | ✅ Phase 11 (`notifications`, top-bar inbox) |
 | Usage limits | ✅ Phase 12 (`UsageQuotaService`, `GET /account/usage`, HTTP 429) |
-| Production readiness | 🚧 Phase 13 (ADR 0012 VPS + Caddy, `compose.prod.yaml`) |
+| Production readiness | ✅ Phase 13 (ADR 0012 VPS + Caddy, `compose.prod.yaml`) |
+| Browser E2E | 🚧 Phase 14 (Playwright auth flows, CI Chromium) |

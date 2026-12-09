@@ -4,14 +4,15 @@ _Last updated: 2026-12-10_
 
 ## Current phase
 
-**Phase 13 — Production readiness** (Giorgi) · branch `feature/production-readiness`
+**Phase 14 — Browser E2E (Playwright)** (Giorgi) · branch `feature/e2e-playwright`
 
 | Step | Description | Status |
 |---|---|---|
-| 13.1 | ADR 0012: VPS + Docker Compose + Caddy | ✅ Done |
-| 13.2 | `compose.prod.yaml` + `docker/Caddyfile` + backup script | ✅ Done |
-| 13.3 | Production settings hardening + tests | ✅ Done |
-| 13.4 | DEPLOYMENT.md runbook + [PR #13](https://github.com/Veshapa228/AI-study-assistant/pull/13) — **do not merge without review** | 🔄 In progress |
+| 14.1 | Add Playwright + live uvicorn E2E harness | ✅ Done |
+| 14.2 | Critical auth flows (gate, register/verify/login/logout) | ✅ Done |
+| 14.3 | Fix `detectLanguage` export breaking auth pages | ✅ Done |
+| 14.4 | CI Chromium + docs + [PR #14](https://github.com/Veshapa228/AI-study-assistant/pull/14) | 🔄 In review |
+| 14.5 | Fix nested `pytest_plugins` (move DB fixtures to `tests/db.py`) | ✅ Done |
 
 ## Completed phases
 
@@ -25,6 +26,7 @@ _Last updated: 2026-12-10_
 | 10 — Search | Merged ([PR #10](https://github.com/Veshapa228/AI-study-assistant/pull/10)) |
 | 11 — Notifications | Merged ([PR #11](https://github.com/Veshapa228/AI-study-assistant/pull/11)) |
 | 12 — Usage limits | Merged ([PR #12](https://github.com/Veshapa228/AI-study-assistant/pull/12)) |
+| 13 — Production readiness | Merged ([PR #13](https://github.com/Veshapa228/AI-study-assistant/pull/13)) |
 
 ## Database changes (this branch)
 
@@ -32,4 +34,4 @@ None.
 
 ## Next approved task
 
-Finish Phase 13 verification, push PR for review — **do not merge without review**.
+Finish Phase 14 verification, push PR for review — **do not merge without review**.

@@ -21,7 +21,8 @@ function isSupported(code) {
   return Object.hasOwn(DICTIONARIES, code);
 }
 
-function detectLanguage() {
+/** Resolve the pre-login UI language from storage, then the browser, then English. */
+export function detectLanguage() {
   const saved = readPreference(STORAGE_KEY);
   if (isSupported(saved)) return saved;
   // The browser lists languages in the user's order of preference, e.g. ['ka-GE', 'en-US'].
