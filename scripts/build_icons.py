@@ -52,6 +52,7 @@ ICONS = sorted(
         "radio_button_unchecked",
         "refresh",
         "schedule",
+        "search",
         "slideshow",
         "style",
         "translate",

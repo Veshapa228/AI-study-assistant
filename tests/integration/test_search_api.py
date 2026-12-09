@@ -1,0 +1,110 @@
+"""Global search API (Phase 10 / FR-SEARCH-1)."""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+
+from app.config.settings import Settings
+from app.main import create_app
+from app.security.cookies import CSRF_COOKIE, CSRF_HEADER
+from tests.integration.test_documents_api import UserClient, _create_subject, _email_token
+
+pytestmark = pytest.mark.integration
+
+PASSWORD = "correct-horse-1"
+ORIGIN = "http://127.0.0.1:8000"
+
+
+@pytest.fixture
+def uploads_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return tmp_path_factory.mktemp("search-uploads")
+
+
+@pytest.fixture
+def app(migrated_database: str, uploads_root: Path) -> FastAPI:
+    return create_app(
+        Settings(
+            _env_file=None,
+            app_env="test",
+            database_url=migrated_database,
+            app_origin=ORIGIN,
+            uploads_root=uploads_root,
+            embedding_provider="fake",
+            chat_provider="fake",
+            web_search_provider="fake",
+        )
+    )
+
+
+@pytest.fixture
+def user_a(app: FastAPI) -> Iterator[UserClient]:
+    with UserClient(app) as client:
+        _sign_in(client, "search-a")
+        yield client
+
+
+@pytest.fixture
+def user_b(app: FastAPI) -> Iterator[UserClient]:
+    with UserClient(app) as client:
+        _sign_in(client, "search-b")
+        yield client
+
+
+def _sign_in(client: UserClient, label: str) -> None:
+    email = f"{label}-{uuid.uuid4().hex[:10]}@example.com"
+    assert (
+        client.post(
+            "/api/v1/auth/register",
+            json={"email": email, "password": PASSWORD, "display_name": label},
+        ).status_code
+        == 201
+    )
+    assert (
+        client.post(
+            "/api/v1/auth/verify-email",
+            json={"token": _email_token(client, email)},
+        ).status_code
+        == 200
+    )
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": PASSWORD},
+        headers={"Origin": ORIGIN},
+    )
+    assert login.status_code == 200
+    client.user_id = uuid.UUID(login.json()["user"]["id"])
+    client.headers["Origin"] = ORIGIN
+    client.headers[CSRF_HEADER] = client.cookies[CSRF_COOKIE]
+
+
+def test_search_matches_own_subjects_and_isolates(user_a: UserClient, user_b: UserClient) -> None:
+    unique = uuid.uuid4().hex[:8]
+    subject_a = _create_subject(user_a, f"Algebra {unique}")
+    _create_subject(user_b, f"Algebra {unique}")
+
+    response = user_a.get(f"/api/v1/search?q=Algebra%20{unique}")
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["query"] == f"Algebra {unique}"
+    groups = {group["resource_type"]: group["items"] for group in payload["groups"]}
+    assert "subject" in groups
+    assert len(groups["subject"]) == 1
+    assert groups["subject"][0]["resource_id"] == subject_a["id"]
+    assert groups["subject"][0]["href"].endswith(subject_a["id"])
+
+    other = user_b.get(f"/api/v1/search?q=Algebra%20{unique}")
+    assert other.status_code == 200
+    other_groups = {group["resource_type"]: group["items"] for group in other.json()["groups"]}
+    assert len(other_groups.get("subject", [])) == 1
+    assert other_groups["subject"][0]["resource_id"] != subject_a["id"]
+
+    empty = user_a.get("/api/v1/search?q=zzznomatch999")
+    assert empty.status_code == 200
+    assert empty.json()["groups"] == []
+
+    assert user_a.get("/api/v1/search?q=").status_code == 422

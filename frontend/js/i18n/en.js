@@ -14,6 +14,15 @@ export default {
   'shell.language': 'Interface language',
   'shell.logout': 'Log out',
 
+  'search.label': 'Search your materials',
+  'search.placeholder': 'Search subjects, documents, notes…',
+  'search.noResults': 'No matches in your materials.',
+  'search.type.subject': 'Subjects',
+  'search.type.document': 'Documents',
+  'search.type.note': 'Notes',
+  'search.type.quiz': 'Quizzes',
+  'search.type.deck': 'Flashcard decks',
+
   'nav.dashboard': 'Dashboard',
   'nav.subjects': 'Subjects',
   'nav.chat': 'Chat',
