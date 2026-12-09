@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query, status
 
 from app.api.auth_http import user_response
-from app.api.dependencies import AdminAuthDep, AdminServiceDep, DbSessionDep
+from app.api.dependencies import AdminAuthDep, AdminServiceDep, DbSessionDep, StorageDep
 from app.domain.enums import UserRole
 from app.schemas.auth import (
     AdminSetActiveRequest,
@@ -77,6 +77,8 @@ def delete_user(
     auth: AdminAuthDep,
     admin_service: AdminServiceDep,
     session: DbSessionDep,
+    storage: StorageDep,
 ) -> None:
     admin_service.delete_user(actor=auth.user, target_id=user_id)
     session.commit()
+    storage.delete_all_for_user(user_id)

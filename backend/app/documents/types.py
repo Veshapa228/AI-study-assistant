@@ -27,6 +27,14 @@ class ExtractedSection:
     page_number: int | None
 
 
+@dataclass(frozen=True, slots=True)
+class ExtractedDocument:
+    """Cleaned text sections plus the total number of pages or slides (``None`` for DOCX)."""
+
+    sections: list[ExtractedSection]
+    page_count: int | None
+
+
 _PDF_SIGNATURE = b"%PDF-"
 _ZIP_SIGNATURE = b"PK\x03\x04"
 _OFFICE_CONTENT_TYPES = "[Content_Types].xml"

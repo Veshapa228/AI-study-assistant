@@ -14,9 +14,12 @@ from sqlalchemy.orm import Session
 from app.application.account import AccountService
 from app.application.admin import AdminService, require_admin
 from app.application.auth import AuthenticatedSession, AuthService
+from app.application.documents import DocumentService
+from app.application.subjects import SubjectService
 from app.config.settings import Settings
 from app.data.db import Database
 from app.data.models.user import User, UserSession
+from app.documents.storage import FileStorage
 from app.domain.exceptions import AuthenticationError
 from app.email.sender import EmailSender
 from app.security.cookies import session_cookie_name
@@ -84,6 +87,32 @@ def get_admin_service(session: DbSessionDep) -> AdminService:
 
 
 AdminServiceDep = Annotated[AdminService, Depends(get_admin_service)]
+
+
+def get_storage(request: Request) -> FileStorage:
+    storage: FileStorage = request.app.state.storage
+    return storage
+
+
+StorageDep = Annotated[FileStorage, Depends(get_storage)]
+
+
+def get_subject_service(session: DbSessionDep) -> SubjectService:
+    return SubjectService(session)
+
+
+SubjectServiceDep = Annotated[SubjectService, Depends(get_subject_service)]
+
+
+def get_document_service(
+    session: DbSessionDep,
+    settings: SettingsDep,
+    storage: StorageDep,
+) -> DocumentService:
+    return DocumentService(session, settings, storage)
+
+
+DocumentServiceDep = Annotated[DocumentService, Depends(get_document_service)]
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,0 +1,76 @@
+"""Background worker process that processes uploaded documents (ADR 0004).
+
+PowerShell, from the project root:
+    $env:PYTHONPATH = "backend"; uv run python -m app.worker
+
+In Docker Compose it runs as the ``worker`` service. Several workers can run at the same time:
+jobs are claimed with ``FOR UPDATE SKIP LOCKED``, so each job is processed by one worker.
+"""
+
+from __future__ import annotations
+
+import logging
+import signal
+import threading
+from types import FrameType
+
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.application.processing import DocumentProcessor
+from app.config.logging import configure_logging
+from app.config.settings import Settings, get_settings
+from app.data.db import Database
+from app.documents.storage import LocalFileStorage
+
+logger = logging.getLogger(__name__)
+
+
+def run_worker(settings: Settings, stop: threading.Event) -> None:
+    """Process jobs until ``stop`` is set; wait between polls while the queue is empty."""
+    database = Database(
+        settings.database_url.get_secret_value(),
+        connect_timeout_seconds=settings.database_connect_timeout_seconds,
+        pool_size=1,
+        max_overflow=0,
+    )
+    processor = DocumentProcessor(
+        database.session_factory,
+        settings,
+        LocalFileStorage(settings.uploads_root),
+    )
+    logger.info("Worker started (environment: %s)", settings.app_env)
+    try:
+        while not stop.is_set():
+            try:
+                processed = processor.process_next()
+            except SQLAlchemyError as exc:
+                # E.g. the database is restarting; keep running and try again after a pause.
+                # Only the type is logged: driver messages can contain host details.
+                logger.warning("Worker could not reach the database: %s", type(exc).__name__)
+                processed = False
+            except Exception:
+                logger.exception("Worker iteration failed")
+                processed = False
+            if not processed:
+                stop.wait(settings.worker_poll_interval_seconds)
+    finally:
+        database.dispose()
+        logger.info("Worker stopped")
+
+
+def main() -> None:
+    settings = get_settings()
+    configure_logging(settings.log_level, settings.log_format)
+    stop = threading.Event()
+
+    def request_stop(signal_number: int, _frame: FrameType | None) -> None:
+        logger.info("Received %s; finishing the current job", signal.Signals(signal_number).name)
+        stop.set()
+
+    signal.signal(signal.SIGINT, request_stop)
+    signal.signal(signal.SIGTERM, request_stop)
+    run_worker(settings, stop)
+
+
+if __name__ == "__main__":
+    main()

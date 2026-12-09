@@ -22,3 +22,21 @@ class SecurityTokenPurpose(StrEnum):
 
     VERIFY_EMAIL = "verify_email"
     RESET_PASSWORD = "reset_password"  # noqa: S105  # purpose label, not a secret
+
+
+class DocumentStatus(StrEnum):
+    """Processing state shown to the user (FR-DOC-3)."""
+
+    PENDING = "pending"
+    PROCESSING = "processing"
+    READY = "ready"
+    FAILED = "failed"
+
+
+class JobStatus(StrEnum):
+    """State of a background processing job (ADR 0004)."""
+
+    PENDING = "pending"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"

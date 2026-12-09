@@ -19,6 +19,7 @@ from app.api.routers import api_router
 from app.config.logging import configure_logging
 from app.config.settings import Settings, get_settings
 from app.data.db import Database
+from app.documents.storage import LocalFileStorage
 from app.email.sender import MemoryEmailSender, SmtpEmailSender
 
 logger = logging.getLogger(__name__)
@@ -77,6 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.database = database
     app.state.mailer = mailer
+    app.state.storage = LocalFileStorage(settings.uploads_root)
 
     register_exception_handlers(app)
     app.add_middleware(

@@ -5,7 +5,7 @@ import io
 import pytest
 from pypdf import PdfReader, PdfWriter
 
-from app.documents.extractors import extract_sections
+from app.documents.extractors import extract_document, extract_sections
 from app.documents.types import DocumentFormat, ExtractedSection
 from app.domain.exceptions import EmptyDocumentError, UnreadableDocumentError
 from tests.document_samples import build_docx, build_pdf, build_pptx
@@ -67,6 +67,16 @@ def test_pptx_keeps_slide_numbers_and_skips_empty_slides() -> None:
     assert sections[0].text == "Introduction"
     assert "Summary" in sections[1].text
     assert "Term | Meaning" in sections[1].text
+
+
+def test_page_count_includes_pages_without_text() -> None:
+    pdf = extract_document(build_pdf("First", "", "Third"), DocumentFormat.PDF)
+    pptx = extract_document(build_pptx("Intro", None), DocumentFormat.PPTX)
+    docx = extract_document(build_docx("Text"), DocumentFormat.DOCX)
+
+    assert (pdf.page_count, len(pdf.sections)) == (3, 2)
+    assert (pptx.page_count, len(pptx.sections)) == (2, 1)
+    assert docx.page_count is None
 
 
 def test_empty_docx_raises_empty_document() -> None:

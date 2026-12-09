@@ -16,7 +16,7 @@ from pptx.shapes.group import GroupShape
 from pypdf import PasswordType, PdfReader
 
 from app.documents.preprocessing import preprocess_text
-from app.documents.types import DocumentFormat, ExtractedSection
+from app.documents.types import DocumentFormat, ExtractedDocument, ExtractedSection
 from app.domain.exceptions import EmptyDocumentError, UnreadableDocumentError
 
 logger = logging.getLogger(__name__)
@@ -25,10 +25,16 @@ _UNREADABLE_MESSAGE = "This file could not be read. It may be damaged; try savin
 
 
 def extract_sections(data: bytes, document_format: DocumentFormat) -> list[ExtractedSection]:
+    """Return only the sections of :func:`extract_document`."""
+    return extract_document(data, document_format).sections
+
+
+def extract_document(data: bytes, document_format: DocumentFormat) -> ExtractedDocument:
     """Extract cleaned text from a validated upload (FR-DOC-4).
 
     Returns one section per PDF page or PPTX slide (numbered from 1, for citations) and a single
-    unnumbered section for DOCX files. Pages without text are omitted.
+    unnumbered section for DOCX files. Pages without text are omitted from the sections but
+    still counted in ``page_count``.
 
     Raises:
         UnreadableDocumentError: The file is damaged or password-protected.
@@ -55,7 +61,8 @@ def extract_sections(data: bytes, document_format: DocumentFormat) -> list[Extra
             "No extractable text was found in this file. "
             "Scanned or image-only documents are not supported.",
         )
-    return sections
+    page_count = None if document_format is DocumentFormat.DOCX else len(raw_sections)
+    return ExtractedDocument(sections=sections, page_count=page_count)
 
 
 def _extract_pdf(data: bytes) -> list[ExtractedSection]:

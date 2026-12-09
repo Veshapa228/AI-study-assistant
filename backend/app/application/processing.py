@@ -1,0 +1,188 @@
+"""Background document processing: extract, chunk and store text (ADR 0004, FR-DOC-3, FR-DOC-4).
+
+Each job runs in three short transactions, so no database lock is held while a file is parsed:
+
+1. Claim: lock the next runnable job with ``FOR UPDATE SKIP LOCKED`` and mark it running.
+2. Work (no transaction): read the stored file, extract text and split it into chunks.
+3. Finish: lock the document row, replace its chunks and record the result.
+
+If the worker crashes between steps 1 and 3, the job stays ``running`` until
+``processing_stale_after_seconds`` has passed, then another worker claims it again (NFR-REL-1).
+"""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.config.settings import Settings
+from app.data.models.document import DocumentChunk, ProcessingJob
+from app.data.repositories.documents import (
+    DocumentChunkRepository,
+    DocumentRepository,
+    ProcessingJobRepository,
+)
+from app.documents.chunking import TextChunk, chunk_sections
+from app.documents.extractors import extract_document
+from app.documents.storage import FileStorage
+from app.documents.types import DocumentFormat
+from app.domain.enums import DocumentStatus, JobStatus
+from app.domain.exceptions import EmptyDocumentError, UnreadableDocumentError
+
+logger = logging.getLogger(__name__)
+
+PROCESSING_FAILED_CODE = "PROCESSING_FAILED"
+PROCESSING_FAILED_MESSAGE = "This file could not be processed. Please try again later."
+
+
+@dataclass(frozen=True, slots=True)
+class _ClaimedJob:
+    job_id: uuid.UUID
+    document_id: uuid.UUID
+    user_id: uuid.UUID
+    storage_key: str
+    document_format: DocumentFormat
+    attempts: int
+
+
+class DocumentProcessor:
+    def __init__(
+        self,
+        session_factory: sessionmaker[Session],
+        settings: Settings,
+        storage: FileStorage,
+    ) -> None:
+        self._session_factory = session_factory
+        self._settings = settings
+        self._storage = storage
+
+    def process_next(self) -> bool:
+        """Process one job. Returns ``False`` when no job was waiting."""
+        claimed = self._claim()
+        if claimed is None:
+            return False
+        if claimed.attempts > self._settings.processing_max_attempts:
+            self._fail(claimed, PROCESSING_FAILED_CODE, PROCESSING_FAILED_MESSAGE)
+            return True
+
+        try:
+            data = self._storage.read(claimed.storage_key)
+            extracted = extract_document(data, claimed.document_format)
+            chunks = chunk_sections(
+                extracted.sections,
+                chunk_size=self._settings.document_chunk_size_chars,
+                chunk_overlap=self._settings.document_chunk_overlap_chars,
+            )
+        except (EmptyDocumentError, UnreadableDocumentError) as exc:
+            # A problem with the file itself: retrying cannot help, the user has to act.
+            self._fail(claimed, exc.code, exc.message)
+            return True
+        except Exception as exc:
+            # Only the type is logged: messages from parsers can contain document text.
+            logger.warning(
+                "Processing document %s failed (attempt %d): %s",
+                claimed.document_id,
+                claimed.attempts,
+                type(exc).__name__,
+            )
+            if claimed.attempts >= self._settings.processing_max_attempts:
+                self._fail(claimed, PROCESSING_FAILED_CODE, PROCESSING_FAILED_MESSAGE)
+            else:
+                self._requeue(claimed, type(exc).__name__)
+            return True
+
+        self._complete(claimed, chunks, page_count=extracted.page_count)
+        return True
+
+    def _claim(self) -> _ClaimedJob | None:
+        now = datetime.now(UTC)
+        stale_before = now - timedelta(seconds=self._settings.processing_stale_after_seconds)
+        with self._session_factory() as session:
+            job = ProcessingJobRepository(session).claim_next(stale_before=stale_before)
+            if job is None:
+                return None
+            # Skipping instead of waiting avoids a deadlock with a user deleting the document,
+            # which locks the document first and the job second.
+            document = DocumentRepository(session).get_for_update(job.document_id, skip_locked=True)
+            if document is None:
+                return None
+            job.status = JobStatus.RUNNING.value
+            job.locked_at = now
+            job.attempts += 1
+            document.status = DocumentStatus.PROCESSING.value
+            claimed = _ClaimedJob(
+                job_id=job.id,
+                document_id=document.id,
+                user_id=document.user_id,
+                storage_key=document.storage_key,
+                document_format=DocumentFormat(document.file_type),
+                attempts=job.attempts,
+            )
+            session.commit()
+        logger.info("Processing document %s (attempt %d)", claimed.document_id, claimed.attempts)
+        return claimed
+
+    def _complete(
+        self, claimed: _ClaimedJob, chunks: list[TextChunk], *, page_count: int | None
+    ) -> None:
+        with self._session_factory() as session:
+            document = DocumentRepository(session).get_for_update(claimed.document_id)
+            job = ProcessingJobRepository(session).get(claimed.job_id)
+            if document is None or job is None:
+                logger.info("Document %s was deleted during processing", claimed.document_id)
+                return
+            DocumentChunkRepository(session).replace_for_document(
+                document,
+                [
+                    DocumentChunk(
+                        document_id=document.id,
+                        user_id=document.user_id,
+                        chunk_index=chunk.chunk_index,
+                        content=chunk.content,
+                        page_start=chunk.page_start,
+                        page_end=chunk.page_end,
+                    )
+                    for chunk in chunks
+                ],
+            )
+            document.status = DocumentStatus.READY.value
+            document.page_count = page_count
+            document.error_code = None
+            document.error_message = None
+            document.processed_at = datetime.now(UTC)
+            _finish_job(job, JobStatus.DONE, last_error=None)
+            session.commit()
+        logger.info("Document %s is ready (%d chunks)", claimed.document_id, len(chunks))
+
+    def _fail(self, claimed: _ClaimedJob, code: str, message: str) -> None:
+        with self._session_factory() as session:
+            document = DocumentRepository(session).get_for_update(claimed.document_id)
+            job = ProcessingJobRepository(session).get(claimed.job_id)
+            if document is None or job is None:
+                return
+            document.status = DocumentStatus.FAILED.value
+            document.error_code = code
+            document.error_message = message
+            _finish_job(job, JobStatus.FAILED, last_error=code)
+            session.commit()
+        logger.info("Document %s failed: %s", claimed.document_id, code)
+
+    def _requeue(self, claimed: _ClaimedJob, error_type: str) -> None:
+        with self._session_factory() as session:
+            document = DocumentRepository(session).get_for_update(claimed.document_id)
+            job = ProcessingJobRepository(session).get(claimed.job_id)
+            if document is None or job is None:
+                return
+            document.status = DocumentStatus.PENDING.value
+            _finish_job(job, JobStatus.PENDING, last_error=error_type)
+            session.commit()
+
+
+def _finish_job(job: ProcessingJob, status: JobStatus, *, last_error: str | None) -> None:
+    job.status = status.value
+    job.locked_at = None
+    job.last_error = last_error[:100] if last_error else None
