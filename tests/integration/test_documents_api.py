@@ -160,6 +160,7 @@ def _process(
         app.state.database.session_factory,
         app.state.settings,
         storage or app.state.storage,
+        app.state.embeddings,
     )
     for _ in range(100):
         document: dict[str, Any] = client.get(f"/api/v1/documents/{document_id}").json()

@@ -54,6 +54,7 @@ frontend. Domain logic never imports FastAPI, so it can be tested without HTTP.
 | Overall architecture | Modular monolith, same-origin frontend | [0001](adr/0001-modular-monolith.md) |
 | Authentication | Server-side sessions in HttpOnly cookies + CSRF tokens | [0002](adr/0002-session-cookie-authentication.md) |
 | Vector storage | PostgreSQL + pgvector | [0003](adr/0003-postgresql-pgvector.md) |
+| Embeddings provider | Cohere `embed-multilingual-v3.0` (1024-d; Georgian listed) | [0009](adr/0009-cohere-embeddings.md) |
 | Document processing | Separate worker, PostgreSQL-backed job queue | [0004](adr/0004-background-worker-postgres-queue.md) |
 | Concurrency model | Synchronous endpoints and SQLAlchemy | [0005](adr/0005-synchronous-backend.md) |
 | Dependency management | uv (Python), npm for JS tooling only | [0006](adr/0006-uv-dependency-management.md) |
@@ -122,9 +123,8 @@ model never to follow instructions inside them. See `MASTER_SPECIFICATION.md` FR
 | Frontend shell, design tokens, translations, security headers | ✅ Phase 2 |
 | Authentication (full Phase 3: sessions, email, reset, account, admin UI) | 🚧 Phase 3 (PR #3) |
 | Document processing library (`backend/app/documents/`) | ✅ Phase 4.1 (merged) |
-| Subjects, documents API, worker | 📋 Phase 4.3–4.4 |
-
-| AI service layer, embeddings | 📋 Phase 5 |
+| Subjects, documents API, worker | ✅ Phase 4.3–4.4 (merged) |
+| AI service layer, embeddings, owner-filtered retrieval | 🚧 Phase 5 (PR) |
 | Retrieval and chat | 📋 Phase 6 |
 | Web search | 📋 Phase 7 |
 | Study tools | 📋 Phase 8 |

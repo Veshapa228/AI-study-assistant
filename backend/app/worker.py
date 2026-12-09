@@ -16,6 +16,7 @@ from types import FrameType
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.ai.embeddings import create_embedding_client
 from app.application.processing import DocumentProcessor
 from app.config.logging import configure_logging
 from app.config.settings import Settings, get_settings
@@ -37,6 +38,7 @@ def run_worker(settings: Settings, stop: threading.Event) -> None:
         database.session_factory,
         settings,
         LocalFileStorage(settings.uploads_root),
+        create_embedding_client(settings),
     )
     logger.info("Worker started (environment: %s)", settings.app_env)
     try:

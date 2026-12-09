@@ -4,28 +4,16 @@ _Last updated: 2026-12-09_
 
 ## Current phase
 
-**Phase 4 — Subjects, documents, worker** (Luka) · branch `feature/documents-api`, built on
-`feature/authentication` (Phase 3, Giorgi). Frontend pages follow the Stitch *Lumina Study* mockups.
+**Phase 5 — AI service layer and embeddings** (Giorgi) · branch `feature/embeddings`
 
 | Step | Description | Status |
 |---|---|---|
-| 4.1 | Document library: validation, extraction, chunking, file storage | ✅ Merged ([PR #2](https://github.com/Veshapa228/AI-study-assistant/pull/2)) |
-| 4.2 | Subject/document API contracts in `docs/API_INTEGRATION.md` | ✅ Done (`description`, `error_code`, GET by id) |
-| 4.3 | Database models and migration (subjects, documents, jobs, chunks) | ✅ Done (PR after Phase 3 lands on main) |
-| 4.4 | Subject/document API, worker, Stitch-matched frontend, Docker worker | ✅ Done (opening PR) |
-
-**Phase 3 — Authentication** (Giorgi) · branch `feature/authentication` · approved, mergeable
-([PR #3](https://github.com/Veshapa228/AI-study-assistant/pull/3)).
-
-| Step | Description | Status |
-|---|---|---|
-| 3.1 | Users/sessions tables, Argon2 hashing, repositories | ✅ Done |
-| 3.2 | Register / login / logout API, session cookies, CSRF | ✅ Done |
-| 3.3 | Email verification (Mailpit) | ✅ Done |
-| 3.4 | Password reset + login rate limiting / lockout | ✅ Done |
-| 3.5 | Account change password, profile, delete account | ✅ Done |
-| 3.6 | Frontend: register, login, logout, account, guards | ✅ Done |
-| 3.7 | Admin list/disable/role/delete + bootstrap CLI | ✅ Done |
+| 5.1 | ADR 0009: Cohere `embed-multilingual-v3.0` (Georgian `ka` listed) | ✅ Done |
+| 5.2 | `backend/app/ai/` EmbeddingClient + Cohere + Fake | ✅ Done |
+| 5.3 | Migration: `vector(1024)`, HNSW, `search_vector`, `llm_usage` | ✅ Done |
+| 5.4 | Worker embeds chunks before marking documents ready | ✅ Done |
+| 5.5 | Owner-filtered similarity search (`RetrievalService`) | ✅ Done |
+| 5.6 | Tests + docs (no chat UI — that is Phase 6) | ✅ Done |
 
 ## Completed phases
 
@@ -33,7 +21,8 @@ _Last updated: 2026-12-09_
 |---|---|
 | 1 — System planning | Approved 2026-12-09. Outputs recorded in `docs/`. |
 | 2 — Project foundation | Merged into `main` on 2026-12-09 ([PR #1](https://github.com/Veshapa228/AI-study-assistant/pull/1)). |
-| 4.1 — Document library | Merged into `main` on 2026-12-09 ([PR #2](https://github.com/Veshapa228/AI-study-assistant/pull/2)). |
+| 3 — Authentication | Merged into `main` on 2026-12-09 ([PR #3](https://github.com/Veshapa228/AI-study-assistant/pull/3)). |
+| 4 — Documents / worker / Stitch UI | Merged into `main` on 2026-12-09 ([PR #2](https://github.com/Veshapa228/AI-study-assistant/pull/2), [PR #4](https://github.com/Veshapa228/AI-study-assistant/pull/4)). |
 
 ## Implemented components
 
@@ -45,7 +34,9 @@ _Last updated: 2026-12-09_
 | Request-ID middleware | `backend/app/api/middleware.py` | `X-Request-ID` header, one log line per request (path only, no query string) |
 | Error handling | `backend/app/api/errors.py` | Standard error format; no stack traces or submitted values leaked |
 | Domain exceptions | `backend/app/domain/exceptions.py` | Auth + document errors (`AuthenticationError`, `InvalidCurrentPasswordError`, `FileTooLargeError`, …) |
-| Document processing | `backend/app/documents/` | Format detection from content, size and zip-bomb limits, per-page/slide extraction, cleanup, chunking with page ranges, `LocalFileStorage` (not used by any route yet) |
+| Document processing | `backend/app/documents/` | Format detection, extraction, chunking, `LocalFileStorage` |
+| AI embeddings | `backend/app/ai/` | Cohere multilingual embed + fake client; usage rows in `llm_usage` |
+| Retrieval | `backend/app/application/retrieval.py` | Owner-filtered cosine search (chat wiring in Phase 6) |
 | Auth service | `backend/app/application/auth.py` | Register, verify, login/lockout (timing-safe), reset, sessions |
 | Account service | `backend/app/application/account.py` | Change password, profile, delete account |
 | Admin service | `backend/app/application/admin.py` | List/disable/delete users, roles, usage |
@@ -99,7 +90,7 @@ README.md, CONTRIBUTING.md, PROJECT_PROGRESS.md
 
 ## Architectural decisions
 
-See `docs/adr/` — ADRs 0001–0008 accepted on 2026-12-09.
+See `docs/adr/` — ADRs 0001–0009 accepted on 2026-12-09.
 
 ## Database changes
 
@@ -108,6 +99,8 @@ See `docs/adr/` — ADRs 0001–0008 accepted on 2026-12-09.
 | `b33c58197d20` | 2.5 | Enable the `vector` extension. No tables yet. |
 | `118f2e6c4851` | 3.1 | Auth tables (`users`, sessions, security tokens, login attempts) |
 | `00180c63fc60` | 3.7 | `admin_role_changes` audit table |
+| `73bbbe4c6417` | 4.3 | Subjects, documents, jobs, chunks |
+| `a1b2c3d4e5f6` | 5 | Chunk embeddings `vector(1024)`, HNSW, `search_vector`, `llm_usage` |
 
 ## API changes
 
@@ -140,6 +133,9 @@ Python 3.12 (pinned in `.python-version`); exact versions locked in `uv.lock`.
 | pypdf | runtime | PDF text extraction, page by page | 4.1 |
 | python-docx | runtime | Word (DOCX) text extraction, including tables | 4.1 |
 | python-pptx | runtime | PowerPoint (PPTX) text extraction, slide by slide | 4.1 |
+| python-multipart | runtime | Multipart document uploads | 4.4 |
+| pgvector | runtime | SQLAlchemy `Vector` type + distance ops | 5 |
+| httpx | runtime | Cohere Embed HTTP client | 5 |
 
 JavaScript development tools (exact versions in `package.json`, full tree in `package-lock.json`;
 never shipped to the browser): `eslint` 10.16.0, `@eslint/js` 10.0.1, `globals` 17.15.0 (lint),
@@ -152,13 +148,10 @@ Commit hooks (versions pinned in `.pre-commit-config.yaml`, added in 2.7): `pre-
 v6.0.0, `gitleaks` v8.30.1, `ruff-pre-commit` v0.17.6. CI actions (pinned by commit SHA):
 `actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `astral-sh/setup-uv` v10.4.2.
 
-Deferred until needed: `pgvector` Python package (Phase 5), `python-multipart` (Phase 4 upload routes).
-
 ## Tests
 
-Phase 3 branch: auth suite green (73+ tests including lockout, reset, account, admin). Step 4.1 on
-`main` added 39 document-library tests. Combined count after merging Phase 3 onto `main` will be
-verified in CI. Ruff and mypy (strict) pass on each branch.
+154 pytest tests passing locally on Phase 5 branch (fake embedder in CI/test). Includes owner-scoped
+retrieval isolation and embedding storage after worker processing. Ruff and mypy (strict) pass.
 
 Manually verified (step 2.5): all containers healthy; readiness `200` inside Docker; app runs as
 uid 10001; no `.env` or tests in the image; auto-reload works; data survives `docker compose down`.
@@ -181,15 +174,13 @@ speaker's review.
 
 | Area | Owner |
 |---|---|
-| Phase 2 foundation | Both (complete) |
-| Phase 3 authentication | Giorgi (`feature/authentication`, PR #3) |
-| Phase 4 documents and worker | Luka (4.1 on `main`; 4.3 waits for `users`) |
+| Phase 2–4 | Complete on `main` |
+| Phase 5 embeddings | Giorgi (`feature/embeddings`) |
+| Phase 6 chat / RAG answers | Next after Phase 5 merges |
 
 ## Next approved task
 
-Luka re-reviews and merges [PR #3](https://github.com/Veshapa228/AI-study-assistant/pull/3) after
-the security review fixes (HTML-escaped emails, login timing equalization, wrong-password 403,
-restored progress doc). Then Luka continues Phase 4.3 with `documents.user_id` FK against `users`
-on `main`.
+Review and merge Phase 5 (`feature/embeddings`) after CI is green — **do not merge without review**.
+Then Phase 6: chat LLM provider ADR + streaming RAG answers using `RetrievalService`.
 
 Migration rule (agreed 2026-12-09): only one open pull request with a migration at a time.

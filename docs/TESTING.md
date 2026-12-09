@@ -33,6 +33,7 @@ These must exist and pass for every user-owned resource type:
 
 - Tests use a **separate test database**; development data is never touched.
 - External APIs (LLM, embeddings, search, email) are replaced by fakes in automated tests.
+  Embeddings use `FakeEmbeddingClient` whenever `APP_ENV=test` or `EMBEDDING_PROVIDER=fake`.
   A passing mocked test does **not** prove that a real integration works.
 - Every bug fix includes a regression test.
 - CI runs the full automated suite on every pull request.

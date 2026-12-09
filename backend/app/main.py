@@ -13,6 +13,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from app.ai.embeddings import create_embedding_client
 from app.api.errors import register_exception_handlers
 from app.api.middleware import RequestIdMiddleware, SecurityHeadersMiddleware
 from app.api.routers import api_router
@@ -79,6 +80,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.database = database
     app.state.mailer = mailer
     app.state.storage = LocalFileStorage(settings.uploads_root)
+    app.state.embeddings = create_embedding_client(settings)
 
     register_exception_handlers(app)
     app.add_middleware(

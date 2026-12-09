@@ -143,3 +143,37 @@ class DocumentChunkRepository:
             .where(DocumentChunk.document_id == document_id)
         )
         return int(self._session.scalar(statement) or 0)
+
+    def similarity_search(
+        self,
+        user_id: uuid.UUID,
+        query_embedding: Sequence[float],
+        *,
+        limit: int,
+        document_id: uuid.UUID | None = None,
+        subject_id: uuid.UUID | None = None,
+    ) -> list[tuple[DocumentChunk, float]]:
+        """Return the closest chunks for ``user_id``, optionally scoped to a document or subject.
+
+        Distance is cosine distance (``<=>``). Owner filter is mandatory (ADR 0003).
+        """
+        distance = DocumentChunk.embedding.cosine_distance(list(query_embedding)).label("distance")
+        statement = (
+            select(DocumentChunk, distance)
+            .where(
+                DocumentChunk.user_id == user_id,
+                DocumentChunk.embedding.is_not(None),
+            )
+            .order_by(distance)
+            .limit(limit)
+        )
+        if document_id is not None:
+            statement = statement.where(DocumentChunk.document_id == document_id)
+        if subject_id is not None:
+            statement = statement.join(
+                Document,
+                (Document.id == DocumentChunk.document_id)
+                & (Document.user_id == DocumentChunk.user_id),
+            ).where(Document.subject_id == subject_id)
+        rows = self._session.execute(statement).all()
+        return [(chunk, float(dist)) for chunk, dist in rows]

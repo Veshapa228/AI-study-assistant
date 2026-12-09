@@ -1,10 +1,11 @@
-"""Background document processing: extract, chunk and store text (ADR 0004, FR-DOC-3, FR-DOC-4).
+"""Background document processing: extract, chunk, embed and store (ADR 0004, ADR 0009).
 
-Each job runs in three short transactions, so no database lock is held while a file is parsed:
+Each job runs in short transactions so no database lock is held while a file is parsed or while
+the embedding API is called:
 
 1. Claim: lock the next runnable job with ``FOR UPDATE SKIP LOCKED`` and mark it running.
-2. Work (no transaction): read the stored file, extract text and split it into chunks.
-3. Finish: lock the document row, replace its chunks and record the result.
+2. Work (no transaction): read the stored file, extract text, chunk, call the embedder.
+3. Finish: lock the document row, replace its chunks (with vectors) and record usage/result.
 
 If the worker crashes between steps 1 and 3, the job stays ``running`` until
 ``processing_stale_after_seconds`` has passed, then another worker claims it again (NFR-REL-1).
@@ -19,6 +20,8 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.ai.embeddings import EmbeddingClient
+from app.ai.usage import record_embedding_usage
 from app.config.settings import Settings
 from app.data.models.document import DocumentChunk, ProcessingJob
 from app.data.repositories.documents import (
@@ -31,12 +34,18 @@ from app.documents.extractors import extract_document
 from app.documents.storage import FileStorage
 from app.documents.types import DocumentFormat
 from app.domain.enums import DocumentStatus, JobStatus
-from app.domain.exceptions import EmptyDocumentError, UnreadableDocumentError
+from app.domain.exceptions import (
+    EmptyDocumentError,
+    ServiceUnavailableError,
+    UnreadableDocumentError,
+)
 
 logger = logging.getLogger(__name__)
 
 PROCESSING_FAILED_CODE = "PROCESSING_FAILED"
 PROCESSING_FAILED_MESSAGE = "This file could not be processed. Please try again later."
+EMBEDDING_FAILED_CODE = "EMBEDDING_FAILED"
+EMBEDDING_FAILED_MESSAGE = "Document text was extracted, but embedding failed. Please retry."
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,10 +64,12 @@ class DocumentProcessor:
         session_factory: sessionmaker[Session],
         settings: Settings,
         storage: FileStorage,
+        embeddings: EmbeddingClient,
     ) -> None:
         self._session_factory = session_factory
         self._settings = settings
         self._storage = storage
+        self._embeddings = embeddings
 
     def process_next(self) -> bool:
         """Process one job. Returns ``False`` when no job was waiting."""
@@ -77,12 +88,26 @@ class DocumentProcessor:
                 chunk_size=self._settings.document_chunk_size_chars,
                 chunk_overlap=self._settings.document_chunk_overlap_chars,
             )
+            embed_result = self._embeddings.embed(
+                [chunk.content for chunk in chunks],
+                input_type="search_document",
+            )
         except (EmptyDocumentError, UnreadableDocumentError) as exc:
-            # A problem with the file itself: retrying cannot help, the user has to act.
             self._fail(claimed, exc.code, exc.message)
             return True
+        except ServiceUnavailableError as exc:
+            logger.warning(
+                "Embedding unavailable for document %s (attempt %d): %s",
+                claimed.document_id,
+                claimed.attempts,
+                type(exc).__name__,
+            )
+            if claimed.attempts >= self._settings.processing_max_attempts:
+                self._fail(claimed, EMBEDDING_FAILED_CODE, EMBEDDING_FAILED_MESSAGE)
+            else:
+                self._requeue(claimed, type(exc).__name__)
+            return True
         except Exception as exc:
-            # Only the type is logged: messages from parsers can contain document text.
             logger.warning(
                 "Processing document %s failed (attempt %d): %s",
                 claimed.document_id,
@@ -95,7 +120,28 @@ class DocumentProcessor:
                 self._requeue(claimed, type(exc).__name__)
             return True
 
-        self._complete(claimed, chunks, page_count=extracted.page_count)
+        if len(embed_result.vectors) != len(chunks):
+            logger.warning(
+                "Embedding count mismatch for document %s (%d vectors, %d chunks)",
+                claimed.document_id,
+                len(embed_result.vectors),
+                len(chunks),
+            )
+            if claimed.attempts >= self._settings.processing_max_attempts:
+                self._fail(claimed, EMBEDDING_FAILED_CODE, EMBEDDING_FAILED_MESSAGE)
+            else:
+                self._requeue(claimed, "EmbeddingCountMismatch")
+            return True
+
+        self._complete(
+            claimed,
+            chunks,
+            vectors=embed_result.vectors,
+            embedding_model=embed_result.model,
+            embedding_provider=embed_result.provider,
+            input_tokens=embed_result.input_tokens,
+            page_count=extracted.page_count,
+        )
         return True
 
     def _claim(self) -> _ClaimedJob | None:
@@ -105,8 +151,6 @@ class DocumentProcessor:
             job = ProcessingJobRepository(session).claim_next(stale_before=stale_before)
             if job is None:
                 return None
-            # Skipping instead of waiting avoids a deadlock with a user deleting the document,
-            # which locks the document first and the job second.
             document = DocumentRepository(session).get_for_update(job.document_id, skip_locked=True)
             if document is None:
                 return None
@@ -127,7 +171,15 @@ class DocumentProcessor:
         return claimed
 
     def _complete(
-        self, claimed: _ClaimedJob, chunks: list[TextChunk], *, page_count: int | None
+        self,
+        claimed: _ClaimedJob,
+        chunks: list[TextChunk],
+        *,
+        vectors: list[list[float]],
+        embedding_model: str,
+        embedding_provider: str,
+        input_tokens: int,
+        page_count: int | None,
     ) -> None:
         with self._session_factory() as session:
             document = DocumentRepository(session).get_for_update(claimed.document_id)
@@ -145,9 +197,19 @@ class DocumentProcessor:
                         content=chunk.content,
                         page_start=chunk.page_start,
                         page_end=chunk.page_end,
+                        token_count=max(1, len(chunk.content.split())),
+                        embedding=vector,
+                        embedding_model=embedding_model,
                     )
-                    for chunk in chunks
+                    for chunk, vector in zip(chunks, vectors, strict=True)
                 ],
+            )
+            record_embedding_usage(
+                session,
+                user_id=document.user_id,
+                provider=embedding_provider,
+                model=embedding_model,
+                input_tokens=input_tokens,
             )
             document.status = DocumentStatus.READY.value
             document.page_count = page_count
