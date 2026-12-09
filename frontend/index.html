@@ -37,106 +37,113 @@
 
         <main id="main" class="page" tabindex="-1">
           <section class="page-header" aria-labelledby="page-title">
-            <h1 id="page-title" data-i18n="home.title">Welcome to AI Study Assistant</h1>
+            <h1 id="page-title" data-i18n="home.title">Your study progress</h1>
             <p class="text-body-lg text-muted" data-i18n="home.subtitle">
-              The foundation is ready. Study features arrive in the next development phases.
+              Streaks, quiz scores, flashcards and a quick way back to what you last studied.
             </p>
           </section>
 
+          <section
+            id="continue-card"
+            class="card continue-card"
+            aria-labelledby="continue-title"
+            hidden
+          >
+            <div class="continue-card__body">
+              <div>
+                <p class="text-label-md text-muted" data-i18n="progress.continueLabel">
+                  Continue studying
+                </p>
+                <h2 id="continue-title" class="continue-card__title"></h2>
+                <p id="continue-action" class="text-body-sm text-muted"></p>
+              </div>
+              <a id="continue-link" class="button button--primary" href="#"></a>
+            </div>
+          </section>
+
+          <div id="progress-error" class="alert alert--error" role="alert" hidden></div>
+
+          <div class="stat-grid" id="progress-stats" aria-busy="true">
+            <div class="stat-card">
+              <span class="stat-card__label" data-i18n="progress.streak">Study streak</span>
+              <span id="stat-streak" class="stat-card__value tabular-nums">—</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-card__label" data-i18n="progress.flashcardsDue"
+                >Flashcards due</span
+              >
+              <span id="stat-due" class="stat-card__value tabular-nums">—</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-card__label" data-i18n="progress.flashcardsKnown"
+                >Flashcards known</span
+              >
+              <span id="stat-known" class="stat-card__value tabular-nums">—</span>
+            </div>
+          </div>
+
           <div class="grid grid--main-aside">
-            <section id="status-card" class="card" aria-labelledby="status-title" aria-busy="false">
+            <section class="card" aria-labelledby="activity-title">
               <div class="card__header">
                 <div>
-                  <h2 id="status-title" data-i18n="status.title">System status</h2>
-                  <p class="text-body-sm text-muted" data-i18n="status.description">
-                    Live check of the application and its database.
+                  <h2 id="activity-title" data-i18n="progress.activityTitle">Last 7 days</h2>
+                  <p class="text-body-sm text-muted" data-i18n="progress.activityDescription">
+                    Study activity recorded from notes, quizzes and flashcards.
                   </p>
                 </div>
               </div>
-
-              <dl class="status-list">
-                <div class="status-list__row">
-                  <dt class="status-list__label">
-                    <svg class="icon" aria-hidden="true" focusable="false">
-                      <use href="/assets/icons.svg#dns"></use>
-                    </svg>
-                    <span data-i18n="status.server">Application server</span>
-                  </dt>
-                  <dd><span class="status-pill" data-status-for="server">Unknown</span></dd>
-                </div>
-                <div class="status-list__row">
-                  <dt class="status-list__label">
-                    <svg class="icon" aria-hidden="true" focusable="false">
-                      <use href="/assets/icons.svg#database"></use>
-                    </svg>
-                    <span data-i18n="status.database">Database</span>
-                  </dt>
-                  <dd><span class="status-pill" data-status-for="database">Unknown</span></dd>
-                </div>
-              </dl>
-
-              <div id="status-error" class="alert alert--error" role="alert" hidden></div>
-
-              <div class="card__footer">
-                <p
-                  id="status-last-checked"
-                  class="text-body-sm text-muted tabular-nums"
-                  aria-live="polite"
-                ></p>
-                <button id="status-refresh" type="button" class="button button--secondary">
-                  <svg class="icon" aria-hidden="true" focusable="false">
-                    <use href="/assets/icons.svg#refresh"></use>
-                  </svg>
-                  <span data-i18n="status.refresh">Check again</span>
-                </button>
-              </div>
+              <div id="activity-chart" class="activity-chart" aria-live="polite"></div>
             </section>
 
-            <section class="card" aria-labelledby="next-title">
-              <div>
-                <h2 id="next-title" data-i18n="home.nextTitle">Coming next</h2>
-                <p class="text-body-sm text-muted" data-i18n="home.nextDescription">
-                  Features planned for the first version.
-                </p>
+            <section class="card" aria-labelledby="flash-title">
+              <div class="card__header">
+                <div>
+                  <h2 id="flash-title" data-i18n="progress.flashcardsTitle">Flashcards</h2>
+                  <p class="text-body-sm text-muted" data-i18n="progress.flashcardsDescription">
+                    Learning vs known across your decks.
+                  </p>
+                </div>
               </div>
-              <ul class="feature-list">
-                <li class="feature-list__item">
-                  <svg class="icon" aria-hidden="true" focusable="false">
-                    <use href="/assets/icons.svg#menu_book"></use>
-                  </svg>
-                  <span data-i18n="feature.subjects">Subjects and document uploads</span>
-                </li>
-                <li class="feature-list__item">
-                  <svg class="icon" aria-hidden="true" focusable="false">
-                    <use href="/assets/icons.svg#forum"></use>
-                  </svg>
-                  <span data-i18n="feature.chat">Chat with your materials, with citations</span>
-                </li>
-                <li class="feature-list__item">
-                  <svg class="icon" aria-hidden="true" focusable="false">
-                    <use href="/assets/icons.svg#description"></use>
-                  </svg>
-                  <span data-i18n="feature.notes">Notes and summaries</span>
-                </li>
-                <li class="feature-list__item">
-                  <svg class="icon" aria-hidden="true" focusable="false">
-                    <use href="/assets/icons.svg#quiz"></use>
-                  </svg>
-                  <span data-i18n="feature.quizzes">Quizzes</span>
-                </li>
-                <li class="feature-list__item">
-                  <svg class="icon" aria-hidden="true" focusable="false">
-                    <use href="/assets/icons.svg#style"></use>
-                  </svg>
-                  <span data-i18n="feature.flashcards">Flashcards with spaced repetition</span>
-                </li>
-                <li class="feature-list__item">
-                  <svg class="icon" aria-hidden="true" focusable="false">
-                    <use href="/assets/icons.svg#insights"></use>
-                  </svg>
-                  <span data-i18n="feature.progress">Learning progress</span>
-                </li>
-              </ul>
+              <dl class="status-list" id="flash-breakdown">
+                <div class="status-list__row">
+                  <dt class="status-list__label" data-i18n="progress.total">Total</dt>
+                  <dd id="flash-total" class="tabular-nums">—</dd>
+                </div>
+                <div class="status-list__row">
+                  <dt class="status-list__label" data-i18n="progress.learning">Learning</dt>
+                  <dd id="flash-learning" class="tabular-nums">—</dd>
+                </div>
+                <div class="status-list__row">
+                  <dt class="status-list__label" data-i18n="progress.known">Known</dt>
+                  <dd id="flash-known" class="tabular-nums">—</dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+
+          <div class="grid grid--main-aside">
+            <section class="card" aria-labelledby="scores-title">
+              <div class="card__header">
+                <div>
+                  <h2 id="scores-title" data-i18n="progress.scoresTitle">Recent quiz scores</h2>
+                  <p class="text-body-sm text-muted" data-i18n="progress.scoresDescription">
+                    Latest completed attempts, newest first.
+                  </p>
+                </div>
+              </div>
+              <div id="scores-list" class="stack"></div>
+            </section>
+
+            <section class="card" aria-labelledby="weak-title">
+              <div class="card__header">
+                <div>
+                  <h2 id="weak-title" data-i18n="progress.weakTitle">Weak topics</h2>
+                  <p class="text-body-sm text-muted" data-i18n="progress.weakDescription">
+                    Topics with the most incorrect quiz answers.
+                  </p>
+                </div>
+              </div>
+              <div id="weak-list" class="stack"></div>
             </section>
           </div>
         </main>

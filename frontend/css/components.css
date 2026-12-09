@@ -1388,3 +1388,80 @@ a.nav-link:hover {
     border-right: 1px solid var(--color-border);
   }
 }
+
+/* Progress dashboard (FR-PROG-1 / FR-PROG-2) */
+.continue-card {
+  margin-bottom: var(--space-lg);
+  border-color: var(--color-primary-soft);
+  background: linear-gradient(135deg, var(--color-primary-soft) 0%, var(--color-surface) 55%);
+}
+
+.continue-card__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.continue-card__title {
+  margin: var(--space-xs) 0;
+  font-size: var(--text-headline-md-size);
+  line-height: var(--text-headline-md-line);
+  font-weight: 700;
+}
+
+.activity-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-sm);
+  min-height: 8rem;
+  padding-top: var(--space-md);
+}
+
+.activity-chart__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 7rem;
+}
+
+.activity-chart__bar {
+  width: 100%;
+  max-width: 2rem;
+  margin-top: auto;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--color-progress);
+  min-height: 4px;
+}
+
+.activity-chart__label {
+  font-size: var(--text-label-md-size);
+  line-height: var(--text-label-md-line);
+  color: var(--color-text-muted);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.list-row:last-child {
+  border-bottom: none;
+}
+
+.list-row__main {
+  min-width: 0;
+}

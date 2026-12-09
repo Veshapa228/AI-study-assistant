@@ -24,10 +24,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.data.models.base import Base
 from app.data.models.mixins import CreatedAtMixin, TimestampMixin
-from app.domain.enums import FlashcardStatus, QuestionType
+from app.domain.enums import FlashcardStatus, QuestionType, StudyEventType
 
 
-def _values(enum: type[FlashcardStatus | QuestionType]) -> str:
+def _values(enum: type[FlashcardStatus | QuestionType | StudyEventType]) -> str:
     return ", ".join(f"'{member.value}'" for member in enum)
 
 
@@ -249,3 +249,35 @@ class Flashcard(TimestampMixin, Base):
     due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     review_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class StudyEvent(CreatedAtMixin, Base):
+    """User study activity for streaks and Continue studying (FR-PROG-1/2)."""
+
+    __tablename__ = "study_events"
+    __table_args__ = (
+        CheckConstraint(
+            f"event_type IN ({_values(StudyEventType)})",
+            name="study_event_type_values",
+        ),
+        Index("ix_study_events_user_id_created_at", "user_id", "created_at"),
+        ForeignKeyConstraint(
+            ["subject_id", "user_id"],
+            ["subjects.id", "subjects.user_id"],
+            ondelete="SET NULL",
+            name="fk_study_events_subject_user",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    subject_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    resource_type: Mapped[str | None] = mapped_column(String(40))
+    resource_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    resource_title: Mapped[str | None] = mapped_column(String(200))

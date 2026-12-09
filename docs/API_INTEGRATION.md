@@ -87,7 +87,7 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 | Quizzes ✅ | `GET`, `POST /quizzes`; `GET`, `DELETE /quizzes/{id}` | 🔒 | FR-QUIZ-1 |
 | Quizzes ✅ | `POST /quizzes/{id}/attempts`; `POST .../attempts/{id}/submit` | 🔒 | FR-QUIZ-2 |
 | Flashcards ✅ | `GET`, `POST /decks`; `GET`, `DELETE /decks/{id}`; `GET /decks/{id}/review`; `PATCH /flashcards/{id}` | 🔒 | FR-FLASH-1/2 |
-| Progress | `GET /progress/summary`; `GET /progress/weak-topics` | 🔒 | FR-PROG-1 |
+| Progress ✅ | `GET /progress/summary`; `GET /progress/weak-topics` | 🔒 | FR-PROG-1, FR-PROG-2 |
 | Admin | `GET /admin/users`; `PATCH`, `DELETE /admin/users/{id}`; `GET /admin/usage` | 🔒🛡️ | FR-ADMIN-1 |
 
 Detailed request/response schemas are added to this file in the phase that implements each area,
@@ -282,7 +282,46 @@ SSE events from `POST .../messages`:
 | `done` | `{ "message_id", "usage": { "input_tokens", "output_tokens" } }` |
 | `error` | `{ "code", "message", "details" }` |
 
-## 6. Contract change process
+## 6. Progress (Phase 9 contracts)
+
+> **Status:** Implemented. Session required. Built from `study_events`, quiz attempts and flashcards
+> (FR-PROG-1, FR-PROG-2). Opening notes/quizzes/decks/subjects/ready documents records activity.
+
+| Method | Path | Success |
+|---|---|---|
+| `GET` | `/progress/summary` | `200` summary object below |
+| `GET` | `/progress/weak-topics?limit` | `200` `{ "items": [ { "topic", "wrong_count" } ] }` |
+
+```json
+{
+  "streak_days": 3,
+  "quiz_scores": [
+    {
+      "attempt_id": "uuid",
+      "completed_at": "…",
+      "score": 2,
+      "max_score": 5,
+      "quiz_title": "Quiz — Biology",
+      "subject_id": "uuid",
+      "subject_name": "Biology"
+    }
+  ],
+  "flashcards": { "total": 12, "known": 4, "learning": 8, "due": 3 },
+  "activity_last_7_days": [{ "date": "2026-12-10", "count": 5 }],
+  "continue_studying": {
+    "resource_type": "deck",
+    "resource_id": "uuid",
+    "title": "Deck — Biology",
+    "href": "/flashcards.html",
+    "suggested_action": "Review flashcards",
+    "subject_id": "uuid"
+  }
+}
+```
+
+`continue_studying` may be `null` when the user has no study resources yet.
+
+## 7. Contract change process
 
 
 1. Propose the change in the pull request description (and update this file).

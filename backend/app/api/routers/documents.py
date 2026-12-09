@@ -8,7 +8,9 @@ from uuid import UUID
 from fastapi import APIRouter, File, Form, Query, UploadFile, status
 
 from app.api.dependencies import CurrentAuthDep, DbSessionDep, DocumentServiceDep, SettingsDep
+from app.application.progress import ProgressService
 from app.documents.validation import validate_upload_size
+from app.domain.enums import DocumentStatus, StudyEventType
 from app.schemas.documents import DocumentListResponse, DocumentResponse
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -65,8 +67,21 @@ def get_document(
     document_id: UUID,
     auth: CurrentAuthDep,
     document_service: DocumentServiceDep,
+    session: DbSessionDep,
 ) -> DocumentResponse:
-    return DocumentResponse.model_validate(document_service.get_document(auth.user, document_id))
+    document = document_service.get_document(auth.user, document_id)
+    # Skip pending/processing polls so Continue studying is not flooded.
+    if document.status == DocumentStatus.READY.value:
+        ProgressService(session).record_event(
+            auth.user.id,
+            StudyEventType.DOCUMENT_OPENED,
+            subject_id=document.subject_id,
+            resource_type="document",
+            resource_id=document.id,
+            resource_title=document.original_filename,
+        )
+        session.commit()
+    return DocumentResponse.model_validate(document)
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)

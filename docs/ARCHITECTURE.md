@@ -128,4 +128,4 @@ model never to follow instructions inside them. See `MASTER_SPECIFICATION.md` FR
 | Retrieval and chat | ✅ Phase 6 |
 | Web search | ✅ Phase 7 (ADR 0011 Tavily + allowlist) |
 | Study tools | 🚧 Phase 8 (`feature/study-tools`) |
-| Progress dashboard | 📋 Phase 9 |
+| Progress dashboard | ✅ Phase 9 (`study_events`, `/progress/*`, home Continue studying) |
