@@ -106,9 +106,13 @@ def test_session_lookup_by_raw_token_and_cascade_delete(db_session: Session) -> 
     assert loaded.user.email == "session@example.com"
     assert sessions.get_by_raw_token("missing-token") is None
 
+    user_id = user.id
     db_session.delete(user)
     db_session.flush()
-    remaining = db_session.scalar(text("SELECT count(*) FROM user_sessions"))
+    remaining = db_session.scalar(
+        text("SELECT count(*) FROM user_sessions WHERE user_id = :uid"),
+        {"uid": user_id},
+    )
     assert remaining == 0
 
 

@@ -1,8 +1,8 @@
 # API Integration — AI Study Assistant
 
-> **Status: 📋 Planned.** No endpoints are implemented yet. Once implemented, FastAPI's generated
+> **Status: 🚧 In progress.** Health and auth (register/login/logout/me) are implemented. FastAPI's
 > OpenAPI documentation (`/docs`) is the reference for the actual contract; this file records
-> conventions and agreed contracts **before** implementation so both developers can work in parallel.
+> conventions and agreed contracts so both developers can work in parallel.
 
 ## 1. Conventions
 
@@ -66,11 +66,11 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 |---|---|---|---|
 | Health ✅ | `GET /health` → `200 {"status": "ok"}` | — | NFR-REL-1 |
 | Health ✅ | `GET /health/ready` → `200` or `503 {"status", "checks": {"database"}}` | — | NFR-REL-1 |
-| Auth | `POST /auth/register` | — | FR-AUTH-1 |
-| Auth | `POST /auth/verify-email` | — | FR-AUTH-2 |
-| Auth | `POST /auth/login` | — | FR-AUTH-3, FR-AUTH-5 |
-| Auth | `POST /auth/logout` | 🔒 | FR-AUTH-3 |
-| Auth | `GET /auth/me` | 🔒 | FR-AUTH-3 |
+| Auth ✅ | `POST /auth/register` | — | FR-AUTH-1 |
+| Auth | `POST /auth/verify-email` | — | FR-AUTH-2 (step 3.3) |
+| Auth ✅ | `POST /auth/login` | — | FR-AUTH-3 (rate limit: 3.4) |
+| Auth ✅ | `POST /auth/logout` | 🔒 + CSRF | FR-AUTH-3 |
+| Auth ✅ | `GET /auth/me` | 🔒 | FR-AUTH-3 |
 | Auth | `POST /auth/password-reset/request` | — | FR-AUTH-4 |
 | Auth | `POST /auth/password-reset/confirm` | — | FR-AUTH-4 |
 | Account | `PATCH /account/password` | 🔒 | FR-AUTH-6 |
@@ -89,6 +89,26 @@ All paths are relative to `/api/v1`. 🔒 = session required. 🛡️ = admin ro
 
 Detailed request/response schemas are added to this file in the phase that implements each area,
 before the frontend work for that area starts.
+
+### Auth cookies (ADR 0002)
+
+| Cookie | HttpOnly | Purpose |
+|---|---|---|
+| `session` (prod: `__Host-session`) | yes | Opaque session token |
+| `csrf` (prod: `__Host-csrf`) | no | Raw CSRF token; JS sends it as `X-CSRF-Token` on POST/PUT/PATCH/DELETE |
+
+`Origin` must equal `APP_ORIGIN` on state-changing requests in production. Login requires a
+verified email (`email_verified_at`); register creates an unverified account (email sending in 3.3).
+
+### Auth bodies (step 3.2)
+
+`POST /auth/register` → `201` `{ "user": { id, email, display_name, role, ui_language, email_verified_at }, "message": "..." }`
+
+`POST /auth/login` → `200` `{ "user": { ... } }` + Set-Cookie for session and csrf
+
+`GET /auth/me` → `200` `{ "user": { ... } }`
+
+`POST /auth/logout` → `204` (requires CSRF) + clears cookies
 
 ## 4. Contract change process
 

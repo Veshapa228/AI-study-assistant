@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     app_env: Environment = "development"
     log_level: LogLevel = "INFO"
     log_format: LogFormat = "text"
+    # Public origin of the app (scheme + host + port). Used to validate Origin on cookie auth.
+    app_origin: str = "http://127.0.0.1:8000"
 
     database_url: SecretStr = Field(
         description="SQLAlchemy URL, e.g. postgresql+psycopg://user:password@localhost:5432/db",

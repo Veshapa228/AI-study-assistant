@@ -5,12 +5,19 @@ Tests replace dependencies through ``app.dependency_overrides``.
 """
 
 from collections.abc import Iterator
+from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
+from app.application.auth import AuthenticatedSession, AuthService
+from app.config.settings import Settings
 from app.data.db import Database
+from app.data.models.user import User, UserSession
+from app.domain.exceptions import AuthenticationError
+from app.security.cookies import session_cookie_name
+from app.security.csrf import validate_csrf, validate_origin
 
 
 def get_database(request: Request) -> Database:
@@ -22,14 +29,69 @@ def get_database(request: Request) -> Database:
 DatabaseDep = Annotated[Database, Depends(get_database)]
 
 
+def get_settings_dep(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
+
+
 def get_db_session(database: DatabaseDep) -> Iterator[Session]:
     """Provide one database session per request and always close it afterwards.
 
-    Uncommitted changes are rolled back when the session closes, so a failed request never
-    leaves a half-finished transaction behind.
+    The route handler must call ``session.commit()`` after successful writes. Uncommitted
+    changes are rolled back when the session closes.
     """
     with database.session_factory() as session:
         yield session
 
 
 DbSessionDep = Annotated[Session, Depends(get_db_session)]
+
+
+def get_auth_service(session: DbSessionDep, settings: SettingsDep) -> AuthService:
+    return AuthService(session, settings)
+
+
+AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
+
+
+@dataclass(frozen=True, slots=True)
+class RequestAuth:
+    """Authenticated user and session for the current request."""
+
+    user: User
+    session: UserSession
+
+
+def get_optional_auth(
+    request: Request,
+    session: DbSessionDep,
+    auth_service: AuthServiceDep,
+    settings: SettingsDep,
+) -> AuthenticatedSession | None:
+    raw = request.cookies.get(session_cookie_name(settings))
+    auth = auth_service.resolve_session(raw)
+    if auth is not None:
+        # Persist idle-timeout sliding updates from resolve_session.
+        session.commit()
+    return auth
+
+
+OptionalAuthDep = Annotated[AuthenticatedSession | None, Depends(get_optional_auth)]
+
+
+def get_required_auth(
+    request: Request,
+    auth: OptionalAuthDep,
+    settings: SettingsDep,
+) -> RequestAuth:
+    if auth is None:
+        raise AuthenticationError("Authentication required.")
+    validate_origin(request, settings)
+    validate_csrf(request, auth.session)
+    return RequestAuth(user=auth.user, session=auth.session)
+
+
+CurrentAuthDep = Annotated[RequestAuth, Depends(get_required_auth)]

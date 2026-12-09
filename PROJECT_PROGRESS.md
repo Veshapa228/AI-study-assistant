@@ -8,8 +8,8 @@ _Last updated: 2026-12-09_
 
 | Step | Description | Status |
 |---|---|---|
-| 3.1 | Users/sessions tables, Argon2 hashing, repositories | 🚧 In progress |
-| 3.2 | Register / login / logout API, session cookies, CSRF | 📋 |
+| 3.1 | Users/sessions tables, Argon2 hashing, repositories | ✅ Done |
+| 3.2 | Register / login / logout API, session cookies, CSRF | ✅ Done |
 | 3.3 | Email verification (Mailpit) | 📋 |
 | 3.4 | Password reset and login rate limiting | 📋 |
 | 3.5 | Account page (change password, delete account) | 📋 |
@@ -53,6 +53,8 @@ _Last updated: 2026-12-09_
 | Token hashing | `backend/app/security/tokens.py` | 256-bit url-safe tokens; SHA-256 stored only |
 | Auth models | `backend/app/data/models/user.py` | `users`, `user_sessions`, `security_tokens`, `login_attempts` |
 | Auth repositories | `backend/app/data/repositories/` | Users, sessions, security tokens, login attempts |
+| Auth service | `backend/app/application/auth.py` | Register, login, logout, session resolve |
+| Auth API | `backend/app/api/routers/auth.py` | `POST/GET /api/v1/auth/*` with session + CSRF cookies |
 | Commit hooks | `.pre-commit-config.yaml` | No commits to `main`, large files, private keys, gitleaks, YAML/TOML/JSON, LF, Ruff, ESLint, Prettier |
 | CI | `.github/workflows/ci.yml` | Backend (Ruff, mypy, migrations, `alembic check`, pytest on PostgreSQL + pgvector), frontend, Docker image smoke test, gitleaks history scan |
 | Dependency updates | `.github/dependabot.yml` | Monthly grouped pull requests for Actions, Python, npm |
@@ -117,6 +119,7 @@ Python 3.12 (pinned in `.python-version`); exact versions locked in `uv.lock`.
 | mypy | dev | Static type checker | 2.3 |
 | pre-commit | dev | Runs checks automatically before each commit | 2.3 |
 | argon2-cffi | runtime | Argon2id password hashing | 3.1 |
+| email-validator | runtime | Pydantic `EmailStr` for auth request bodies | 3.2 |
 
 JavaScript development tools (exact versions in `package.json`, full tree in `package-lock.json`;
 never shipped to the browser): `eslint` 10.16.0, `@eslint/js` 10.0.1, `globals` 17.15.0 (lint),
@@ -171,5 +174,4 @@ speaker's review.
 
 ## Next approved task
 
-Step 3.1 — finish verification and commit authentication tables/hashing/repositories, then
-step 3.2 (register/login/logout API + cookies + CSRF).
+Step 3.3 — email verification through Mailpit (send link on register, `POST /auth/verify-email`).

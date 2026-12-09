@@ -15,12 +15,12 @@ _HASHER = PasswordHasher()
 MIN_PASSWORD_LENGTH = 12
 
 
-def validate_password_strength(password: str) -> None:
+def validate_password_strength(password: str, *, min_length: int = MIN_PASSWORD_LENGTH) -> None:
     """Reject passwords that do not meet the policy (FR-AUTH-1)."""
-    if len(password) < MIN_PASSWORD_LENGTH:
+    if len(password) < min_length:
         raise ValidationError(
-            f"Password must be at least {MIN_PASSWORD_LENGTH} characters.",
-            details={"field": "password", "min_length": MIN_PASSWORD_LENGTH},
+            f"Password must be at least {min_length} characters.",
+            details={"field": "password", "min_length": min_length},
         )
 
 
