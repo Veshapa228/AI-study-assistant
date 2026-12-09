@@ -1,4 +1,4 @@
-"""Account self-service endpoints (FR-AUTH-6)."""
+"""Account self-service endpoints (FR-AUTH-6, FR-USAGE-1)."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from app.api.dependencies import (
     SettingsDep,
     StorageDep,
 )
+from app.application.usage_quotas import UsageQuotaService
 from app.domain.enums import UiLanguage
 from app.schemas.auth import (
     ChangePasswordRequest,
@@ -19,8 +20,37 @@ from app.schemas.auth import (
     SessionResponse,
     UpdateProfileRequest,
 )
+from app.schemas.usage import AccountUsageResponse, QuotaBucketOut
 
 router = APIRouter(prefix="/account", tags=["account"])
+
+
+@router.get("/usage", response_model=AccountUsageResponse)
+def get_usage(
+    auth: CurrentAuthDep,
+    session: DbSessionDep,
+    settings: SettingsDep,
+) -> AccountUsageResponse:
+    """Return the caller's monthly chat and embedding token budgets."""
+    quotas = UsageQuotaService(session, settings)
+    chat = quotas.chat_status(auth.user.id)
+    embedding = quotas.embedding_status(auth.user.id)
+    return AccountUsageResponse(
+        chat=QuotaBucketOut(
+            kind=chat.kind,
+            used=chat.used,
+            limit=chat.limit,
+            remaining=chat.remaining,
+            period_start=chat.period_start,
+        ),
+        embedding=QuotaBucketOut(
+            kind=embedding.kind,
+            used=embedding.used,
+            limit=embedding.limit,
+            remaining=embedding.remaining,
+            period_start=embedding.period_start,
+        ),
+    )
 
 
 @router.patch("/password", status_code=status.HTTP_204_NO_CONTENT)

@@ -130,4 +130,5 @@ model never to follow instructions inside them. See `MASTER_SPECIFICATION.md` FR
 | Study tools | 🚧 Phase 8 (`feature/study-tools`) |
 | Progress dashboard | ✅ Phase 9 (`study_events`, `/progress/*`, home Continue studying) |
 | Global search | ✅ Phase 10 (`GET /search`, top-bar UI) |
-| Notifications | 🚧 Phase 11 (`notifications`, top-bar inbox) |
+| Notifications | ✅ Phase 11 (`notifications`, top-bar inbox) |
+| Usage limits | 🚧 Phase 12 (`UsageQuotaService`, `GET /account/usage`, HTTP 429) |

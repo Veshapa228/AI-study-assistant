@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.embeddings import EmbeddingClient
 from app.ai.usage import record_embedding_usage
+from app.application.usage_quotas import UsageQuotaService
 from app.config.settings import Settings
 from app.data.models.document import DocumentChunk
 from app.data.repositories.documents import DocumentChunkRepository
@@ -57,6 +58,7 @@ class RetrievalService:
                 details={"field": "limit"},
             )
 
+        UsageQuotaService(self._session, self._settings).ensure_embedding_quota(user_id)
         embedded = self._embeddings.embed([cleaned], input_type="search_query")
         record_embedding_usage(
             self._session,

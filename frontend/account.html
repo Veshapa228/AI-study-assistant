@@ -82,6 +82,29 @@
               </form>
             </section>
 
+            <section class="card" aria-labelledby="usage-title">
+              <h2 id="usage-title" data-i18n="account.usageTitle">AI usage this month</h2>
+              <p class="text-body-sm text-muted" data-i18n="account.usageDescription">
+                Monthly token budgets for chat tools and document indexing. Other features keep
+                working when a limit is reached.
+              </p>
+              <dl class="status-list" id="usage-list">
+                <div class="status-list__row">
+                  <dt class="status-list__label" data-i18n="account.usageChat">
+                    Chat &amp; study tools
+                  </dt>
+                  <dd class="status-list__value" id="usage-chat">—</dd>
+                </div>
+                <div class="status-list__row">
+                  <dt class="status-list__label" data-i18n="account.usageEmbedding">
+                    Document indexing
+                  </dt>
+                  <dd class="status-list__value" id="usage-embedding">—</dd>
+                </div>
+              </dl>
+              <p id="usage-message" class="text-body-sm text-muted" role="status" hidden></p>
+            </section>
+
             <section class="card" aria-labelledby="password-title">
               <h2 id="password-title" data-i18n="account.passwordTitle">Password</h2>
               <form id="password-form" class="auth-form">

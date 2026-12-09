@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.ai.embeddings import EmbeddingClient
 from app.ai.usage import record_embedding_usage
 from app.application.notifications import NotificationService
+from app.application.usage_quotas import UsageQuotaService
 from app.config.settings import Settings
 from app.data.models.document import DocumentChunk, ProcessingJob
 from app.data.repositories.documents import (
@@ -39,7 +40,11 @@ from app.domain.exceptions import (
     EmptyDocumentError,
     ServiceUnavailableError,
     UnreadableDocumentError,
+    UsageQuotaExceededError,
 )
+
+QUOTA_FAILED_CODE = "USAGE_QUOTA_EXCEEDED"
+QUOTA_FAILED_MESSAGE = "Monthly embedding limit reached. Indexing is paused until the quota resets."
 
 logger = logging.getLogger(__name__)
 
@@ -89,12 +94,17 @@ class DocumentProcessor:
                 chunk_size=self._settings.document_chunk_size_chars,
                 chunk_overlap=self._settings.document_chunk_overlap_chars,
             )
+            with self._session_factory() as session:
+                UsageQuotaService(session, self._settings).ensure_embedding_quota(claimed.user_id)
             embed_result = self._embeddings.embed(
                 [chunk.content for chunk in chunks],
                 input_type="search_document",
             )
         except (EmptyDocumentError, UnreadableDocumentError) as exc:
             self._fail(claimed, exc.code, exc.message)
+            return True
+        except UsageQuotaExceededError:
+            self._fail(claimed, QUOTA_FAILED_CODE, QUOTA_FAILED_MESSAGE)
             return True
         except ServiceUnavailableError as exc:
             logger.warning(

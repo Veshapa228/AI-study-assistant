@@ -78,6 +78,12 @@ class RateLimitError(DomainError):
     code = "TOO_MANY_REQUESTS"
 
 
+class UsageQuotaExceededError(DomainError):
+    """The user has reached a monthly AI token quota (FR-USAGE-1)."""
+
+    code = "USAGE_QUOTA_EXCEEDED"
+
+
 class FileTooLargeError(DomainError):
     """Uploaded file exceeds the configured size limit (FR-DOC-1)."""
 

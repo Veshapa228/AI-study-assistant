@@ -11,6 +11,9 @@ const profileEmail = document.getElementById('profile-email');
 const profileMessage = document.getElementById('profile-message');
 const passwordMessage = document.getElementById('password-message');
 const deleteMessage = document.getElementById('delete-message');
+const usageChat = document.getElementById('usage-chat');
+const usageEmbedding = document.getElementById('usage-embedding');
+const usageMessage = document.getElementById('usage-message');
 
 function showFieldMessage(element, text, kind) {
   element.textContent = text;
@@ -42,10 +45,34 @@ function fillProfile(user) {
   profileForm.ui_language.value = user.ui_language;
 }
 
+function formatTokens(value) {
+  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value);
+}
+
+function fillUsageBucket(element, bucket) {
+  element.textContent = t('account.usageUsedOf', {
+    used: formatTokens(bucket.used),
+    limit: formatTokens(bucket.limit),
+  });
+}
+
+async function loadUsage() {
+  try {
+    const data = await apiRequest('/account/usage');
+    fillUsageBucket(usageChat, data.chat);
+    fillUsageBucket(usageEmbedding, data.embedding);
+    usageMessage.hidden = true;
+  } catch (error) {
+    usageMessage.hidden = false;
+    usageMessage.textContent = error instanceof ApiError ? errorMessage(error) : t('error.generic');
+  }
+}
+
 async function init() {
   const user = await requireAuth();
   mountAppShell({ activeNav: 'account', titleKey: 'account.documentTitle', user });
   fillProfile(user);
+  await loadUsage();
 }
 
 profileForm.addEventListener('submit', async (event) => {

@@ -15,6 +15,7 @@ from app.domain.exceptions import (
     PermissionDeniedError,
     UnreadableDocumentError,
     UnsupportedFileTypeError,
+    UsageQuotaExceededError,
 )
 
 
@@ -55,6 +56,13 @@ def error_client(app: FastAPI) -> Iterator[TestClient]:
     def raise_unreadable_document() -> None:
         raise UnreadableDocumentError("File is damaged.")
 
+    @app.get("/test/usage-quota")
+    def raise_usage_quota() -> None:
+        raise UsageQuotaExceededError(
+            "Monthly chat limit reached.",
+            details={"quota": "chat", "used": 500000, "limit": 500000},
+        )
+
     @app.get("/test/crash")
     def raise_unexpected() -> None:
         raise RuntimeError("connection to db failed: password=supersecret")
@@ -94,6 +102,7 @@ def assert_error_format(body: dict[str, object], code: str) -> None:
         ("/test/unsupported-type", 415, "UNSUPPORTED_MEDIA_TYPE"),
         ("/test/empty-document", 422, "EMPTY_DOCUMENT"),
         ("/test/unreadable-document", 422, "UNREADABLE_DOCUMENT"),
+        ("/test/usage-quota", 429, "USAGE_QUOTA_EXCEEDED"),
     ],
 )
 def test_domain_errors_map_to_http_status(

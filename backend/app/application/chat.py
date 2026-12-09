@@ -16,6 +16,7 @@ from app.ai.embeddings import EmbeddingClient
 from app.ai.prompts import PromptExcerpt, PromptWebHit, build_system_prompt
 from app.ai.web_search import WebSearchClient
 from app.application.retrieval import RetrievalService
+from app.application.usage_quotas import UsageQuotaService
 from app.config.settings import Settings
 from app.data.models.conversation import Conversation, Message, MessageSource
 from app.data.models.document import Document
@@ -165,6 +166,11 @@ class ChatService:
                 "Web search is disabled because no allowlisted domains are configured.",
                 details={"field": "web_search"},
             )
+
+        quotas = UsageQuotaService(self._session, self._settings)
+        # Fail before persisting the turn so a blocked request does not create orphan messages.
+        quotas.ensure_chat_quota(user_id)
+        quotas.ensure_embedding_quota(user_id)
 
         user_message = Message(
             conversation_id=conversation.id,

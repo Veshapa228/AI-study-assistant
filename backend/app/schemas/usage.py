@@ -1,0 +1,20 @@
+"""Schemas for per-user AI usage quotas (FR-USAGE-1)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from pydantic import BaseModel, Field
+
+
+class QuotaBucketOut(BaseModel):
+    kind: str
+    used: int = Field(ge=0)
+    limit: int = Field(ge=0)
+    remaining: int = Field(ge=0)
+    period_start: datetime
+
+
+class AccountUsageResponse(BaseModel):
+    chat: QuotaBucketOut
+    embedding: QuotaBucketOut

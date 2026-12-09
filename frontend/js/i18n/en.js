@@ -98,6 +98,12 @@ export default {
   'account.deleteSubmit': 'Delete my account',
   'account.deleteConfirm':
     'Delete your account permanently? You will lose all your data and must register again to use the app.',
+  'account.usageTitle': 'AI usage this month',
+  'account.usageDescription':
+    'Monthly token budgets for chat tools and document indexing. Other features keep working when a limit is reached.',
+  'account.usageChat': 'Chat & study tools',
+  'account.usageEmbedding': 'Document indexing',
+  'account.usageUsedOf': '{used} / {limit} tokens',
 
   'admin.documentTitle': 'Administration — AI Study Assistant',
   'admin.title': 'User administration',
@@ -329,6 +335,8 @@ export default {
   'error.CONFLICT': 'This action could not be completed because of a conflict.',
   'error.VALIDATION_ERROR': 'The request was invalid. Check the link and try again.',
   'error.TOO_MANY_REQUESTS': 'Too many requests. Please wait a moment and try again.',
+  'error.USAGE_QUOTA_EXCEEDED':
+    'You have reached your monthly AI limit. Other features still work; try again next month.',
   'error.SERVICE_UNAVAILABLE': 'The service is temporarily unavailable. Please try again soon.',
   'error.INTERNAL_ERROR': 'Something went wrong on our side. Please try again.',
   'error.PAYLOAD_TOO_LARGE': 'This file is too large. The limit is 20 MB.',
