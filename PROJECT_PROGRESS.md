@@ -12,7 +12,7 @@ _Last updated: 2026-12-09_
 | 7.2 | `WebSearchClient` + Fake + Tavily | ✅ Done |
 | 7.3 | Chat API `web_search` toggle + prompt web section | ✅ Done |
 | 7.4 | Frontend checkbox + web citation links (EN/KA) | ✅ Done |
-| 7.5 | Tests + docs; open PR — **do not merge without review** | 🔄 In progress |
+| 7.5 | Tests + docs; open PR — **do not merge without review** | ✅ Done (PR pending review) |
 
 ## Completed phases
 
