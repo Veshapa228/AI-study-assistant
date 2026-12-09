@@ -24,7 +24,11 @@ from app.data.repositories.conversations import ConversationRepository, MessageR
 from app.data.repositories.documents import DocumentRepository
 from app.data.repositories.subjects import SubjectRepository
 from app.domain.enums import ConversationScope, MessageRole, SourceType
-from app.domain.exceptions import NotFoundError, ServiceUnavailableError, ValidationError
+from app.domain.exceptions import (
+    DomainError,
+    NotFoundError,
+    ValidationError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -153,6 +157,15 @@ class ChatService:
             )
 
         conversation = self.get_conversation(user_id, conversation_id)
+        allowlist = self._settings.web_search_allowlist_domains
+        # Fail closed before persisting the turn so VALIDATION_ERROR is not swallowed
+        # by the soft-fail Exception handler below (PR review / ADR 0011).
+        if web_search and not allowlist:
+            raise ValidationError(
+                "Web search is disabled because no allowlisted domains are configured.",
+                details={"field": "web_search"},
+            )
+
         user_message = Message(
             conversation_id=conversation.id,
             role=MessageRole.USER.value,
@@ -191,12 +204,6 @@ class ChatService:
 
             web_prompt_hits: list[PromptWebHit] = []
             if web_search:
-                allowlist = self._settings.web_search_allowlist_domains
-                if not allowlist:
-                    raise ValidationError(
-                        "Web search is disabled because no allowlisted domains are configured.",
-                        details={"field": "web_search"},
-                    )
                 web_hits = self._web_search.search(
                     question,
                     allowlist=allowlist,
@@ -292,7 +299,7 @@ class ChatService:
                 input_tokens=input_tokens,
                 output_tokens=output_tokens,
             )
-        except ServiceUnavailableError as exc:
+        except DomainError as exc:
             yield exc
         except Exception as exc:
             logger.exception("Chat generation failed for conversation %s", conversation_id)

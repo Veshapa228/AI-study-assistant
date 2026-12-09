@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import CurrentAuthDep, DbSessionDep, SettingsDep
 from app.application.chat import ChatService, CitationView, StreamedAnswer
 from app.data.models.conversation import Conversation
-from app.domain.exceptions import DomainError, ServiceUnavailableError
+from app.domain.exceptions import DomainError
 from app.schemas.chat import (
     ConversationCreate,
     ConversationListOut,
@@ -217,7 +217,8 @@ def post_message(
                             },
                         },
                     )
-                elif isinstance(item, ServiceUnavailableError):
+                elif isinstance(item, DomainError):
+                    # Includes ServiceUnavailableError and ValidationError yielded mid-stream.
                     session.commit()
                     yield _sse(
                         "error",

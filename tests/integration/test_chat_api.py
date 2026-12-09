@@ -305,6 +305,40 @@ def test_deleting_conversation_removes_messages(user_a: UserClient) -> None:
         assert int(message_count or 0) == 0
 
 
+def test_empty_allowlist_returns_validation_error_sse(
+    migrated_database: str, uploads_root: Path
+) -> None:
+    """Regression: empty allowlist must stay VALIDATION_ERROR, not INTERNAL_ERROR."""
+    app = create_app(
+        Settings(
+            _env_file=None,
+            app_env="test",
+            database_url=migrated_database,
+            app_origin=ORIGIN,
+            uploads_root=uploads_root,
+            embedding_provider="fake",
+            chat_provider="fake",
+            web_search_provider="fake",
+            web_search_allowlist="",
+        )
+    )
+    with UserClient(app) as client:
+        _sign_in(client, "chat-allowlist")
+        created = client.post("/api/v1/conversations", json={"scope_type": "all"})
+        assert created.status_code == 201
+        conversation_id = created.json()["id"]
+        response = client.post(
+            f"/api/v1/conversations/{conversation_id}/messages",
+            json={"content": "What is chlorophyll?", "web_search": True},
+        )
+        assert response.status_code == 200
+        events = _parse_sse(response.text)
+        error_events = [payload for name, payload in events if name == "error"]
+        assert error_events
+        assert error_events[0]["code"] == "VALIDATION_ERROR"
+        assert "INTERNAL_ERROR" not in [payload.get("code") for _, payload in events]
+
+
 def test_web_search_toggle_adds_web_sources(user_a: UserClient) -> None:
     created = user_a.post("/api/v1/conversations", json={"scope_type": "all"})
     conversation_id = created.json()["id"]
