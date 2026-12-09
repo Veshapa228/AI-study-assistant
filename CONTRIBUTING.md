@@ -5,6 +5,10 @@ GitHub is the single source of truth: Cursor subscriptions do not share chats, c
 Decisions are recorded in `docs/` (and `docs/adr/`) so both developers and their AI agents work
 from the same information.
 
+**Cursor rules:** both developers use the same file, `.cursor/rules/project.mdc`, from this
+repository. Do not create a second rules file. After `git pull`, Cursor picks up any updates
+automatically.
+
 ## First-time setup (once per computer, PowerShell)
 
 Install Git, Docker Desktop, [uv](https://docs.astral.sh/uv/) and Node.js 22.13 or newer, then:

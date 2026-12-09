@@ -4,24 +4,24 @@ _Last updated: 2026-12-09_
 
 ## Current phase
 
-**Phase 2 — Project foundation** (approved 2026-12-09) · branch `feature/project-foundation`
+**Phase 3 — Authentication** (started 2026-12-09) · branch `feature/authentication`
 
 | Step | Description | Status |
 |---|---|---|
-| 2.1 | Repository hygiene, first commit and push to `main` | ✅ Done (`c8153a8`) |
-| 2.2 | Documentation (specification, architecture, design docs, ADRs) | ✅ Done |
-| 2.3 | Python project with uv | ✅ Done |
-| 2.4 | Backend skeleton (FastAPI, settings, logging, errors, health) | ✅ Done |
-| 2.5 | Docker Compose, PostgreSQL + pgvector, Mailpit, Alembic | ✅ Done |
-| 2.6 | Frontend shell, design tokens, API client, JS tooling | ✅ Done |
-| 2.7 | Quality tooling, pre-commit, GitHub Actions CI | ✅ Done |
-| 2.8 | Teammate onboarding and first pull request review | 📋 Next |
+| 3.1 | Users/sessions tables, Argon2 hashing, repositories | 🚧 In progress |
+| 3.2 | Register / login / logout API, session cookies, CSRF | 📋 |
+| 3.3 | Email verification (Mailpit) | 📋 |
+| 3.4 | Password reset and login rate limiting | 📋 |
+| 3.5 | Account page (change password, delete account) | 📋 |
+| 3.6 | Frontend: register, login, logout, protected shell | 📋 |
+| 3.7 | Admin user list / disable (FR-ADMIN-1 basics) | 📋 |
 
 ## Completed phases
 
 | Phase | Result |
 |---|---|
 | 1 — System planning | Approved 2026-12-09. Outputs recorded in `docs/`. |
+| 2 — Project foundation | Squash-merged to `main` via [PR #1](https://github.com/Veshapa228/AI-study-assistant/pull/1) after Luka's approval (2026-12-09). |
 
 ## Implemented components
 
@@ -49,6 +49,10 @@ _Last updated: 2026-12-09_
 | Translations | `frontend/js/i18n/` | English and Georgian, `t(key)`; browser preference before login (FR-I18N-1) |
 | API client | `frontend/js/api/client.js` | `apiRequest()`, `ApiError`; timeouts and network errors |
 | Home page | `frontend/index.html`, `frontend/js/pages/home.js` | Live system-status card (readiness check) |
+| Password hashing | `backend/app/security/passwords.py` | Argon2id via `argon2-cffi` (ADR 0002) |
+| Token hashing | `backend/app/security/tokens.py` | 256-bit url-safe tokens; SHA-256 stored only |
+| Auth models | `backend/app/data/models/user.py` | `users`, `user_sessions`, `security_tokens`, `login_attempts` |
+| Auth repositories | `backend/app/data/repositories/` | Users, sessions, security tokens, login attempts |
 | Commit hooks | `.pre-commit-config.yaml` | No commits to `main`, large files, private keys, gitleaks, YAML/TOML/JSON, LF, Ruff, ESLint, Prettier |
 | CI | `.github/workflows/ci.yml` | Backend (Ruff, mypy, migrations, `alembic check`, pytest on PostgreSQL + pgvector), frontend, Docker image smoke test, gitleaks history scan |
 | Dependency updates | `.github/dependabot.yml` | Monthly grouped pull requests for Actions, Python, npm |
@@ -85,6 +89,7 @@ See `docs/adr/` — ADRs 0001–0008 accepted on 2026-12-09.
 | Revision | Step | Change |
 |---|---|---|
 | `b33c58197d20` | 2.5 | Enable the `vector` extension. No tables yet. |
+| `118f2e6c4851` | 3.1 | Authentication tables (`users`, sessions, tokens, login attempts). |
 
 ## API changes
 
@@ -111,6 +116,7 @@ Python 3.12 (pinned in `.python-version`); exact versions locked in `uv.lock`.
 | ruff | dev | Linter and formatter | 2.3 |
 | mypy | dev | Static type checker | 2.3 |
 | pre-commit | dev | Runs checks automatically before each commit | 2.3 |
+| argon2-cffi | runtime | Argon2id password hashing | 3.1 |
 
 JavaScript development tools (exact versions in `package.json`, full tree in `package-lock.json`;
 never shipped to the browser): `eslint` 10.16.0, `@eslint/js` 10.0.1, `globals` 17.15.0 (lint),
@@ -149,29 +155,21 @@ speaker's review.
 
 ## Outstanding issues
 
-- Teammate (Luka070) has accepted the repository invitation; onboarding in step 2.8.
-- `main` has no branch protection yet (to be set up by the repository owner after the first CI
-  run: require a pull request with one approval and the four CI checks). GitHub may require a
-  paid plan for this on private repositories; if it is unavailable, the `no-commit-to-branch`
-  hook, CI and the review rule in `CONTRIBUTING.md` are the safeguards (a hook can be bypassed,
-  so this relies on discipline).
-- Stitch UI design received 2026-12-09 (22 screens + design system; kept outside the repository by
-  decision). It is converted to our own CSS in step 2.6 (tokens) and per feature in later phases.
-  Fonts (Noto Sans, Noto Sans Georgian) and icons are self-hosted. The specification was amended
-  (FR-ADMIN-2, FR-PROG-2, FR-UI-1, FR-SEARCH-1, FR-NOTIF-1, FR-I18N-1, FR-FLASH-2); Luka to
-  confirm in the PR review.
+- Branch protection for `main` was configured by Giorgi (2026-12-09); keep requiring 1 review + CI.
+- Phase 4 (Luka): wait for the `users` table migration (`118f2e6c4851`) before adding a
+  `documents.user_id` foreign key. Pure extraction/chunking code can proceed without it.
 - Sample study materials (English and Georgian) to be collected for testing and evaluation.
+- Georgian interface strings still need a native speaker's review (`frontend/js/i18n/ka.js`).
 
 ## Task ownership
 
 | Area | Owner |
 |---|---|
-| Phase 2 foundation | Both (Giorgi implementing, Luka reviewing) |
-| Phase 3 authentication | Developer A (to be assigned) |
-| Phase 4 documents and worker | Developer B (to be assigned) |
+| Phase 2 foundation | Done (Giorgi implemented, Luka reviewed PR #1) |
+| Phase 3 authentication | Giorgi (`feature/authentication`) |
+| Phase 4 documents and worker | Luka (parallel; coordinate migrations) |
 
 ## Next approved task
 
-Step 2.8 — Teammate onboarding: Luka sets up his machine following `CONTRIBUTING.md`, reviews
-the `feature/project-foundation` pull request (including the specification amendments), and it
-is squash-merged into `main` once CI is green and he approves.
+Step 3.1 — finish verification and commit authentication tables/hashing/repositories, then
+step 3.2 (register/login/logout API + cookies + CSRF).

@@ -13,10 +13,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.api.middleware import REQUEST_ID_HEADER
 from app.config.logging import request_id_var
 from app.domain.exceptions import (
+    AuthenticationError,
     ConflictError,
     DomainError,
     NotFoundError,
     PermissionDeniedError,
+    ValidationError,
 )
 from app.schemas.errors import ErrorBody, ErrorResponse
 
@@ -40,6 +42,8 @@ STATUS_BY_DOMAIN_ERROR: dict[type[DomainError], int] = {
     NotFoundError: 404,
     ConflictError: 409,
     PermissionDeniedError: 403,
+    ValidationError: 422,
+    AuthenticationError: 401,
 }
 
 

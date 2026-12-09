@@ -34,3 +34,15 @@ class PermissionDeniedError(DomainError):
     """The authenticated user is not allowed to perform the action."""
 
     code = "FORBIDDEN"
+
+
+class ValidationError(DomainError):
+    """A business rule rejected the input (e.g. password too short)."""
+
+    code = "VALIDATION_ERROR"
+
+
+class AuthenticationError(DomainError):
+    """Login failed or the session is missing/invalid."""
+
+    code = "NOT_AUTHENTICATED"

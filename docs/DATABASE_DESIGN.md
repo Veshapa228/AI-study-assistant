@@ -1,8 +1,8 @@
 # Database Design — AI Study Assistant
 
-> **Status: 🚧 In progress.** The migration framework and the `vector` extension exist (step 2.5);
-> no tables exist yet. Tables are introduced by Alembic migrations in the phase listed for each
-> group. This document is updated whenever a migration is merged.
+> **Status: 🚧 In progress.** The `vector` extension and authentication tables exist (Phase 3.1).
+> Remaining table groups are introduced by Alembic migrations in the phase listed below. This
+> document is updated whenever a migration is merged.
 
 ## 1. Conventions
 
@@ -132,3 +132,4 @@ enforces this — two heads mean two branches added migrations in parallel).
 | Revision | Step | Description |
 |---|---|---|
 | `b33c58197d20` | 2.5 | Enable the `vector` extension (pgvector 1.0.0) |
+| `118f2e6c4851` | 3.1 | Create `users`, `user_sessions`, `security_tokens`, `login_attempts` |

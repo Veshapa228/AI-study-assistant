@@ -1,0 +1,134 @@
+"""Account and authentication ORM models (Phase 3)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Uuid,
+    func,
+    text,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.data.models.base import Base
+from app.data.models.mixins import CreatedAtMixin, TimestampMixin
+from app.domain.enums import SecurityTokenPurpose, UiLanguage, UserRole
+
+
+class User(TimestampMixin, Base):
+    """Registered account (FR-AUTH-1, FR-I18N-1, FR-ADMIN-*)."""
+
+    __tablename__ = "users"
+    __table_args__ = (
+        Index("ix_users_email_lower", text("lower(email)"), unique=True),
+        CheckConstraint(
+            f"role IN ('{UserRole.USER.value}', '{UserRole.ADMIN.value}')",
+            name="role_values",
+        ),
+        CheckConstraint(
+            f"ui_language IN ('{UiLanguage.EN.value}', '{UiLanguage.KA.value}')",
+            name="ui_language_values",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    email: Mapped[str] = mapped_column(String(320), nullable=False)
+    display_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    role: Mapped[str] = mapped_column(String(20), nullable=False, default=UserRole.USER.value)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    ui_language: Mapped[str] = mapped_column(
+        String(5),
+        nullable=False,
+        default=UiLanguage.EN.value,
+    )
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    sessions: Mapped[list[UserSession]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    security_tokens: Mapped[list[SecurityToken]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+
+class UserSession(CreatedAtMixin, Base):
+    """Server-side session; only the token hash is stored (ADR 0002, FR-AUTH-3)."""
+
+    __tablename__ = "user_sessions"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    csrf_token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    user: Mapped[User] = relationship(back_populates="sessions")
+
+
+class SecurityToken(CreatedAtMixin, Base):
+    """Single-use email verification or password-reset token (FR-AUTH-2, FR-AUTH-4)."""
+
+    __tablename__ = "security_tokens"
+    __table_args__ = (
+        CheckConstraint(
+            "purpose IN ("
+            f"'{SecurityTokenPurpose.VERIFY_EMAIL.value}', "
+            f"'{SecurityTokenPurpose.RESET_PASSWORD.value}')",
+            name="purpose_values",
+        ),
+        Index("ix_security_tokens_token_hash", "token_hash", unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    purpose: Mapped[str] = mapped_column(String(32), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped[User] = relationship(back_populates="security_tokens")
+
+
+class LoginAttempt(Base):
+    """Failed/successful login attempt for rate limiting (FR-AUTH-5)."""
+
+    __tablename__ = "login_attempts"
+    __table_args__ = (
+        Index("ix_login_attempts_email_attempted_at", "email_normalized", "attempted_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    email_normalized: Mapped[str] = mapped_column(String(320), nullable=False)
+    attempted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    succeeded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

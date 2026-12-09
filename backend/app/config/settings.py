@@ -38,6 +38,18 @@ class Settings(BaseSettings):
     database_pool_size: int = Field(default=5, ge=1, le=50)
     database_max_overflow: int = Field(default=10, ge=0, le=100)
 
+    # Authentication (ADR 0002). Timeouts are in seconds.
+    password_min_length: int = Field(default=12, ge=8, le=128)
+    session_idle_timeout_seconds: int = Field(default=7 * 24 * 3600, ge=60, le=90 * 24 * 3600)
+    session_absolute_timeout_seconds: int = Field(
+        default=30 * 24 * 3600,
+        ge=60,
+        le=365 * 24 * 3600,
+    )
+    security_token_ttl_seconds: int = Field(default=24 * 3600, ge=60, le=7 * 24 * 3600)
+    login_max_failures: int = Field(default=5, ge=1, le=50)
+    login_lockout_seconds: int = Field(default=15 * 60, ge=60, le=24 * 3600)
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _normalize_log_level(cls, value: object) -> object:
