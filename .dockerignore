@@ -22,5 +22,9 @@ evals
 samples
 uploads
 docker
+scripts
 *.md
 compose*.yaml
+package*.json
+eslint.config.js
+.prettier*

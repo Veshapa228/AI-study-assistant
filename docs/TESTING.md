@@ -51,6 +51,7 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d --wait db
 uv run pytest                        # all tests
 uv run pytest -m "not integration"   # only tests that need no database
 uv run pytest -m "not live"          # exclude live provider tests (CI default)
+npm run check                  # JavaScript lint (ESLint) + formatting (Prettier)
 uv run ruff check              # lint
 uv run ruff format --check     # formatting
 uv run mypy                    # static type check (strict)
@@ -62,3 +63,4 @@ uv run mypy                    # static type check (strict)
 |---|---|---|
 | 2026-12-09 | 2.4 | 23 passed (unit + API tests, no database required); ruff and mypy strict clean |
 | 2026-12-09 | 2.5 | 31 passed (adds 7 integration tests on real PostgreSQL 18.7 + pgvector, single-head check); ruff and mypy strict clean |
+| 2026-12-09 | 2.6 | 47 passed (adds static serving, content types, path traversal, security headers, translation key parity); ESLint and Prettier clean. Manual browser check: both themes, both languages, tablet rail, mobile drawer focus handling, self-hosted fonts loaded, no failed or blocked resources; WCAG AA contrast computed for 22 token pairs (all pass) |

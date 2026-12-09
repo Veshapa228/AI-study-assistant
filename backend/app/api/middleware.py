@@ -15,6 +15,25 @@ logger = logging.getLogger("app.request")
 REQUEST_ID_HEADER = "X-Request-ID"
 _VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
+# Only our own origin may provide scripts, styles, fonts, images and API connections.
+# Inline <script> and style="" attributes are blocked, which defeats most XSS payloads.
+CONTENT_SECURITY_POLICY = "; ".join(
+    [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self'",
+        "img-src 'self'",
+        "font-src 'self'",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ]
+)
+# FastAPI's interactive docs load Swagger UI from a CDN with inline scripts.
+_DOCS_PATHS = ("/docs", "/docs/oauth2-redirect")
+
 
 class RequestIdMiddleware:
     """Assign a request ID to every HTTP request and log one line per completed request.
@@ -66,3 +85,42 @@ class RequestIdMiddleware:
                     "duration_ms": duration_ms,
                 },
             )
+
+
+class SecurityHeadersMiddleware:
+    """Add browser security and caching headers to every HTTP response.
+
+    API responses are never cached (they contain private data). Frontend files are always
+    revalidated with the server, so a deployment is visible immediately; unchanged files cost
+    only a small ``304 Not Modified`` response.
+    """
+
+    def __init__(self, app: ASGIApp, *, enable_hsts: bool, api_prefix: str) -> None:
+        self.app = app
+        self.enable_hsts = enable_hsts
+        self.api_prefix = api_prefix
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        path: str = scope["path"]
+        is_api = path == self.api_prefix or path.startswith(f"{self.api_prefix}/")
+
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers.setdefault("X-Content-Type-Options", "nosniff")
+                headers.setdefault("Referrer-Policy", "same-origin")
+                headers.setdefault("X-Frame-Options", "DENY")
+                headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+                headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+                if path not in _DOCS_PATHS:
+                    headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+                if self.enable_hsts:
+                    headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+                headers.setdefault("Cache-Control", "no-store" if is_api else "no-cache")
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)

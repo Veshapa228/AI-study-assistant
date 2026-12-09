@@ -13,8 +13,8 @@ _Last updated: 2026-12-09_
 | 2.3 | Python project with uv | ✅ Done |
 | 2.4 | Backend skeleton (FastAPI, settings, logging, errors, health) | ✅ Done |
 | 2.5 | Docker Compose, PostgreSQL + pgvector, Mailpit, Alembic | ✅ Done |
-| 2.6 | Frontend shell, design tokens, API client, JS tooling | 📋 Next |
-| 2.7 | Quality tooling, pre-commit, GitHub Actions CI | 📋 |
+| 2.6 | Frontend shell, design tokens, API client, JS tooling | ✅ Done |
+| 2.7 | Quality tooling, pre-commit, GitHub Actions CI | 📋 Next |
 | 2.8 | Teammate onboarding and first pull request review | 📋 |
 
 ## Completed phases
@@ -41,6 +41,14 @@ _Last updated: 2026-12-09_
 | Container image | `Dockerfile`, `.dockerignore` | Multi-stage uv build, non-root user, health check |
 | Local services | `compose.yaml`, `compose.dev.yaml`, `docker/postgres/init/` | PostgreSQL 18 + pgvector 1.0.0, Mailpit, test database, auto-reload |
 | Config template | `.env.example` | Copy to the git-ignored `.env` |
+| Frontend serving | `backend/app/main.py` | `frontend/` mounted at `/` after the API routes; correct MIME types on Windows |
+| Security headers | `backend/app/api/middleware.py` | Strict CSP, nosniff, no framing, HSTS in production, no caching of API responses |
+| Design tokens and CSS | `frontend/css/` | From the Stitch design system; light and dark themes (FR-UI-1) |
+| Fonts and icons | `frontend/assets/`, `scripts/` | Self-hosted Noto Sans (+ Georgian), Source Code Pro; 21-icon SVG sprite |
+| App shell | `frontend/js/components/app-shell.js` | Sidebar, top bar, mobile drawer, language and theme controls |
+| Translations | `frontend/js/i18n/` | English and Georgian, `t(key)`; browser preference before login (FR-I18N-1) |
+| API client | `frontend/js/api/client.js` | `apiRequest()`, `ApiError`; timeouts and network errors |
+| Home page | `frontend/index.html`, `frontend/js/pages/home.js` | Live system-status card (readiness check) |
 
 ## Project structure
 
@@ -48,6 +56,9 @@ _Last updated: 2026-12-09_
 .cursor/rules/project.mdc   engineering rules for both developers' Cursor agents
 backend/app/                FastAPI application (api, config, data, domain, schemas)
 backend/migrations/         Alembic migration environment and versions
+frontend/                   HTML pages, CSS, JavaScript modules, self-hosted assets
+scripts/                    asset generators (fonts, icon sprite)
+package.json, eslint.config.js, .prettierrc.json   JavaScript tooling (development only)
 tests/                      pytest test suite (tests/integration/ needs the database)
 docker/postgres/init/       database initialisation scripts (first start only)
 Dockerfile, .dockerignore   application image
@@ -95,6 +106,10 @@ Python 3.12 (pinned in `.python-version`); exact versions locked in `uv.lock`.
 | mypy | dev | Static type checker | 2.3 |
 | pre-commit | dev | Runs checks automatically before each commit | 2.3 |
 
+JavaScript development tools (exact versions in `package.json`, full tree in `package-lock.json`;
+never shipped to the browser): `eslint` 10.16.0, `@eslint/js` 10.0.1, `globals` 17.15.0 (lint),
+`prettier` 3.10.2 (formatting). Added in 2.6.
+
 Docker images (tags pinned in the Compose files and `Dockerfile`): `python:3.12-slim-trixie`,
 `ghcr.io/astral-sh/uv:0.13.13`, `pgvector/pgvector:1.0.0-pg18-trixie`, `axllent/mailpit:v1.34`.
 
@@ -103,7 +118,9 @@ document parsers (Phase 4).
 
 ## Tests
 
-31 tests (pytest), all passing on 2026-12-09: health and readiness, request IDs, error format
+47 tests (pytest), all passing on 2026-12-09. Step 2.6 added frontend serving, content types,
+path traversal, security headers and English/Georgian translation key parity; ESLint and Prettier
+pass. Earlier tests: health and readiness, request IDs, error format
 (domain errors, 404, 405, 422 without echoing input, 500 without internal details), settings
 validation and secret handling, JSON logging, single migration head, and 7 integration tests on
 the real test database (migrations up/down/up, pgvector cosine distance, sessions, Georgian text,
@@ -115,6 +132,10 @@ uid 10001; no `.env` or tests in the image; auto-reload works; data survives `do
 ## Known bugs
 
 None.
+
+Known limitations: unknown frontend URLs return the JSON 404 error (an HTML "page not found" comes
+with more pages); Georgian interface strings were written by the AI assistant and need a native
+speaker's review.
 
 ## Outstanding issues
 
@@ -136,5 +157,6 @@ None.
 
 ## Next approved task
 
-Step 2.6 — Frontend shell: HTML page structure, design tokens and base CSS, `fetch` API client,
-health-status page served by FastAPI, ESLint and Prettier.
+Step 2.7 — Quality automation: pre-commit hooks (Ruff, ESLint, Prettier, secret and large-file
+checks), GitHub Actions CI (Python checks, tests with a PostgreSQL service, migrations, JS checks),
+pull request template.

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Dashboard — AI Study Assistant</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/assets/fonts/noto-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/home.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+
+    <div class="app">
+      <aside
+        id="app-sidebar"
+        class="sidebar"
+        aria-label="Primary navigation"
+        data-i18n-attr="aria-label:shell.primaryNavigation"
+      ></aside>
+
+      <div class="app__column">
+        <header id="app-topbar" class="topbar"></header>
+
+        <main id="main" class="page" tabindex="-1">
+          <section class="page-header" aria-labelledby="page-title">
+            <h1 id="page-title" data-i18n="home.title">Welcome to AI Study Assistant</h1>
+            <p class="text-body-lg text-muted" data-i18n="home.subtitle">
+              The foundation is ready. Study features arrive in the next development phases.
+            </p>
+          </section>
+
+          <div class="grid grid--main-aside">
+            <section id="status-card" class="card" aria-labelledby="status-title" aria-busy="false">
+              <div class="card__header">
+                <div>
+                  <h2 id="status-title" data-i18n="status.title">System status</h2>
+                  <p class="text-body-sm text-muted" data-i18n="status.description">
+                    Live check of the application and its database.
+                  </p>
+                </div>
+              </div>
+
+              <dl class="status-list">
+                <div class="status-list__row">
+                  <dt class="status-list__label">
+                    <svg class="icon" aria-hidden="true" focusable="false">
+                      <use href="/assets/icons.svg#dns"></use>
+                    </svg>
+                    <span data-i18n="status.server">Application server</span>
+                  </dt>
+                  <dd><span class="status-pill" data-status-for="server">Unknown</span></dd>
+                </div>
+                <div class="status-list__row">
+                  <dt class="status-list__label">
+                    <svg class="icon" aria-hidden="true" focusable="false">
+                      <use href="/assets/icons.svg#database"></use>
+                    </svg>
+                    <span data-i18n="status.database">Database</span>
+                  </dt>
+                  <dd><span class="status-pill" data-status-for="database">Unknown</span></dd>
+                </div>
+              </dl>
+
+              <div id="status-error" class="alert alert--error" role="alert" hidden></div>
+
+              <div class="card__footer">
+                <p
+                  id="status-last-checked"
+                  class="text-body-sm text-muted tabular-nums"
+                  aria-live="polite"
+                ></p>
+                <button id="status-refresh" type="button" class="button button--secondary">
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#refresh"></use>
+                  </svg>
+                  <span data-i18n="status.refresh">Check again</span>
+                </button>
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="next-title">
+              <div>
+                <h2 id="next-title" data-i18n="home.nextTitle">Coming next</h2>
+                <p class="text-body-sm text-muted" data-i18n="home.nextDescription">
+                  Features planned for the first version.
+                </p>
+              </div>
+              <ul class="feature-list">
+                <li class="feature-list__item">
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#menu_book"></use>
+                  </svg>
+                  <span data-i18n="feature.subjects">Subjects and document uploads</span>
+                </li>
+                <li class="feature-list__item">
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#forum"></use>
+                  </svg>
+                  <span data-i18n="feature.chat">Chat with your materials, with citations</span>
+                </li>
+                <li class="feature-list__item">
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#description"></use>
+                  </svg>
+                  <span data-i18n="feature.notes">Notes and summaries</span>
+                </li>
+                <li class="feature-list__item">
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#quiz"></use>
+                  </svg>
+                  <span data-i18n="feature.quizzes">Quizzes</span>
+                </li>
+                <li class="feature-list__item">
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#style"></use>
+                  </svg>
+                  <span data-i18n="feature.flashcards">Flashcards with spaced repetition</span>
+                </li>
+                <li class="feature-list__item">
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#insights"></use>
+                  </svg>
+                  <span data-i18n="feature.progress">Learning progress</span>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

@@ -39,6 +39,14 @@ def error_client(app: FastAPI) -> Iterator[TestClient]:
     def validate(form: LoginForm) -> LoginForm:
         return form
 
+    # Routes are matched in order and the frontend mount at "/" matches everything,
+    # so it must stay after the routes added here.
+    frontend = next(
+        route for route in app.router.routes if getattr(route, "name", "") == "frontend"
+    )
+    app.router.routes.remove(frontend)
+    app.router.routes.append(frontend)
+
     with TestClient(app, raise_server_exceptions=False) as client:
         yield client
 

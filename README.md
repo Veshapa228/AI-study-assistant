@@ -34,19 +34,23 @@ See [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md) for the current state.
 
 ## Getting started
 
-Requirements: Git, Docker Desktop, [uv](https://docs.astral.sh/uv/). Commands are for
-PowerShell, run from the project root.
+Requirements: Git, Docker Desktop, [uv](https://docs.astral.sh/uv/), Node.js 22.13 or newer
+(only for the JavaScript lint and format tools). Commands are for PowerShell, run from the
+project root.
 
 ```powershell
 uv sync                                   # create .venv with Python 3.12 and all dependencies
+npm ci                                    # install ESLint and Prettier exactly as locked
 Copy-Item .env.example .env               # then set your own database password in .env
 docker compose -f compose.yaml -f compose.dev.yaml up -d --build --wait
 uv run alembic upgrade head               # create / update the database schema
-uv run pytest                             # run the test suite
+uv run pytest                             # run the Python test suite
+npm run check                             # lint and format-check the frontend
 ```
 
-The API documentation is then at http://127.0.0.1:8000/docs and the local email inbox at
-http://127.0.0.1:8025. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for details.
+The app is then at http://127.0.0.1:8000, the API documentation at http://127.0.0.1:8000/docs
+and the local email inbox at http://127.0.0.1:8025. Frontend edits appear on browser refresh;
+backend edits restart the server automatically. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ## Team
 

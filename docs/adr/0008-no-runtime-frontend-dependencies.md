@@ -26,3 +26,14 @@ content as HTML is the main XSS risk in the frontend.
 - No third-party JavaScript at runtime; a strict Content-Security-Policy is easy to apply.
 - Limited Markdown features; tables can be added to the renderer later if needed.
 - More frontend code to write and test, with higher learning value.
+
+## Addendum (2026-12-09, step 2.6) — fonts and icons
+
+The UI design loads fonts and the Material Symbols icon font from Google's servers. Instead, the
+fonts (Noto Sans, Noto Sans Georgian, Source Code Pro; SIL Open Font License) are self-hosted in
+`frontend/assets/fonts/`, and the icons we use are combined into one SVG sprite,
+`frontend/assets/icons.svg` (Material Symbols, Apache-2.0). Both are produced by scripts in
+`scripts/` so they can be regenerated reproducibly. Reasons: no visitor IP addresses are shared
+with a third party, the CSP stays `'self'`-only, and the sprite (~10 KB) is far smaller than the
+multi-megabyte icon font. ESLint and Prettier are development-only tools (`package.json`) and are
+never shipped to the browser.

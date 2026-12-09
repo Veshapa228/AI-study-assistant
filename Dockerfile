@@ -38,6 +38,7 @@ WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
 COPY alembic.ini ./
 COPY backend ./backend
+COPY frontend ./frontend
 
 USER app
 

@@ -1,17 +1,20 @@
-"""Application factory.
+"""Application factory: API under /api/v1, frontend files from frontend/ at /.
 
 Run in development (from the project root):
     uv run uvicorn app.main:create_app --factory --app-dir backend --reload
 """
 
 import logging
+import mimetypes
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app.api.errors import register_exception_handlers
-from app.api.middleware import RequestIdMiddleware
+from app.api.middleware import RequestIdMiddleware, SecurityHeadersMiddleware
 from app.api.routers import api_router
 from app.config.logging import configure_logging
 from app.config.settings import Settings, get_settings
@@ -20,6 +23,17 @@ from app.data.db import Database
 logger = logging.getLogger(__name__)
 
 API_PREFIX = "/api/v1"
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+
+# Python reads MIME types from the Windows registry, where ".js" is sometimes "text/plain";
+# browsers refuse to run ES modules served with a wrong type.
+for _extension, _mime_type in {
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".svg": "image/svg+xml",
+    ".woff2": "font/woff2",
+}.items():
+    mimetypes.add_type(_mime_type, _extension)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -61,6 +75,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.database = database
 
     register_exception_handlers(app)
+    app.add_middleware(
+        SecurityHeadersMiddleware, enable_hsts=settings.is_production, api_prefix=API_PREFIX
+    )
     app.add_middleware(RequestIdMiddleware)
     app.include_router(api_router, prefix=API_PREFIX)
+
+    # Mounted last: API routes take precedence, every other path is looked up in frontend/.
+    if FRONTEND_DIR.is_dir():
+        app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+    else:
+        logger.warning("Frontend directory not found; serving the API only")
     return app

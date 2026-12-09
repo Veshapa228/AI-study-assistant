@@ -1,0 +1,149 @@
+/*
+ * Design tokens — the single source of shared design values (colours, type, spacing, shape,
+ * motion). Taken from the "Lumina Study" design system exported from Google Stitch.
+ * Components use these variables only, never raw colour values, so themes work everywhere.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Brand */
+  --color-primary: #4f46e5;
+  --color-primary-hover: #4338ca;
+  --color-on-primary: #ffffff;
+  --color-primary-soft: #eef2ff;
+  --color-on-primary-soft: #312e81;
+  --color-secondary: #7c3aed;
+  --gradient-brand: linear-gradient(135deg, #4f46e5, #7c3aed);
+  --color-on-gradient: #ffffff;
+
+  /* Teal: progress, mastery and positive learning indicators only */
+  --color-progress: #14b8a6;
+  --color-progress-container: #ccfbf1;
+  --color-on-progress-container: #134e4a;
+
+  /* Status */
+  --color-success: #16a34a;
+  --color-success-container: #dcfce7;
+  --color-on-success-container: #14532d;
+  --color-error: #dc2626;
+  --color-error-container: #fee2e2;
+  --color-on-error-container: #991b1b;
+  --color-info-container: #e0f2fe;
+  --color-on-info-container: #075985;
+  --color-streak: #f59e0b;
+
+  /* Surfaces and text */
+  --color-background: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-low: #f1f5f9;
+  --color-surface-container: #e2e8f0;
+  --color-surface-high: #cbd5e1;
+  --color-text: #0f172a;
+  --color-text-muted: #475569;
+  --color-border: #e2e8f0;
+  --color-border-strong: #94a3b8;
+  --color-backdrop: rgb(15 23 42 / 40%);
+  --color-focus: #4f46e5;
+
+  /* Typography — Georgian glyphs come from Noto Sans Georgian via font fallback */
+  --font-sans: 'Noto Sans', 'Noto Sans Georgian', system-ui, sans-serif;
+  --font-mono: 'Source Code Pro', ui-monospace, monospace;
+
+  --text-display-size: 36px;
+  --text-display-line: 48px;
+  --text-headline-lg-size: 30px;
+  --text-headline-lg-line: 42px;
+  --text-headline-md-size: 20px;
+  --text-headline-md-line: 30px;
+  --text-title-md-size: 16px;
+  --text-title-md-line: 24px;
+  --text-body-lg-size: 16px;
+  --text-body-lg-line: 26px;
+  --text-body-md-size: 15px;
+  --text-body-md-line: 24px;
+  --text-body-sm-size: 13px;
+  --text-body-sm-line: 20px;
+  --text-label-lg-size: 14px;
+  --text-label-lg-line: 22px;
+  --text-label-md-size: 13px;
+  --text-label-md-line: 20px;
+  --text-label-sm-size: 12px;
+  --text-label-sm-line: 18px;
+
+  /* Spacing — 8px grid with a 4px half step */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-section: 48px;
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 6%);
+  --shadow-overlay: 0 12px 32px rgb(15 23 42 / 18%);
+
+  /* Motion */
+  --duration-state: 150ms;
+  --ease-state: ease-out;
+  --duration-enter: 250ms;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Layout */
+  --sidebar-width: 256px;
+  --rail-width: 80px;
+  --topbar-height: 64px;
+  --content-max-width: 1200px;
+  --tap-target: 44px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-primary: #818cf8;
+  --color-primary-hover: #a5b4fc;
+  --color-on-primary: #0f172a;
+  --color-primary-soft: #1e1b4b;
+  --color-on-primary-soft: #e0e7ff;
+  --color-secondary: #a78bfa;
+
+  --color-progress: #2dd4bf;
+  --color-progress-container: #134e4a;
+  --color-on-progress-container: #ccfbf1;
+
+  --color-success: #4ade80;
+  --color-success-container: #14532d;
+  --color-on-success-container: #dcfce7;
+  --color-error: #f87171;
+  --color-error-container: #7f1d1d;
+  --color-on-error-container: #fee2e2;
+  --color-info-container: #0c4a6e;
+  --color-on-info-container: #e0f2fe;
+
+  --color-background: #0b1120;
+  --color-surface: #111827;
+  --color-surface-low: #1f2937;
+  --color-surface-container: #1f2937;
+  --color-surface-high: #334155;
+  --color-text: #e2e8f0;
+  --color-text-muted: #9facbf;
+  --color-border: #334155;
+  --color-border-strong: #64748b;
+  --color-backdrop: rgb(2 6 23 / 70%);
+  --color-focus: #818cf8;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-state: 0ms;
+    --duration-enter: 0ms;
+  }
+}

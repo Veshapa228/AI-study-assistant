@@ -21,7 +21,7 @@
 
 | Service | Image | Environments | Purpose | Status |
 |---|---|---|---|---|
-| `app` | Project `Dockerfile` (`python:3.12-slim-trixie`, uv 0.13.13) | dev, prod | FastAPI (+ static frontend from 2.6) | ✅ |
+| `app` | Project `Dockerfile` (`python:3.12-slim-trixie`, uv 0.13.13) | dev, prod | FastAPI API and the static frontend (`frontend/`, same origin) | ✅ |
 | `db` | `pgvector/pgvector:1.0.0-pg18-trixie` | dev, prod | PostgreSQL 18 with pgvector 1.0.0, named volume `pgdata` | ✅ |
 | `mailpit` | `axllent/mailpit:v1.34` | dev only | Catches all outgoing email locally | ✅ |
 | `worker` | Project image (different command) | dev, prod | Document processing | 📋 Phase 4 |

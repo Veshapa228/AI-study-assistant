@@ -41,3 +41,5 @@ services:
       WATCHFILES_FORCE_POLLING: "true"
     volumes:
       - ./backend:/app/backend:ro
+      # Frontend files are read from disk on every request: edits appear on browser refresh.
+      - ./frontend:/app/frontend:ro
