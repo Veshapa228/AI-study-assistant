@@ -27,6 +27,12 @@ content as HTML is the main XSS risk in the frontend.
 - Limited Markdown features; tables can be added to the renderer later if needed.
 - More frontend code to write and test, with higher learning value.
 
+## Implementation (2026-12-11)
+
+`frontend/js/utils/markdown.js` implements the subset above. Chat assistant bubbles and note
+bodies call `renderMarkdown()` and append the fragment; user chat text stays plain
+`textContent`.
+
 ## Addendum (2026-12-09, step 2.6) — fonts and icons
 
 The UI design loads fonts and the Material Symbols icon font from Google's servers. Instead, the

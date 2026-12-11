@@ -18,7 +18,7 @@ AUTH_RATE_LIMITED = "Too many requests. Please try again later."
 
 
 class InMemoryRateLimiter:
-    """Thread-safe fixed-window counter keyed by arbitrary strings."""
+    """Thread-safe sliding-window counter keyed by arbitrary strings."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -37,6 +37,10 @@ class InMemoryRateLimiter:
             bucket = self._hits[key]
             while bucket and bucket[0] <= cutoff:
                 bucket.popleft()
+            if not bucket and key in self._hits:
+                # Drop empty buckets so unique-IP abuse cannot grow memory forever.
+                del self._hits[key]
+                bucket = self._hits[key]
             if len(bucket) >= limit:
                 retry_after = max(1, int(window_seconds - (now - bucket[0])) + 1)
                 return retry_after

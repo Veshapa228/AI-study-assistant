@@ -1,14 +1,16 @@
 import { requireAuth } from '../api/auth.js';
-import { listSubjects } from '../api/documents.js';
 import { createNote, deleteNote, getNote, listNotes } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { t } from '../i18n/index.js';
 import { el } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
+import { renderMarkdown } from '../utils/markdown.js';
+import { populateSubjectSelect, selectedSubjectId } from '../utils/study-scope.js';
 
 const listEl = document.getElementById('notes-list');
 const errorEl = document.getElementById('notes-error');
 const generateButton = document.getElementById('generate-note');
+const subjectSelect = document.getElementById('note-subject');
 
 function showError(message) {
   errorEl.textContent = message;
@@ -23,10 +25,12 @@ function renderNotes(items) {
     return;
   }
   listEl.replaceChildren(
-    ...items.map((note) =>
-      el('article', { className: 'study-card' }, [
+    ...items.map((note) => {
+      const body = el('div', { className: 'study-card__body md-content' });
+      body.append(renderMarkdown(note.content.slice(0, 1200)));
+      return el('article', { className: 'study-card' }, [
         el('h2', { className: 'study-card__title', text: note.title }),
-        el('pre', { className: 'study-card__body', text: note.content.slice(0, 1200) }),
+        body,
         el(
           'button',
           {
@@ -46,8 +50,8 @@ function renderNotes(items) {
           },
           [t('notes.delete')],
         ),
-      ]),
-    ),
+      ]);
+    }),
   );
 }
 
@@ -69,14 +73,14 @@ async function load() {
 
 generateButton.addEventListener('click', async () => {
   showError('');
+  const subjectId = selectedSubjectId(subjectSelect);
+  if (!subjectId) {
+    showError(t('study.needSubjectPick'));
+    return;
+  }
   generateButton.disabled = true;
   try {
-    const subjects = (await listSubjects()).items;
-    if (!subjects.length) {
-      showError(t('notes.needSubject'));
-      return;
-    }
-    await createNote(subjects[0].id);
+    await createNote(subjectId);
     await load();
   } catch (error) {
     showError(errorMessage(error));
@@ -88,6 +92,7 @@ generateButton.addEventListener('click', async () => {
 const user = await requireAuth();
 mountAppShell({ activeNav: 'notes', titleKey: 'notes.documentTitle', user });
 try {
+  await populateSubjectSelect(subjectSelect);
   await load();
 } catch (error) {
   showError(errorMessage(error));

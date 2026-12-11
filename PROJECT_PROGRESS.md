@@ -4,15 +4,21 @@ _Last updated: 2026-12-11_
 
 ## Current phase
 
-**Security hardening (audit P1)** (Giorgi) · branch `feature/security-hardening-audit-p1` · [PR #15](https://github.com/Veshapa228/AI-study-assistant/pull/15)
+**Post-audit improvements** (polish after Phases 1–14 + security P1) · branch
+`feature/post-audit-improvements`
+
+Spec build is complete on `main`. This branch closes the prioritized checkover
+list (reliability, UX, tests, docs). Live VPS dry-run, Redis, S3, and Sentry
+remain deferred — see `docs/BACKLOG.md`.
 
 | Step | Description | Status |
 |---|---|---|
-| S.1 | Disable OpenAPI /docs in production | ✅ Done |
-| S.2 | Rate-limit register, password-reset, login-by-IP | ✅ Done |
-| S.3 | Match cookie delete flags (Secure / __Host-) | ✅ Done |
-| S.4 | Soften unverified-login oracle; fence study prompts; HTTPS-only web URLs | ✅ Done |
-| S.5 | Refresh README / ARCHITECTURE / progress docs | ✅ Done |
+| A.1 | Docs truth + living backlog | ✅ |
+| A.2 | Upload streaming, extract timeout, quota lock, Caddy XFF | ✅ |
+| A.3 | `llm_usage` index + pip-audit CI | ✅ |
+| A.4 | Markdown renderer + subject pickers + nav dedupe | ✅ |
+| A.5 | Quiz grading, Leitner known, password policy | ✅ |
+| A.6 | Broader E2E, admin isolation, evals stub | ✅ |
 
 ## Completed phases
 
@@ -28,13 +34,14 @@ _Last updated: 2026-12-11_
 | 12 — Usage limits | Merged ([PR #12](https://github.com/Veshapa228/AI-study-assistant/pull/12)) |
 | 13 — Production readiness | Merged ([PR #13](https://github.com/Veshapa228/AI-study-assistant/pull/13)) |
 | 14 — Browser E2E | Merged ([PR #14](https://github.com/Veshapa228/AI-study-assistant/pull/14)) |
+| Security hardening (audit P1) | Merged ([PR #15](https://github.com/Veshapa228/AI-study-assistant/pull/15)) |
 
 ## Database changes (this branch)
 
-None.
+- Alembic `f60718293a4b`: composite index `ix_llm_usage_user_id_created_at` on
+  `llm_usage (user_id, created_at)` for monthly quota queries.
 
 ## Next approved task
 
-Merge security hardening after review. Deployment dry-run deferred. Follow-up candidates:
-streaming uploads, `llm_usage` composite index, subject picker UX, safe markdown renderer,
-broader E2E, pip-audit in CI, monitoring.
+Review and merge post-audit improvements. After merge: optional live VPS dry-run
+per `docs/DEPLOYMENT.md` (ops, not code).

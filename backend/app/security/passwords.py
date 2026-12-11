@@ -4,6 +4,10 @@ Never log passwords or hashes. The hash string includes the algorithm parameters
 parameter change can detect outdated hashes via ``needs_rehash``.
 """
 
+from __future__ import annotations
+
+import re
+
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
@@ -17,13 +21,39 @@ DUMMY_PASSWORD_HASH = _HASHER.hash("__timing-equalization-dummy-not-a-real-passw
 
 MIN_PASSWORD_LENGTH = 12
 
+# Small deny-list of common long passwords (SEC-09). Not a substitute for a breach database.
+_COMMON_PASSWORDS = frozenset(
+    {
+        "passwordpassword",
+        "123456789012",
+        "1234567890123",
+        "qwertyuiopas",
+        "abcdefghijklmnopqrstuv",
+        "letmeinletmein",
+        "welcomewelcome",
+        "iloveyou1234",
+        "adminadmin12",
+        "correcthorsebatterystaple",
+    }
+)
+
 
 def validate_password_strength(password: str, *, min_length: int = MIN_PASSWORD_LENGTH) -> None:
-    """Reject passwords that do not meet the policy (FR-AUTH-1)."""
+    """Reject passwords that do not meet the policy (FR-AUTH-1, SEC-09)."""
     if len(password) < min_length:
         raise ValidationError(
             f"Password must be at least {min_length} characters.",
             details={"field": "password", "min_length": min_length},
+        )
+    if password.casefold() in _COMMON_PASSWORDS:
+        raise ValidationError(
+            "This password is too common. Choose a different one.",
+            details={"field": "password"},
+        )
+    if not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
+        raise ValidationError(
+            "Password must include at least one letter and one number.",
+            details={"field": "password"},
         )
 
 

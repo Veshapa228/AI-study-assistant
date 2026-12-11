@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import logging
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeout
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -34,7 +36,7 @@ from app.data.repositories.documents import (
 from app.documents.chunking import TextChunk, chunk_sections
 from app.documents.extractors import extract_document
 from app.documents.storage import FileStorage
-from app.documents.types import DocumentFormat
+from app.documents.types import DocumentFormat, ExtractedDocument
 from app.domain.enums import DocumentStatus, JobStatus, NotificationEventType
 from app.domain.exceptions import (
     EmptyDocumentError,
@@ -77,6 +79,15 @@ class DocumentProcessor:
         self._storage = storage
         self._embeddings = embeddings
 
+    def _extract_with_timeout(
+        self, data: bytes, document_format: DocumentFormat
+    ) -> ExtractedDocument:
+        """Run extract_document with a wall-clock timeout (SEC-05)."""
+        timeout = self._settings.document_extract_timeout_seconds
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(extract_document, data, document_format)
+            return future.result(timeout=timeout)
+
     def process_next(self) -> bool:
         """Process one job. Returns ``False`` when no job was waiting."""
         claimed = self._claim()
@@ -88,7 +99,7 @@ class DocumentProcessor:
 
         try:
             data = self._storage.read(claimed.storage_key)
-            extracted = extract_document(data, claimed.document_format)
+            extracted = self._extract_with_timeout(data, claimed.document_format)
             chunks = chunk_sections(
                 extracted.sections,
                 chunk_size=self._settings.document_chunk_size_chars,
@@ -102,6 +113,13 @@ class DocumentProcessor:
             )
         except (EmptyDocumentError, UnreadableDocumentError) as exc:
             self._fail(claimed, exc.code, exc.message)
+            return True
+        except FuturesTimeout:
+            self._fail(
+                claimed,
+                PROCESSING_FAILED_CODE,
+                "Document extraction timed out. Try a smaller file or retry later.",
+            )
             return True
         except UsageQuotaExceededError:
             self._fail(claimed, QUOTA_FAILED_CODE, QUOTA_FAILED_MESSAGE)

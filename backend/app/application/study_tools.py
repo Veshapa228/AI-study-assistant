@@ -46,6 +46,7 @@ from app.domain.enums import (
     StudyEventType,
 )
 from app.domain.exceptions import NotFoundError, ServiceUnavailableError, ValidationError
+from app.domain.quiz_grading import answers_match
 
 logger = logging.getLogger(__name__)
 
@@ -295,7 +296,7 @@ class StudyToolsService:
             given = str(item.get("given_answer", "")).strip()
             if not given:
                 raise ValidationError("Answers must not be empty.")
-            is_correct = given == question.correct_answer
+            is_correct = answers_match(given, question.correct_answer)
             if is_correct:
                 score += 1
             rows.append(
@@ -463,15 +464,16 @@ class StudyToolsService:
         if was_due:
             if known:
                 card.leitner_box = min(5, card.leitner_box + 1)
-                card.status = (
-                    FlashcardStatus.KNOWN.value
-                    if card.leitner_box >= 5
-                    else FlashcardStatus.LEARNING.value
-                )
+                # FR-FLASH-1: status follows the button; box schedule still follows Leitner.
+                card.status = FlashcardStatus.KNOWN.value
             else:
                 card.leitner_box = 1
                 card.status = FlashcardStatus.LEARNING.value
             card.due_at = now + timedelta(days=intervals[card.leitner_box - 1])
+        elif known:
+            card.status = FlashcardStatus.KNOWN.value
+        else:
+            card.status = FlashcardStatus.LEARNING.value
         card.review_count += 1
         card.last_reviewed_at = now
         deck = self._flashcards.get_deck_for_user(user_id, card.deck_id)

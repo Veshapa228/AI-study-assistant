@@ -166,6 +166,7 @@ def test_notes_quiz_deck_isolation(user_a: UserClient, user_b: UserClient) -> No
     reviewed = user_a.patch(f"/api/v1/flashcards/{card_id}", json={"known": True})
     assert reviewed.status_code == 200
     assert reviewed.json()["leitner_box"] == 2
+    assert reviewed.json()["status"] == "known"
 
     assert user_b.get(f"/api/v1/notes/{note_id}").status_code == 404
     assert user_b.get(f"/api/v1/quizzes/{quiz_id}").status_code == 404
