@@ -41,7 +41,6 @@ logger = logging.getLogger(__name__)
 
 GENERIC_LOGIN_FAILURE = "Invalid email or password."
 GENERIC_REGISTER_CONFLICT = "Unable to create an account with that email."
-EMAIL_NOT_VERIFIED = "Please verify your email before logging in."
 INVALID_VERIFICATION_LINK = "This verification link is invalid or has expired."
 INVALID_RESET_LINK = "This password-reset link is invalid or has expired."
 RESET_REQUEST_ACCEPTED = "If an account exists for that email, we sent password-reset instructions."
@@ -203,8 +202,9 @@ class AuthService:
             raise AuthenticationError(GENERIC_LOGIN_FAILURE)
 
         if user.email_verified_at is None:
+            # Same message as a bad password so login is not an account/password oracle (SEC-08).
             self._login_attempts.add(email=email, succeeded=False, when=now)
-            raise AuthenticationError(EMAIL_NOT_VERIFIED)
+            raise AuthenticationError(GENERIC_LOGIN_FAILURE)
 
         if needs_rehash(user.password_hash):
             user.password_hash = hash_password(password)

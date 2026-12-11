@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Request, Response, status
 
 from app.api.auth_http import clear_auth_cookies, set_auth_cookies, user_response
 from app.api.dependencies import (
@@ -23,8 +23,15 @@ from app.schemas.auth import (
     SessionResponse,
     VerifyEmailRequest,
 )
+from app.security.emails import normalize_email
+from app.security.rate_limit import InMemoryRateLimiter, client_ip, enforce_rate_limit
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _rate_limiter(request: Request) -> InMemoryRateLimiter:
+    limiter: InMemoryRateLimiter = request.app.state.rate_limiter
+    return limiter
 
 
 @router.post(
@@ -34,9 +41,18 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 )
 def register(
     body: RegisterRequest,
+    request: Request,
     auth_service: AuthServiceDep,
     session: DbSessionDep,
+    settings: SettingsDep,
 ) -> RegisterResponse:
+    ip = client_ip(request, trust_proxy_headers=settings.trust_proxy_headers)
+    enforce_rate_limit(
+        _rate_limiter(request),
+        key=f"auth:register:ip:{ip}",
+        limit=settings.auth_register_max_per_ip,
+        window_seconds=settings.auth_rate_limit_window_seconds,
+    )
     user = auth_service.register(
         email=str(body.email),
         password=body.password,
@@ -64,9 +80,26 @@ def verify_email(
 @router.post("/password-reset/request", response_model=MessageResponse)
 def password_reset_request(
     body: PasswordResetRequest,
+    request: Request,
     auth_service: AuthServiceDep,
     session: DbSessionDep,
+    settings: SettingsDep,
 ) -> MessageResponse:
+    ip = client_ip(request, trust_proxy_headers=settings.trust_proxy_headers)
+    email_key = normalize_email(str(body.email))
+    limiter = _rate_limiter(request)
+    enforce_rate_limit(
+        limiter,
+        key=f"auth:password-reset:ip:{ip}",
+        limit=settings.auth_password_reset_max_per_ip,
+        window_seconds=settings.auth_rate_limit_window_seconds,
+    )
+    enforce_rate_limit(
+        limiter,
+        key=f"auth:password-reset:email:{email_key}",
+        limit=settings.auth_password_reset_max_per_email,
+        window_seconds=settings.auth_rate_limit_window_seconds,
+    )
     message = auth_service.request_password_reset(email=str(body.email))
     session.commit()
     return MessageResponse(message=message)
@@ -86,11 +119,19 @@ def password_reset_confirm(
 @router.post("/login", response_model=SessionResponse)
 def login(
     body: LoginRequest,
+    request: Request,
     response: Response,
     auth_service: AuthServiceDep,
     session: DbSessionDep,
     settings: SettingsDep,
 ) -> SessionResponse:
+    ip = client_ip(request, trust_proxy_headers=settings.trust_proxy_headers)
+    enforce_rate_limit(
+        _rate_limiter(request),
+        key=f"auth:login:ip:{ip}",
+        limit=settings.auth_login_max_per_ip,
+        window_seconds=settings.auth_rate_limit_window_seconds,
+    )
     try:
         user, tokens = auth_service.login(email=str(body.email), password=body.password)
     except (AuthenticationError, RateLimitError):

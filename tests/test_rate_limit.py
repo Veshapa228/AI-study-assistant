@@ -1,0 +1,24 @@
+"""Unit tests for the in-memory auth rate limiter."""
+
+from app.domain.exceptions import RateLimitError
+from app.security.rate_limit import InMemoryRateLimiter, enforce_rate_limit
+
+
+def test_limiter_allows_under_limit_then_blocks() -> None:
+    limiter = InMemoryRateLimiter()
+    assert limiter.hit("k", limit=2, window_seconds=60) is None
+    assert limiter.hit("k", limit=2, window_seconds=60) is None
+    retry = limiter.hit("k", limit=2, window_seconds=60)
+    assert retry is not None
+    assert retry >= 1
+
+
+def test_enforce_rate_limit_raises_with_retry_after() -> None:
+    limiter = InMemoryRateLimiter()
+    enforce_rate_limit(limiter, key="x", limit=1, window_seconds=60)
+    try:
+        enforce_rate_limit(limiter, key="x", limit=1, window_seconds=60)
+        raise AssertionError("expected RateLimitError")
+    except RateLimitError as exc:
+        assert exc.code == "TOO_MANY_REQUESTS"
+        assert isinstance(exc.details["retry_after_seconds"], int)

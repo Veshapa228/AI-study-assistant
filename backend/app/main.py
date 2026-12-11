@@ -24,6 +24,7 @@ from app.config.settings import Settings, get_settings
 from app.data.db import Database
 from app.documents.storage import LocalFileStorage
 from app.email.sender import MemoryEmailSender, SmtpEmailSender
+from app.security.rate_limit import InMemoryRateLimiter
 
 logger = logging.getLogger(__name__)
 
@@ -70,12 +71,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         database.dispose()
         logger.info("Shutdown complete")
 
+    # Hide the interactive schema in production (SEC-01): it maps every route including admin.
+    docs_enabled = not settings.is_production
     app = FastAPI(
         title=settings.app_name,
         version="0.1.0",
         lifespan=lifespan,
-        openapi_url=f"{API_PREFIX}/openapi.json",
-        docs_url="/docs",
+        openapi_url=f"{API_PREFIX}/openapi.json" if docs_enabled else None,
+        docs_url="/docs" if docs_enabled else None,
         redoc_url=None,
     )
     app.state.settings = settings
@@ -85,6 +88,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.embeddings = create_embedding_client(settings)
     app.state.chat = create_chat_client(settings)
     app.state.web_search = create_web_search_client(settings)
+    app.state.rate_limiter = InMemoryRateLimiter()
 
     register_exception_handlers(app)
     app.add_middleware(

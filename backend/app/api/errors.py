@@ -85,7 +85,12 @@ async def handle_domain_error(_request: Request, exc: Exception) -> JSONResponse
         (status for cls, status in STATUS_BY_DOMAIN_ERROR.items() if isinstance(error, cls)),
         400,
     )
-    return error_response(status_code, error.code, error.message, error.details)
+    headers: dict[str, str] | None = None
+    if isinstance(error, RateLimitError):
+        retry_after = error.details.get("retry_after_seconds")
+        if isinstance(retry_after, int) and retry_after > 0:
+            headers = {"Retry-After": str(retry_after)}
+    return error_response(status_code, error.code, error.message, error.details, headers=headers)
 
 
 async def handle_http_exception(_request: Request, exc: Exception) -> JSONResponse:

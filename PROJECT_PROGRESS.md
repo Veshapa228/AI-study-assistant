@@ -1,18 +1,18 @@
 # Project Progress — AI Study Assistant
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-11_
 
 ## Current phase
 
-**Phase 14 — Browser E2E (Playwright)** (Giorgi) · branch `feature/e2e-playwright`
+**Security hardening (audit P1)** (Giorgi) · branch `feature/security-hardening-audit-p1`
 
 | Step | Description | Status |
 |---|---|---|
-| 14.1 | Add Playwright + live uvicorn E2E harness | ✅ Done |
-| 14.2 | Critical auth flows (gate, register/verify/login/logout) | ✅ Done |
-| 14.3 | Fix `detectLanguage` export breaking auth pages | ✅ Done |
-| 14.4 | CI Chromium + docs + [PR #14](https://github.com/Veshapa228/AI-study-assistant/pull/14) | 🔄 In review |
-| 14.5 | Fix nested `pytest_plugins` (move DB fixtures to `tests/db.py`) | ✅ Done |
+| S.1 | Disable OpenAPI /docs in production | ✅ Done |
+| S.2 | Rate-limit register, password-reset, login-by-IP | ✅ Done |
+| S.3 | Match cookie delete flags (Secure / __Host-) | ✅ Done |
+| S.4 | Soften unverified-login oracle; fence study prompts; HTTPS-only web URLs | ✅ Done |
+| S.5 | Refresh README / ARCHITECTURE / progress docs | ✅ Done |
 
 ## Completed phases
 
@@ -27,6 +27,7 @@ _Last updated: 2026-12-10_
 | 11 — Notifications | Merged ([PR #11](https://github.com/Veshapa228/AI-study-assistant/pull/11)) |
 | 12 — Usage limits | Merged ([PR #12](https://github.com/Veshapa228/AI-study-assistant/pull/12)) |
 | 13 — Production readiness | Merged ([PR #13](https://github.com/Veshapa228/AI-study-assistant/pull/13)) |
+| 14 — Browser E2E | Merged ([PR #14](https://github.com/Veshapa228/AI-study-assistant/pull/14)) |
 
 ## Database changes (this branch)
 
@@ -34,4 +35,6 @@ None.
 
 ## Next approved task
 
-Finish Phase 14 verification, push PR for review — **do not merge without review**.
+Merge security hardening after review. Deployment dry-run deferred. Follow-up candidates:
+streaming uploads, `llm_usage` composite index, subject picker UX, safe markdown renderer,
+broader E2E, pip-audit in CI, monitoring.

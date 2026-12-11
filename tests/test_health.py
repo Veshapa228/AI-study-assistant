@@ -66,3 +66,24 @@ def test_openapi_schema_is_served_under_api_prefix(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert "/api/v1/health" in response.json()["paths"]
+
+
+def test_openapi_and_docs_disabled_in_production() -> None:
+    from app.config.settings import Settings
+    from app.main import create_app
+    from tests.conftest import UNREACHABLE_DATABASE_URL
+    from tests.test_settings import _production_settings
+
+    production = _production_settings()
+    with TestClient(create_app(production)) as production_client:
+        assert production_client.get("/docs").status_code == 404
+        assert production_client.get("/api/v1/openapi.json").status_code == 404
+
+    development = Settings(
+        _env_file=None,
+        app_env="development",
+        database_url=UNREACHABLE_DATABASE_URL,
+    )
+    with TestClient(create_app(development)) as development_client:
+        assert development_client.get("/docs").status_code == 200
+        assert development_client.get("/api/v1/openapi.json").status_code == 200

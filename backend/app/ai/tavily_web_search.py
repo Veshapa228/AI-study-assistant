@@ -88,7 +88,11 @@ class TavilyWebSearchClient:
             url = item.get("url")
             if not isinstance(url, str) or not url.strip():
                 continue
-            domain = _normalize_domain(url)
+            cleaned_url = url.strip()
+            # Only persist https links so citation hrefs cannot become javascript:/data: (SEC-10).
+            if urlparse(cleaned_url).scheme.lower() != "https":
+                continue
+            domain = _normalize_domain(cleaned_url)
             if domain not in allowed and not any(
                 domain == allowed_domain or domain.endswith(f".{allowed_domain}")
                 for allowed_domain in allowed
@@ -101,7 +105,7 @@ class TavilyWebSearchClient:
             hits.append(
                 WebSearchHit(
                     title=title or domain,
-                    url=url.strip(),
+                    url=cleaned_url,
                     snippet=snippet[:1000],
                     domain=domain,
                 )

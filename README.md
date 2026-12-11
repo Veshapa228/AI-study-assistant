@@ -6,8 +6,9 @@ flashcards, and learning-progress tracking.
 
 ## Status
 
-**Phase 2 — Project foundation (in progress).** No application features are implemented yet.
-See [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md) for the current state.
+**Phases 1–14 complete** (foundation through Playwright auth E2E). Spec features are
+implemented; remaining work is operational hardening, broader E2E, and UX polish.
+See [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md) and [`PROJECT_AUDIT_REPORT.md`](PROJECT_AUDIT_REPORT.md).
 
 ## Documentation
 
@@ -29,8 +30,8 @@ See [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md) for the current state.
 | Frontend | HTML5, CSS3, vanilla JavaScript (ES modules) |
 | Backend | Python 3.12, FastAPI (REST API) |
 | Database | PostgreSQL + pgvector, SQLAlchemy, Alembic |
-| AI | API-accessible LLM + embedding service (provider to be selected), RAG |
-| Infrastructure | Docker, Docker Compose, GitHub, GitHub Actions |
+| AI | Cohere embeddings, OpenAI chat, Tavily web search (+ fake providers for tests) |
+| Infrastructure | Docker, Docker Compose, Caddy (prod), GitHub Actions |
 
 ## Getting started
 
@@ -49,9 +50,10 @@ uv run pytest                             # run the Python test suite
 npm run check                             # lint and format-check the frontend
 ```
 
-The app is then at http://127.0.0.1:8000, the API documentation at http://127.0.0.1:8000/docs
-and the local email inbox at http://127.0.0.1:8025. Frontend edits appear on browser refresh;
-backend edits restart the server automatically. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+The app is then at http://127.0.0.1:8000. In development, API docs are at
+http://127.0.0.1:8000/docs (disabled when `APP_ENV=production`). Local email inbox (Mailpit):
+http://127.0.0.1:8025. Frontend edits appear on browser refresh; backend edits restart the
+server automatically. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ## Team
 

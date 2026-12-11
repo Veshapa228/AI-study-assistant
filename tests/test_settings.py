@@ -44,6 +44,7 @@ def _production_settings(
     cohere_api_key: str | None = "cohere-test-key",
     openai_api_key: str | None = "openai-test-key",
     tavily_api_key: str | None = "tavily-test-key",
+    trust_proxy_headers: bool = True,
 ) -> Settings:
     return Settings(
         _env_file=None,
@@ -58,6 +59,7 @@ def _production_settings(
         cohere_api_key=cohere_api_key,
         openai_api_key=openai_api_key,
         tavily_api_key=tavily_api_key,
+        trust_proxy_headers=trust_proxy_headers,
     )
 
 
@@ -80,6 +82,7 @@ def test_production_settings_accept_hardened_config() -> None:
         (lambda: _production_settings(openai_api_key="   "), "OPENAI_API_KEY"),
         (lambda: _production_settings(tavily_api_key=None), "TAVILY_API_KEY"),
         (lambda: _production_settings(tavily_api_key="  "), "TAVILY_API_KEY"),
+        (lambda: _production_settings(trust_proxy_headers=False), "TRUST_PROXY_HEADERS"),
     ],
 )
 def test_production_settings_reject_insecure_config(

@@ -44,13 +44,16 @@ def test_hsts_is_sent_only_in_production(settings: Settings) -> None:
     with TestClient(create_app(settings)) as development_client:
         assert "strict-transport-security" not in development_client.get("/").headers
 
+    # model_copy skips validators; enough to exercise the HSTS middleware flag.
     production = settings.model_copy(
         update={
             "app_env": "production",
             "embedding_provider": "fake",
             "chat_provider": "fake",
             "web_search_provider": "fake",
+            "trust_proxy_headers": True,
         }
     )
     with TestClient(create_app(production)) as production_client:
         assert "strict-transport-security" in production_client.get("/").headers
+        assert production_client.get("/docs").status_code == 404
