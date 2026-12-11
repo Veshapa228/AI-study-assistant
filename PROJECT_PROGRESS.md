@@ -4,7 +4,7 @@ _Last updated: 2026-12-11_
 
 ## Current phase
 
-**Security hardening (audit P1)** (Giorgi) · branch `feature/security-hardening-audit-p1`
+**Security hardening (audit P1)** (Giorgi) · branch `feature/security-hardening-audit-p1` · [PR #15](https://github.com/Veshapa228/AI-study-assistant/pull/15)
 
 | Step | Description | Status |
 |---|---|---|
