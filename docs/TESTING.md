@@ -1,8 +1,7 @@
 # Testing — AI Study Assistant
 
-> **Status: 🚧 In progress.** Unit and API tests exist since step 2.4, database integration tests
-> since step 2.5. Isolation, AI, and end-to-end tests are added in later phases as their features
-> are built.
+> **Status: ✅ Unit, integration, isolation, and Playwright auth E2E are in place.** Expand E2E
+> beyond auth and add `evals/` for RAG quality when prioritizing quality work.
 
 ## 1. Strategy
 

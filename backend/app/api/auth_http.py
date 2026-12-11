@@ -41,6 +41,20 @@ def set_auth_cookies(
 
 
 def clear_auth_cookies(response: Response, settings: Settings) -> None:
+    # delete_cookie must mirror set_cookie flags or browsers keep Secure/__Host- cookies.
     common = cookie_common_kwargs(settings, max_age=0)
-    response.delete_cookie(key=session_cookie_name(settings), path=common["path"])
-    response.delete_cookie(key=csrf_cookie_name(settings), path=common["path"])
+    delete_kwargs = {
+        "path": common["path"],
+        "secure": common["secure"],
+        "samesite": common["samesite"],
+    }
+    response.delete_cookie(
+        key=session_cookie_name(settings),
+        httponly=True,
+        **delete_kwargs,
+    )
+    response.delete_cookie(
+        key=csrf_cookie_name(settings),
+        httponly=False,
+        **delete_kwargs,
+    )

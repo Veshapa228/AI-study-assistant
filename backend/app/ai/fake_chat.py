@@ -7,7 +7,13 @@ import re
 from collections.abc import Iterator
 
 from app.ai.chat import ChatMessage, ChatUsage
-from app.ai.study_prompts import FLASHCARDS_MARKER, NOTES_MARKER, QUIZ_MARKER
+from app.ai.study_prompts import (
+    EXCERPT_END,
+    EXCERPT_START,
+    FLASHCARDS_MARKER,
+    NOTES_MARKER,
+    QUIZ_MARKER,
+)
 
 _NOT_FOUND = (
     "I could not find that in your uploaded materials. "
@@ -136,11 +142,11 @@ class FakeChatClient:
         return json.dumps(items)
 
     def _excerpt_snippet(self, context: str) -> str:
-        match = re.search(r"EXCERPTS:\s*(.*)$", context, flags=re.DOTALL)
-        if not match:
+        # Study prompts fence excerpts with the same markers as RAG chat (SEC-06).
+        if EXCERPT_START not in context or EXCERPT_END not in context:
             return ""
-        body = match.group(1).strip()
-        if "[no relevant excerpts]" in body.lower():
+        body = context.split(EXCERPT_START, 1)[1].split(EXCERPT_END, 1)[0].strip()
+        if not body or "[no relevant excerpts]" in body.lower():
             return ""
         return re.sub(r"\s+", " ", body)[:240]
 

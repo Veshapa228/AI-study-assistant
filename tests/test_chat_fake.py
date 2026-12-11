@@ -55,6 +55,24 @@ def test_fake_chat_answers_from_excerpts() -> None:
     assert len(chunks) > 1
 
 
+def test_fake_chat_notes_use_fenced_study_excerpts() -> None:
+    from app.ai.study_prompts import build_notes_prompt
+
+    client = FakeChatClient()
+    system = build_notes_prompt(
+        [PromptExcerpt(index=1, label="bio.pdf", content="ATP stores chemical energy.")],
+        language_hint="English",
+    )
+    text, _usage = client.complete(
+        [
+            ChatMessage(role="system", content=system),
+            ChatMessage(role="user", content="Generate notes"),
+        ]
+    )
+    assert "Study notes" in text
+    assert "ATP" in text
+
+
 def test_create_chat_client_uses_fake_in_test_env() -> None:
     settings = Settings(
         _env_file=None,

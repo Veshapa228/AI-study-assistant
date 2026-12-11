@@ -61,6 +61,14 @@ class Settings(BaseSettings):
     security_token_ttl_seconds: int = Field(default=24 * 3600, ge=60, le=7 * 24 * 3600)
     login_max_failures: int = Field(default=5, ge=1, le=50)
     login_lockout_seconds: int = Field(default=15 * 60, ge=60, le=24 * 3600)
+    # Per-IP / per-email abuse throttles for unauthenticated auth endpoints (SEC-02/03).
+    auth_rate_limit_window_seconds: int = Field(default=3600, ge=60, le=24 * 3600)
+    auth_register_max_per_ip: int = Field(default=10, ge=1, le=1000)
+    auth_password_reset_max_per_ip: int = Field(default=10, ge=1, le=1000)
+    auth_password_reset_max_per_email: int = Field(default=5, ge=1, le=1000)
+    auth_login_max_per_ip: int = Field(default=60, ge=1, le=10_000)
+    # When True, read the client IP from X-Forwarded-For (required behind Caddy).
+    trust_proxy_headers: bool = False
 
     # Outbound email (Mailpit in development: host 127.0.0.1 from the host, mailpit from Docker).
     smtp_host: str = "127.0.0.1"
@@ -187,6 +195,11 @@ class Settings(BaseSettings):
             self.tavily_api_key is None or not self.tavily_api_key.get_secret_value().strip()
         ):
             raise ValueError("TAVILY_API_KEY is required in production when using Tavily")
+        if not self.trust_proxy_headers:
+            raise ValueError(
+                "TRUST_PROXY_HEADERS must be true in production so auth rate limits "
+                "see the real client IP behind Caddy"
+            )
         return self
 
     @field_validator("log_level", mode="before")

@@ -1,8 +1,8 @@
 # API Integration — AI Study Assistant
 
-> **Status: 🚧 In progress.** Health and auth (register/login/logout/me) are implemented. FastAPI's
-> OpenAPI documentation (`/docs`) is the reference for the actual contract; this file records
-> conventions and agreed contracts so both developers can work in parallel.
+> **Status: ✅ Current through Phases 1–14 + auth hardening.** In development, FastAPI's
+> OpenAPI UI (`/docs`) is the live contract reference. In production (`APP_ENV=production`),
+> `/docs` and `/api/v1/openapi.json` are disabled.
 
 ## 1. Conventions
 
@@ -104,22 +104,31 @@ before the frontend work for that area starts.
 | `csrf` (prod: `__Host-csrf`) | no | Raw CSRF token; JS sends it as `X-CSRF-Token` on POST/PUT/PATCH/DELETE |
 
 `Origin` must equal `APP_ORIGIN` on state-changing requests in production. Login requires a
-verified email (`email_verified_at`). Register creates an unverified account and emails a
-one-time link to `{APP_ORIGIN}/verify-email.html?token=...` (Mailpit inbox in development:
+verified email (`email_verified_at`). Unverified accounts receive the same generic
+`Invalid email or password.` response as a bad password (no verification oracle). Register
+creates an unverified account and emails a one-time link to
+`{APP_ORIGIN}/verify-email.html?token=...` (Mailpit inbox in development:
 http://127.0.0.1:8025).
+
+**Abuse throttles (in addition to per-email login lockout):** `POST /auth/register`,
+`POST /auth/password-reset/request`, and `POST /auth/login` are rate-limited per client IP
+(and password-reset also per email). Exceeding the limit returns `429` with
+`error.code = TOO_MANY_REQUESTS`, `details.retry_after_seconds`, and a `Retry-After` header.
+In production set `TRUST_PROXY_HEADERS=true` so limits see the real client behind Caddy.
 
 ### Auth bodies (steps 3.2–3.3)
 
 `POST /auth/register` → `201` `{ "user": { id, email, display_name, role, ui_language, email_verified_at }, "message": "..." }`
-(or `503` if the verification email cannot be sent — the account is not kept)
+(or `503` if the verification email cannot be sent — the account is not kept; or `429` if IP limited)
 
 `POST /auth/verify-email` `{ "token": "..." }` → `200` `{ "user": { ... } }` with `email_verified_at` set
 
 `POST /auth/login` → `200` `{ "user": { ... } }` + Set-Cookie for session and csrf
+(or `401` / `429` for lockout or IP throttle)
 
 `GET /auth/me` → `200` `{ "user": { ... } }`
 
-`POST /auth/logout` → `204` (requires CSRF) + clears cookies
+`POST /auth/logout` → `204` (requires CSRF) + clears cookies (Secure / `__Host-` flags matched)
 
 ## 4. Subjects and documents (Phase 4 contracts)
 
