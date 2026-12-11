@@ -44,9 +44,12 @@ export default {
   'nav.notes': 'Notes',
   'nav.quizzes': 'Quizzes',
   'nav.flashcards': 'Flashcards',
-  'nav.progress': 'Progress',
   'nav.account': 'Account',
   'nav.admin': 'Administration',
+
+  'study.subjectLabel': 'Subject',
+  'study.pickSubject': 'Choose a subject…',
+  'study.needSubjectPick': 'Select a subject before generating.',
 
   'auth.loginDocumentTitle': 'Log in — AI Study Assistant',
   'auth.loginTitle': 'Log in',

@@ -100,6 +100,18 @@ class Settings(BaseSettings):
         default=Path("data/uploads"),
         description="Root directory for stored uploads (ADR 0007).",
     )
+    document_upload_max_concurrent: int = Field(
+        default=4,
+        ge=1,
+        le=64,
+        description="Max concurrent upload handlers per app process (memory DoS control).",
+    )
+    document_extract_timeout_seconds: float = Field(
+        default=120.0,
+        ge=5.0,
+        le=600.0,
+        description="Wall-clock timeout for PDF/DOCX/PPTX text extraction in the worker.",
+    )
 
     # Background worker (ADR 0004, NFR-REL-1).
     worker_poll_interval_seconds: float = Field(default=2.0, ge=0.1, le=60)

@@ -10,6 +10,7 @@ import { mountAppShell } from '../components/app-shell.js';
 import { t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
+import { renderMarkdown } from '../utils/markdown.js';
 
 const newChatButton = document.getElementById('new-chat');
 const listLoading = document.getElementById('chat-list-loading');
@@ -131,7 +132,20 @@ function sourceList(sources) {
   return el('ul', { className: 'chat-sources' }, children);
 }
 
+function fillMessageBody(body, role, content) {
+  body.replaceChildren();
+  if (role === 'assistant') {
+    body.classList.add('md-content');
+    body.append(renderMarkdown(content));
+  } else {
+    body.classList.remove('md-content');
+    body.textContent = content;
+  }
+}
+
 function appendMessage({ role, content, sources = [] }) {
+  const body = el('div', { className: 'chat-message__body' });
+  fillMessageBody(body, role, content);
   const bubble = el(
     'article',
     {
@@ -139,7 +153,7 @@ function appendMessage({ role, content, sources = [] }) {
     },
     [
       el('p', { className: 'chat-message__role', text: t(`chat.role.${role}`) }),
-      el('div', { className: 'chat-message__body', text: content }),
+      body,
       sourceList(sources),
     ],
   );
@@ -150,7 +164,7 @@ function appendMessage({ role, content, sources = [] }) {
 
 function updateAssistantBubble(bubble, content, sources) {
   const body = bubble.querySelector('.chat-message__body');
-  if (body) body.textContent = content;
+  if (body) fillMessageBody(body, 'assistant', content);
   const existing = bubble.querySelector('.chat-sources');
   existing?.remove();
   const list = sourceList(sources);

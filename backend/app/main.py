@@ -6,6 +6,7 @@ Run in development (from the project root):
 
 import logging
 import mimetypes
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -89,6 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.chat = create_chat_client(settings)
     app.state.web_search = create_web_search_client(settings)
     app.state.rate_limiter = InMemoryRateLimiter()
+    app.state.upload_gate = threading.BoundedSemaphore(settings.document_upload_max_concurrent)
 
     register_exception_handlers(app)
     app.add_middleware(

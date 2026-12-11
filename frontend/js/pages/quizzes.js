@@ -1,5 +1,4 @@
 import { requireAuth } from '../api/auth.js';
-import { listSubjects } from '../api/documents.js';
 import {
   createQuiz,
   deleteQuiz,
@@ -12,11 +11,13 @@ import { mountAppShell } from '../components/app-shell.js';
 import { t } from '../i18n/index.js';
 import { el } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
+import { populateSubjectSelect, selectedSubjectId } from '../utils/study-scope.js';
 
 const listEl = document.getElementById('quizzes-list');
 const panelEl = document.getElementById('quiz-panel');
 const errorEl = document.getElementById('quizzes-error');
 const generateButton = document.getElementById('generate-quiz');
+const subjectSelect = document.getElementById('quiz-subject');
 
 function showError(message) {
   errorEl.textContent = message;
@@ -140,14 +141,14 @@ async function takeQuiz(quizId) {
 
 generateButton.addEventListener('click', async () => {
   showError('');
+  const subjectId = selectedSubjectId(subjectSelect);
+  if (!subjectId) {
+    showError(t('study.needSubjectPick'));
+    return;
+  }
   generateButton.disabled = true;
   try {
-    const subjects = (await listSubjects()).items;
-    if (!subjects.length) {
-      showError(t('quizzes.needSubject'));
-      return;
-    }
-    await createQuiz(subjects[0].id, null, 5);
+    await createQuiz(subjectId, null, 5);
     await load();
   } catch (error) {
     showError(errorMessage(error));
@@ -159,6 +160,7 @@ generateButton.addEventListener('click', async () => {
 const user = await requireAuth();
 mountAppShell({ activeNav: 'quizzes', titleKey: 'quizzes.documentTitle', user });
 try {
+  await populateSubjectSelect(subjectSelect);
   await load();
   const deepLinkId = new URLSearchParams(window.location.search).get('id');
   if (deepLinkId) {

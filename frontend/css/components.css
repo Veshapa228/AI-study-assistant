@@ -1265,6 +1265,65 @@ a.nav-link:hover {
   line-height: var(--text-body-md-line);
 }
 
+.chat-message__body.md-content {
+  white-space: normal;
+}
+
+.md-content > :first-child {
+  margin-top: 0;
+}
+
+.md-content > :last-child {
+  margin-bottom: 0;
+}
+
+.md-heading {
+  margin: var(--space-sm) 0 var(--space-xs);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.md-p {
+  margin: 0 0 var(--space-sm);
+}
+
+.md-list {
+  margin: 0 0 var(--space-sm);
+  padding-left: 1.25rem;
+}
+
+.md-code {
+  margin: 0 0 var(--space-sm);
+  padding: var(--space-sm);
+  overflow-x: auto;
+  border-radius: var(--radius);
+  background: var(--color-surface-muted, var(--color-bg));
+  font-size: 0.9em;
+}
+
+.md-cite {
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.study-generate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.study-generate__select {
+  min-width: 12rem;
+  max-width: 100%;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+
 .chat-sources {
   list-style: none;
   margin: var(--space-xs) 0 0;
@@ -1361,6 +1420,10 @@ a.nav-link:hover {
   white-space: pre-wrap;
   font: inherit;
   overflow-wrap: anywhere;
+}
+
+.study-card__body.md-content {
+  white-space: normal;
 }
 
 .study-card__actions {

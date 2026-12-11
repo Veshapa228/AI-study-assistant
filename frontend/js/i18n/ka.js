@@ -44,9 +44,12 @@ export default {
   'nav.notes': 'კონსპექტები',
   'nav.quizzes': 'ქვიზები',
   'nav.flashcards': 'ბარათები',
-  'nav.progress': 'პროგრესი',
   'nav.account': 'ანგარიში',
   'nav.admin': 'ადმინისტრირება',
+
+  'study.subjectLabel': 'საგანი',
+  'study.pickSubject': 'აირჩიეთ საგანი…',
+  'study.needSubjectPick': 'გენერაციამდე აირჩიეთ საგანი.',
 
   'auth.loginDocumentTitle': 'შესვლა — AI Study Assistant',
   'auth.loginTitle': 'შესვლა',

@@ -1,15 +1,16 @@
 import { requireAuth } from '../api/auth.js';
-import { listSubjects } from '../api/documents.js';
 import { createDeck, deleteDeck, listDecks, reviewCard, reviewSession } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { t } from '../i18n/index.js';
 import { el } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
+import { populateSubjectSelect, selectedSubjectId } from '../utils/study-scope.js';
 
 const listEl = document.getElementById('decks-list');
 const panelEl = document.getElementById('review-panel');
 const errorEl = document.getElementById('flashcards-error');
 const generateButton = document.getElementById('generate-deck');
+const subjectSelect = document.getElementById('deck-subject');
 
 /** @type {Array<object>} */
 let queue = [];
@@ -151,14 +152,14 @@ async function answer(known) {
 
 generateButton.addEventListener('click', async () => {
   showError('');
+  const subjectId = selectedSubjectId(subjectSelect);
+  if (!subjectId) {
+    showError(t('study.needSubjectPick'));
+    return;
+  }
   generateButton.disabled = true;
   try {
-    const subjects = (await listSubjects()).items;
-    if (!subjects.length) {
-      showError(t('flashcards.needSubject'));
-      return;
-    }
-    await createDeck(subjects[0].id, null, 8);
+    await createDeck(subjectId, null, 8);
     await load();
   } catch (error) {
     showError(errorMessage(error));
@@ -170,6 +171,7 @@ generateButton.addEventListener('click', async () => {
 const user = await requireAuth();
 mountAppShell({ activeNav: 'flashcards', titleKey: 'flashcards.documentTitle', user });
 try {
+  await populateSubjectSelect(subjectSelect);
   await load();
   const deepLinkId = new URLSearchParams(window.location.search).get('id');
   if (deepLinkId) {

@@ -38,4 +38,11 @@ def test_validate_password_strength_rejects_short() -> None:
 
 
 def test_validate_password_strength_accepts_minimum() -> None:
-    validate_password_strength("a" * MIN_PASSWORD_LENGTH)
+    validate_password_strength("a" * (MIN_PASSWORD_LENGTH - 1) + "1")
+
+
+def test_validate_password_strength_rejects_common_and_letter_only() -> None:
+    with pytest.raises(ValidationError):
+        validate_password_strength("correcthorsebatterystaple")
+    with pytest.raises(ValidationError):
+        validate_password_strength("a" * MIN_PASSWORD_LENGTH)

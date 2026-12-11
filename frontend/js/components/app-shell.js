@@ -16,7 +16,6 @@ const NAV_ITEMS = [
   { id: 'notes', href: '/notes.html', icon: 'description' },
   { id: 'quizzes', href: '/quizzes.html', icon: 'quiz' },
   { id: 'flashcards', href: '/flashcards.html', icon: 'style' },
-  { id: 'progress', href: '/', icon: 'insights' },
 ];
 const ACCOUNT_ITEM = { id: 'account', href: '/account.html', icon: 'account_circle' };
 const ADMIN_ITEM = { id: 'admin', href: '/admin.html', icon: 'dns' };
