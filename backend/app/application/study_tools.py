@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.chat import ChatClient, ChatMessage
 from app.ai.embeddings import EmbeddingClient
-from app.ai.prompts import PromptExcerpt
+from app.ai.prompts import PromptExcerpt, limit_excerpts_by_chars
 from app.ai.study_prompts import (
     build_flashcards_prompt,
     build_notes_prompt,
@@ -526,8 +526,8 @@ class StudyToolsService:
             subject_id=subject_id if document_id is None else None,
         )
         max_distance = self._settings.retrieval_max_cosine_distance
-        excerpts: list[PromptExcerpt] = []
-        chunk_ids: list[uuid.UUID] = []
+        raw: list[PromptExcerpt] = []
+        raw_ids: list[uuid.UUID] = []
         for rank, hit in enumerate(
             [item for item in hits if item.distance <= max_distance], start=1
         ):
@@ -535,8 +535,12 @@ class StudyToolsService:
             label = document.original_filename if document else "Document"
             if hit.chunk.page_start is not None:
                 label = f"{label} · p.{hit.chunk.page_start}"
-            excerpts.append(PromptExcerpt(index=rank, label=label, content=hit.chunk.content))
-            chunk_ids.append(hit.chunk.id)
+            raw.append(PromptExcerpt(index=rank, label=label, content=hit.chunk.content))
+            raw_ids.append(hit.chunk.id)
+        excerpts = limit_excerpts_by_chars(raw, self._settings.retrieval_max_excerpt_chars)
+        # Keep chunk ids aligned with the (possibly truncated) excerpt list by label order.
+        label_to_id = {item.label: chunk_id for item, chunk_id in zip(raw, raw_ids, strict=True)}
+        chunk_ids = [label_to_id[item.label] for item in excerpts if item.label in label_to_id]
         return excerpts, chunk_ids
 
     def _complete(

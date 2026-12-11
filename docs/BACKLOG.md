@@ -1,14 +1,14 @@
 # Living backlog — post-spec polish
 
 Track follow-ups that are **not** numbered MASTER_SPEC phases. Update this file
-when items land or when priorities change. Do not leave findings only in
-`PROJECT_AUDIT_REPORT.md`.
+when items land or when priorities change.
 
 ## Done in `feature/post-audit-improvements`
 
 | Item | Notes |
 |---|---|
-| PROJECT_PROGRESS truth | Marked phases 1–14 + security P1 complete |
+| Repo hygiene | Removed `.cursor/`, audit report, and root progress tracker from Git |
+| Cost controls | `gpt-5.6-luna`, max completion tokens, history trim, RAG caps, global daily cap |
 | Caddy X-Forwarded-For overwrite | Real client IP for auth rate limits |
 | Stream uploads + concurrency gate | Disk spool + `document_upload_max_concurrent` |
 | Extract timeout | `document_extract_timeout_seconds` around parsers |

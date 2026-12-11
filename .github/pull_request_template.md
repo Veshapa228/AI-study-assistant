@@ -17,7 +17,7 @@ Requirements: <!-- e.g. FR-AUTH-1, or "none (tooling)" -->
 - [ ] Database changes come with a reviewed Alembic migration (`upgrade` and `downgrade`)
 - [ ] API contract changes are reflected in `docs/API_INTEGRATION.md` and the frontend
 - [ ] New interface text exists in both `en.js` and `ka.js`
-- [ ] Documentation and `PROJECT_PROGRESS.md` updated
+- [ ] Documentation updated (`docs/` / README when behaviour or ops change)
 - [ ] Screenshots attached for visible UI changes
 
 ## Notes for the reviewer

@@ -57,7 +57,7 @@ and answers in English or Georgian.
 | FR-CHAT-2 | Answers are grounded strictly in the user's documents and include citations (document name + page or slide). | Every citation references a chunk owned by the user that was included in the prompt. |
 | FR-CHAT-3 | When the documents do not contain the answer, the assistant says so. | No fabricated answer when retrieval finds no sufficiently relevant content. |
 | FR-CHAT-4 | Optional per-question "Search the web too" toggle. | Web results appear in a separate section titled "I also found this outside your provided files", only from allowlisted domains, with links. Off by default. |
-| FR-CHAT-5 | Answers are in the language of the question (English or Georgian). | A Georgian question receives a Georgian answer, regardless of document language. |
+| FR-CHAT-5 | When the account UI language is Georgian, answers default to Georgian; otherwise answers follow the question language (English or Georgian). If the user clearly asks for another language, follow that. | A Georgian-UI student gets Georgian answers by default; an English question under an English UI gets an English answer. |
 | FR-CHAT-6 | Streaming responses and saved history. | Tokens stream to the browser. Conversations can be listed, renamed, and deleted. |
 
 ### 2.4 Study tools, progress, and usage
@@ -79,7 +79,7 @@ Web search is used **only in chat**; study tools use only the user's documents.
 
 | ID | Requirement | Acceptance criteria |
 |---|---|---|
-| FR-I18N-1 | Interface in English and Georgian. | All interface text, validation and error messages, and emails exist in both languages. The choice is saved on the account and applies on every device and in emails; before login the browser's preferred language is used (Georgian if preferred, otherwise English) and can be switched. Dates and numbers are formatted for the chosen language. The interface language does not change the language of AI answers (FR-CHAT-5). |
+| FR-I18N-1 | Interface in English and Georgian. | All interface text, validation and error messages, and emails exist in both languages. The choice is saved on the account and applies on every device and in emails; before login the browser's preferred language is used (Georgian if preferred, otherwise English) and can be switched. Dates and numbers are formatted for the chosen language. The interface language also influences default AI answer language (FR-CHAT-5). |
 | FR-UI-1 | Light and dark themes. | Follows the operating system preference until the user chooses; the choice is remembered in the browser (not sent to the server). Both themes meet WCAG AA contrast. |
 | FR-SEARCH-1 | Global search across the user's own materials. | Matches the names and titles of subjects, documents, notes, quizzes, and flashcard decks; case-insensitive; works for Georgian text. Returns only the user's own items, grouped by type, each linking to the item. Searching inside document text is the job of chat (FR-CHAT-1). |
 | FR-NOTIF-1 | In-app notifications for background work. | A notification is created when a document finishes processing or fails, and when generated notes, quizzes, or flashcard decks are ready or fail. Users see an unread count and can list notifications, mark one or all as read, and delete them. Notifications are private to their owner. No email notifications. |

@@ -13,7 +13,13 @@ from sqlalchemy.orm import Session
 
 from app.ai.chat import ChatClient, ChatMessage
 from app.ai.embeddings import EmbeddingClient
-from app.ai.prompts import PromptExcerpt, PromptWebHit, build_system_prompt
+from app.ai.prompts import (
+    PromptExcerpt,
+    PromptWebHit,
+    build_context_blocks,
+    limit_excerpts_by_chars,
+    static_system_instructions,
+)
 from app.ai.web_search import WebSearchClient
 from app.application.retrieval import RetrievalService
 from app.application.usage_quotas import UsageQuotaService
@@ -21,10 +27,11 @@ from app.config.settings import Settings
 from app.data.models.conversation import Conversation, Message, MessageSource
 from app.data.models.document import Document
 from app.data.models.usage import LlmUsage
+from app.data.models.user import User
 from app.data.repositories.conversations import ConversationRepository, MessageRepository
 from app.data.repositories.documents import DocumentRepository
 from app.data.repositories.subjects import SubjectRepository
-from app.domain.enums import ConversationScope, MessageRole, SourceType
+from app.domain.enums import ConversationScope, MessageRole, SourceType, UiLanguage
 from app.domain.exceptions import (
     DomainError,
     NotFoundError,
@@ -33,7 +40,14 @@ from app.domain.exceptions import (
 
 logger = logging.getLogger(__name__)
 
-MAX_HISTORY_MESSAGES = 12
+_TRUNCATED_EN = (
+    "The answer was cut off because it reached the length limit. "
+    "Please ask a shorter or more focused question and try again."
+)
+_TRUNCATED_KA = (
+    "პასუხი შეწყდა სიგრძის ლიმიტის გამო. "
+    "გთხოვთ, დასვათ უფრო მოკლე ან უფრო კონკრეტული კითხვა და სცადოთ თავიდან."
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +66,8 @@ class StreamedAnswer:
     citations: list[CitationView]
     input_tokens: int
     output_tokens: int
+    truncated: bool = False
+    reasoning_tokens: int = 0
 
 
 class ChatService:
@@ -159,16 +175,13 @@ class ChatService:
 
         conversation = self.get_conversation(user_id, conversation_id)
         allowlist = self._settings.web_search_allowlist_domains
-        # Fail closed before persisting the turn so VALIDATION_ERROR is not swallowed
-        # by the soft-fail Exception handler below (PR review / ADR 0011).
-        if web_search and not allowlist:
+        if web_search and (self._settings.web_search_provider == "disabled" or not allowlist):
             raise ValidationError(
-                "Web search is disabled because no allowlisted domains are configured.",
+                "Web search is disabled.",
                 details={"field": "web_search"},
             )
 
         quotas = UsageQuotaService(self._session, self._settings)
-        # Fail before persisting the turn so a blocked request does not create orphan messages.
         quotas.ensure_chat_quota(user_id)
         quotas.ensure_embedding_quota(user_id)
 
@@ -183,6 +196,8 @@ class ChatService:
             conversation.title = question[:80]
         conversation.updated_at = datetime.now(UTC)
 
+        ui_language = self._ui_language(user_id)
+
         try:
             hits = self._retrieval.search(
                 user_id,
@@ -193,20 +208,29 @@ class ChatService:
             )
             max_distance = self._settings.retrieval_max_cosine_distance
             relevant = [hit for hit in hits if hit.distance <= max_distance]
-            excerpts: list[PromptExcerpt] = []
-            citations: list[CitationView] = []
+            raw_excerpts: list[PromptExcerpt] = []
             for rank, hit in enumerate(relevant, start=1):
                 label = self._source_label(hit.chunk.document_id, hit.chunk.page_start)
-                excerpts.append(PromptExcerpt(index=rank, label=label, content=hit.chunk.content))
-                citations.append(
-                    CitationView(
-                        rank=rank,
-                        source_type=SourceType.DOCUMENT.value,
-                        source_label=label,
-                        chunk_id=hit.chunk.id,
-                        url=None,
-                    )
+                raw_excerpts.append(
+                    PromptExcerpt(index=rank, label=label, content=hit.chunk.content)
                 )
+            excerpts = limit_excerpts_by_chars(
+                raw_excerpts, self._settings.retrieval_max_excerpt_chars
+            )
+            label_to_chunk = {
+                self._source_label(hit.chunk.document_id, hit.chunk.page_start): hit.chunk.id
+                for hit in relevant
+            }
+            citations = [
+                CitationView(
+                    rank=item.index,
+                    source_type=SourceType.DOCUMENT.value,
+                    source_label=item.label,
+                    chunk_id=label_to_chunk.get(item.label),
+                    url=None,
+                )
+                for item in excerpts
+            ]
 
             web_prompt_hits: list[PromptWebHit] = []
             if web_search:
@@ -237,12 +261,17 @@ class ChatService:
                     next_rank += 1
 
             history = self._messages.recent_for_conversation(
-                conversation.id, limit=MAX_HISTORY_MESSAGES
+                conversation.id, limit=self._settings.chat_history_messages
             )
+            # Static system first (prompt caching), then variable RAG context.
             chat_messages = [
                 ChatMessage(
                     role="system",
-                    content=build_system_prompt(excerpts, web_prompt_hits or None),
+                    content=static_system_instructions(ui_language=ui_language),
+                ),
+                ChatMessage(
+                    role="system",
+                    content=build_context_blocks(excerpts, web_prompt_hits or None),
                 ),
             ]
             for message in history:
@@ -254,17 +283,24 @@ class ChatService:
                 chat_messages.append(ChatMessage(role=role, content=message.content))
             chat_messages.append(ChatMessage(role="user", content=question))
 
+            stream = self._chat.stream(chat_messages)
             parts: list[str] = []
-            for delta in self._chat.stream(chat_messages):
+            for delta in stream:
                 parts.append(delta)
                 yield delta
-            answer_text = "".join(parts).strip()
-            if not answer_text:
-                answer_text = (
-                    "I could not find that in your uploaded materials. "
-                    "Try asking about a topic that appears in your documents."
-                )
-                yield answer_text
+            usage = stream.usage
+            truncated = bool(usage and usage.truncated)
+            if truncated:
+                # Persist/display a clear notice instead of a partial answer.
+                answer_text = _TRUNCATED_KA if ui_language == UiLanguage.KA.value else _TRUNCATED_EN
+            else:
+                answer_text = "".join(parts).strip()
+                if not answer_text:
+                    answer_text = (
+                        "I could not find that in your uploaded materials. "
+                        "Try asking about a topic that appears in your documents."
+                    )
+                    yield answer_text
 
             assistant = Message(
                 conversation_id=conversation.id,
@@ -285,8 +321,22 @@ class ChatService:
                 for citation in citations
             ]
             self._messages.add_sources(source_rows)
-            input_tokens = sum(max(1, len(m.content.split())) for m in chat_messages)
-            output_tokens = max(1, len(answer_text.split()))
+            input_tokens = usage.input_tokens if usage else 0
+            output_tokens = usage.output_tokens if usage else 0
+            reasoning_tokens = usage.reasoning_tokens if usage else 0
+            if input_tokens == 0 and output_tokens == 0:
+                # Fake / missing usage fallback (still count something for quotas in tests).
+                input_tokens = sum(max(1, len(m.content.split())) for m in chat_messages)
+                output_tokens = max(1, len(answer_text.split()))
+            logger.info(
+                "chat usage user=%s model=%s prompt=%s completion=%s reasoning=%s finish=%s",
+                user_id,
+                self._chat.model,
+                input_tokens,
+                output_tokens,
+                reasoning_tokens,
+                usage.finish_reason if usage else None,
+            )
             self._session.add(
                 LlmUsage(
                     user_id=user_id,
@@ -304,12 +354,20 @@ class ChatService:
                 citations=citations,
                 input_tokens=input_tokens,
                 output_tokens=output_tokens,
+                truncated=truncated,
+                reasoning_tokens=reasoning_tokens,
             )
         except DomainError as exc:
             yield exc
         except Exception as exc:
             logger.exception("Chat generation failed for conversation %s", conversation_id)
             yield exc
+
+    def _ui_language(self, user_id: uuid.UUID) -> str:
+        user = self._session.get(User, user_id)
+        if user is None:
+            return UiLanguage.EN.value
+        return user.ui_language or UiLanguage.EN.value
 
     def _validate_scope(
         self,

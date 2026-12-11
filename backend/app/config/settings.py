@@ -12,7 +12,7 @@ LogFormat = Literal["text", "json"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 EmbeddingProvider = Literal["cohere", "fake"]
 ChatProvider = Literal["openai", "fake"]
-WebSearchProvider = Literal["tavily", "fake"]
+WebSearchProvider = Literal["tavily", "fake", "disabled"]
 
 # Educational / reference hosts for FR-CHAT-4 (override with WEB_SEARCH_ALLOWLIST).
 _DEFAULT_WEB_SEARCH_ALLOWLIST = (
@@ -137,19 +137,42 @@ class Settings(BaseSettings):
     cohere_api_key: SecretStr | None = None
     # Soft monthly embedding token budget per user (NFR-COST-1).
     embedding_monthly_token_quota: int = Field(default=2_000_000, ge=1000)
-    retrieval_default_limit: int = Field(default=8, ge=1, le=50)
+    retrieval_default_limit: int = Field(
+        default=6,
+        ge=1,
+        le=50,
+        description="Max chunks retrieved for RAG (top_k).",
+    )
     # Cosine distance upper bound (0 = identical, 2 = opposite). Fake embedder is noisy.
     retrieval_max_cosine_distance: float = Field(default=1.25, ge=0.0, le=2.0)
+    retrieval_max_excerpt_chars: int = Field(
+        default=6000,
+        ge=500,
+        le=50_000,
+        description="Max total characters of retrieved chunk text injected into the prompt.",
+    )
 
     # Chat LLM (ADR 0010).
     chat_provider: ChatProvider = "openai"
-    chat_model: str = "gpt-6-luna"
+    chat_model: str = "gpt-5.6-luna"
     chat_timeout_seconds: float = Field(default=120.0, ge=5.0, le=600.0)
-    chat_reasoning_effort: str = "none"
+    # low = better tutoring quality; shares max_completion_tokens with visible text.
+    chat_reasoning_effort: str = "low"
+    # Shared budget for reasoning + visible tokens. 1200 is safer than 600 with effort=low.
+    chat_max_completion_tokens: int = Field(default=1200, ge=64, le=8192)
+    chat_history_messages: int = Field(
+        default=6,
+        ge=2,
+        le=40,
+        description="Max prior messages (user+assistant) sent with each chat turn.",
+    )
     openai_api_key: SecretStr | None = None
     chat_monthly_token_quota: int = Field(default=500_000, ge=1000)
+    # Safety net across all users (UTC day). 0 disables.
+    chat_global_daily_token_limit: int = Field(default=2_000_000, ge=0)
 
     # Web search for optional chat enrichment (ADR 0011 / FR-CHAT-4).
+    # Use "disabled" in production to avoid requiring Tavily until web search is needed.
     web_search_provider: WebSearchProvider = "tavily"
     tavily_api_key: SecretStr | None = None
     web_search_timeout_seconds: float = Field(default=30.0, ge=1.0, le=120.0)
@@ -207,6 +230,7 @@ class Settings(BaseSettings):
             self.tavily_api_key is None or not self.tavily_api_key.get_secret_value().strip()
         ):
             raise ValueError("TAVILY_API_KEY is required in production when using Tavily")
+        # web_search_provider=disabled is allowed in production (no Tavily spend).
         if not self.trust_proxy_headers:
             raise ValueError(
                 "TRUST_PROXY_HEADERS must be true in production so auth rate limits "
