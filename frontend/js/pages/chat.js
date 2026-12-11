@@ -23,13 +23,20 @@ const chatError = document.getElementById('chat-error');
 const form = document.getElementById('chat-form');
 const input = document.getElementById('chat-input');
 const sendButton = document.getElementById('chat-send');
+const clearButton = document.getElementById('chat-clear');
 const webSearchToggle = document.getElementById('chat-web-search');
+const followupsEl = document.getElementById('chat-followups');
+const simplerButton = document.getElementById('chat-simpler');
+const deeperButton = document.getElementById('chat-deeper');
+const copyButton = document.getElementById('chat-copy');
 
 /** @type {Array<{id: string, title: string, scope_type: string, updated_at: string}>} */
 let conversations = [];
 /** @type {string|null} */
 let activeId = null;
 let sending = false;
+/** @type {string} */
+let lastAssistantText = '';
 
 function showChatError(message) {
   chatError.textContent = message;
@@ -46,7 +53,15 @@ function setSending(value) {
   sendButton.disabled = value;
   input.disabled = value;
   newChatButton.disabled = value;
+  if (clearButton) clearButton.disabled = value;
   if (webSearchToggle) webSearchToggle.disabled = value;
+  if (simplerButton) simplerButton.disabled = value;
+  if (deeperButton) deeperButton.disabled = value;
+  if (copyButton) copyButton.disabled = value;
+}
+
+function setFollowupsVisible(visible) {
+  if (followupsEl) followupsEl.hidden = !visible;
 }
 
 function conversationItem(conversation) {
@@ -276,6 +291,7 @@ async function handleSubmit(event) {
     return;
   }
 
+  setFollowupsVisible(false);
   appendMessage({ role: 'user', content });
   input.value = '';
   const assistantBubble = appendMessage({ role: 'assistant', content: '' });
@@ -296,8 +312,17 @@ async function handleSubmit(event) {
         sources = items;
         updateAssistantBubble(assistantBubble, answer, sources);
       },
-      onDone() {
-        // Refresh title if the backend renamed "New chat".
+      onDone(payload) {
+        if (payload?.truncated && typeof payload.content === 'string') {
+          answer = payload.content;
+          updateAssistantBubble(assistantBubble, answer, []);
+          showChatError(t('chat.truncated'));
+        } else if (typeof payload?.content === 'string' && payload.content && !answer) {
+          answer = payload.content;
+          updateAssistantBubble(assistantBubble, answer, sources);
+        }
+        lastAssistantText = answer;
+        setFollowupsVisible(Boolean(answer));
         void loadConversations().then(() => {
           const current = conversations.find((item) => item.id === conversationId);
           if (current) panelTitle.textContent = current.title;
@@ -309,6 +334,7 @@ async function handleSubmit(event) {
         if (!answer) {
           updateAssistantBubble(assistantBubble, t('chat.failedAnswer'), []);
         }
+        setFollowupsVisible(false);
       },
     });
   } catch (error) {
@@ -316,14 +342,49 @@ async function handleSubmit(event) {
     if (!answer) {
       updateAssistantBubble(assistantBubble, t('chat.failedAnswer'), []);
     }
+    setFollowupsVisible(false);
   } finally {
     setSending(false);
     input.focus();
   }
 }
 
+async function sendPreset(prompt) {
+  if (sending) return;
+  input.value = prompt;
+  form.requestSubmit();
+}
+
 newChatButton.addEventListener('click', () => {
+  setFollowupsVisible(false);
+  lastAssistantText = '';
   void startNewChat();
+});
+clearButton?.addEventListener('click', () => {
+  if (sending) return;
+  clearMessages();
+  lastAssistantText = '';
+  setFollowupsVisible(false);
+  showChatError('');
+  input.focus();
+});
+simplerButton?.addEventListener('click', () => {
+  void sendPreset(t('chat.explainSimpler'));
+});
+deeperButton?.addEventListener('click', () => {
+  void sendPreset(t('chat.goDeeper'));
+});
+copyButton?.addEventListener('click', async () => {
+  if (!lastAssistantText) return;
+  try {
+    await navigator.clipboard.writeText(lastAssistantText);
+    copyButton.textContent = t('chat.copied');
+    window.setTimeout(() => {
+      copyButton.textContent = t('chat.copyAnswer');
+    }, 1500);
+  } catch {
+    showChatError(t('error.generic'));
+  }
 });
 form.addEventListener('submit', (event) => {
   void handleSubmit(event);

@@ -74,9 +74,24 @@
                 <p class="text-body-sm text-muted" data-i18n="chat.readySubtitle">
                   Answers come only from your uploaded documents, with citations.
                 </p>
+                <p class="text-body-sm text-muted chat-disclaimer" data-i18n="chat.disclaimer">
+                  AI answers can contain mistakes — check important facts in your materials.
+                </p>
               </div>
 
               <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+
+              <div id="chat-followups" class="chat-followups" hidden>
+                <button type="button" id="chat-simpler" class="button button--secondary button--sm">
+                  <span data-i18n="chat.explainSimpler">Explain simpler</span>
+                </button>
+                <button type="button" id="chat-deeper" class="button button--secondary button--sm">
+                  <span data-i18n="chat.goDeeper">Go deeper</span>
+                </button>
+                <button type="button" id="chat-copy" class="button button--secondary button--sm">
+                  <span data-i18n="chat.copyAnswer">Copy answer</span>
+                </button>
+              </div>
 
               <p id="chat-error" class="form-error" role="alert" hidden></p>
 
@@ -98,14 +113,24 @@
                     <input type="checkbox" id="chat-web-search" name="web_search" />
                     <span data-i18n="chat.webSearch">Search the web too</span>
                   </label>
-                  <button
-                    type="submit"
-                    id="chat-send"
-                    class="button button--primary"
-                    data-i18n="chat.send"
-                  >
-                    Send
-                  </button>
+                  <div class="chat-composer__buttons">
+                    <button
+                      type="button"
+                      id="chat-clear"
+                      class="button button--secondary"
+                      data-i18n="chat.clearChat"
+                    >
+                      Clear chat
+                    </button>
+                    <button
+                      type="submit"
+                      id="chat-send"
+                      class="button button--primary"
+                      data-i18n="chat.send"
+                    >
+                      Send
+                    </button>
+                  </div>
                 </div>
               </form>
             </section>

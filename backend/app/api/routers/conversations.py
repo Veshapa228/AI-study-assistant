@@ -216,9 +216,12 @@ def post_message(
                         "done",
                         {
                             "message_id": str(item.message_id),
+                            "content": item.content,
+                            "truncated": item.truncated,
                             "usage": {
                                 "input_tokens": item.input_tokens,
                                 "output_tokens": item.output_tokens,
+                                "reasoning_tokens": item.reasoning_tokens,
                             },
                         },
                     )

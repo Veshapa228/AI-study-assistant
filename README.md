@@ -6,9 +6,9 @@ flashcards, and learning-progress tracking.
 
 ## Status
 
-**Phases 1–14 complete** (foundation through Playwright auth E2E). Spec features are
-implemented; remaining work is operational hardening, broader E2E, and UX polish.
-See [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md) and [`PROJECT_AUDIT_REPORT.md`](PROJECT_AUDIT_REPORT.md).
+**Phases 1–14 complete** (foundation through Playwright auth E2E), plus security hardening
+and cost/UX polish. Spec features are implemented. Remaining work is mainly ops (live VPS
+dry-run) and optional backlog items in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 
 ## Documentation
 
@@ -20,6 +20,7 @@ See [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md) and [`PROJECT_AUDIT_REPORT.md`]
 | [`docs/API_INTEGRATION.md`](docs/API_INTEGRATION.md) | API conventions and endpoint contracts |
 | [`docs/TESTING.md`](docs/TESTING.md) | Testing strategy |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Environments, containers, hosting |
+| [`docs/BACKLOG.md`](docs/BACKLOG.md) | Deferred polish and ops follow-ups |
 | [`docs/adr/`](docs/adr/) | Architecture Decision Records |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Git workflow for both developers |
 
@@ -59,5 +60,4 @@ server automatically. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 Two developers collaborating through this repository using feature branches and pull requests.
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) for setup, the daily workflow and review rules. Every
-pull request runs the CI checks described in [`docs/TESTING.md`](docs/TESTING.md). Project
-engineering rules live in `.cursor/rules/project.mdc`.
+pull request runs the CI checks described in [`docs/TESTING.md`](docs/TESTING.md).

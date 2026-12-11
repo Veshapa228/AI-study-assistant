@@ -1365,12 +1365,30 @@ a.nav-link:hover {
   font: inherit;
 }
 
+.chat-disclaimer {
+  margin: var(--space-xs) 0 0;
+}
+
+.chat-followups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0;
+}
+
 .chat-composer__actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
   flex-wrap: wrap;
+}
+
+.chat-composer__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-left: auto;
 }
 
 .chat-composer__web {

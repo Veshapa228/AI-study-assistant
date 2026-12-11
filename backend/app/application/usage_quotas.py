@@ -39,6 +39,7 @@ class UsageQuotaService:
 
     def ensure_chat_quota(self, user_id: uuid.UUID) -> None:
         self._lock_user(user_id)
+        self.ensure_global_daily_chat_quota()
         status = self.chat_status(user_id)
         if status.used >= status.limit:
             raise UsageQuotaExceededError(
@@ -49,6 +50,35 @@ class UsageQuotaService:
                     "used": status.used,
                     "limit": status.limit,
                     "period_start": status.period_start.isoformat(),
+                },
+            )
+
+    def ensure_global_daily_chat_quota(self) -> None:
+        """Site-wide UTC daily safety net (all users). Limit 0 disables the check."""
+        limit = self._settings.chat_global_daily_token_limit
+        if limit <= 0:
+            return
+        day_start = self._day_start()
+        used = int(
+            self._session.scalar(
+                select(
+                    func.coalesce(func.sum(LlmUsage.input_tokens + LlmUsage.output_tokens), 0)
+                ).where(
+                    LlmUsage.operation.in_(CHAT_OPERATIONS),
+                    LlmUsage.created_at >= day_start,
+                )
+            )
+            or 0
+        )
+        if used >= limit:
+            raise UsageQuotaExceededError(
+                "დღევანდელი ლიმიტი ამოიწურა, სცადეთ ხვალ. "
+                "Today's site-wide AI limit is reached; please try again tomorrow.",
+                details={
+                    "quota": "chat_global_daily",
+                    "used": used,
+                    "limit": limit,
+                    "period_start": day_start.isoformat(),
                 },
             )
 
@@ -122,3 +152,8 @@ class UsageQuotaService:
     def _month_start() -> datetime:
         now = datetime.now(UTC)
         return datetime(now.year, now.month, 1, tzinfo=UTC)
+
+    @staticmethod
+    def _day_start() -> datetime:
+        now = datetime.now(UTC)
+        return datetime(now.year, now.month, now.day, tzinfo=UTC)

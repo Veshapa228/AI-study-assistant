@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 from app.config.settings import Settings
@@ -19,10 +19,32 @@ class ChatMessage:
 
 @dataclass(frozen=True, slots=True)
 class ChatUsage:
+    """Token usage for one completion.
+
+    ``output_tokens`` is OpenAI ``completion_tokens`` (includes reasoning tokens).
+    """
+
     input_tokens: int
     output_tokens: int
     model: str
     provider: str
+    reasoning_tokens: int = 0
+    finish_reason: str | None = None
+
+    @property
+    def truncated(self) -> bool:
+        return self.finish_reason == "length"
+
+
+@dataclass
+class ChatStream:
+    """Iterable text deltas; ``usage`` is set after the iterator is exhausted."""
+
+    _deltas: Iterator[str]
+    usage: ChatUsage | None = field(default=None, init=False)
+
+    def __iter__(self) -> Iterator[str]:
+        yield from self._deltas
 
 
 class ChatClient(Protocol):
@@ -32,11 +54,11 @@ class ChatClient(Protocol):
     @property
     def provider(self) -> str: ...
 
-    def stream(self, messages: list[ChatMessage]) -> Iterator[str]:
-        """Yield text deltas; may raise ServiceUnavailableError."""
+    def stream(self, messages: list[ChatMessage]) -> ChatStream:
+        """Yield text deltas; attach final ``usage`` (incl. finish_reason) on the stream."""
 
     def complete(self, messages: list[ChatMessage]) -> tuple[str, ChatUsage]:
-        """Non-streaming completion used by the fake and for simple tests."""
+        """Non-streaming completion used by study tools and tests."""
 
 
 def create_chat_client(settings: Settings) -> ChatClient:
@@ -57,5 +79,6 @@ def create_chat_client(settings: Settings) -> ChatClient:
             model=settings.chat_model,
             timeout_seconds=settings.chat_timeout_seconds,
             reasoning_effort=settings.chat_reasoning_effort,
+            max_completion_tokens=settings.chat_max_completion_tokens,
         )
     raise ValueError(f"Unknown chat provider: {settings.chat_provider}")

@@ -5,9 +5,8 @@ GitHub is the single source of truth: Cursor subscriptions do not share chats, c
 Decisions are recorded in `docs/` (and `docs/adr/`) so both developers and their AI agents work
 from the same information.
 
-**Cursor rules:** both developers use the same file, `.cursor/rules/project.mdc`, from this
-repository. Do not create a second rules file. After `git pull`, Cursor picks up any updates
-automatically.
+Editor/AI rules (if you use Cursor) stay local — they are gitignored and not part of the
+public/portfolio repo surface.
 
 ## First-time setup (once per computer, PowerShell)
 
@@ -99,7 +98,8 @@ user-owned data is filtered by the authenticated user. Comment on the code, not 
 - **Database migrations:** only one developer creates a migration at a time — announce it first.
   Review every migration before merging.
 - **Lock files** (`uv.lock`, `package-lock.json`): never edit by hand; on conflict, regenerate them.
-- **Shared documents:** update `PROJECT_PROGRESS.md` in your pull request for your own task only.
+- **Shared documents:** update `docs/BACKLOG.md` or other `docs/` files when your change affects
+  status or ops guidance.
 - **Shared frontend files** (`tokens.css`, `components.css`, `app-shell.js`, `i18n/en.js`,
   `i18n/ka.js`) and `backend/app/main.py`: keep edits small and mention them in the pull request.
 - Pull `main` before starting any new task.
