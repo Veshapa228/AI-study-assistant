@@ -11,7 +11,7 @@ from typing import Literal
 
 from sqlalchemy.orm import Session
 
-from app.ai.chat import ChatClient, ChatMessage
+from app.ai.chat import ChatClient, ChatMessage, TokenCounts, estimate_tokens
 from app.ai.embeddings import EmbeddingClient
 from app.ai.prompts import PromptExcerpt, PromptWebHit, build_system_prompt
 from app.ai.web_search import WebSearchClient
@@ -255,7 +255,8 @@ class ChatService:
             chat_messages.append(ChatMessage(role="user", content=question))
 
             parts: list[str] = []
-            for delta in self._chat.stream(chat_messages):
+            reported: list[TokenCounts] = []
+            for delta in self._chat.stream(chat_messages, on_usage=reported.append):
                 parts.append(delta)
                 yield delta
             answer_text = "".join(parts).strip()
@@ -285,8 +286,11 @@ class ChatService:
                 for citation in citations
             ]
             self._messages.add_sources(source_rows)
-            input_tokens = sum(max(1, len(m.content.split())) for m in chat_messages)
-            output_tokens = max(1, len(answer_text.split()))
+            # Real provider counts when available; the word estimate undercounts (Georgian
+            # text especially), which would let users exceed their monthly quota.
+            counts = reported[-1] if reported else estimate_tokens(chat_messages, answer_text)
+            input_tokens = counts.input_tokens
+            output_tokens = counts.output_tokens
             self._session.add(
                 LlmUsage(
                     user_id=user_id,

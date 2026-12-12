@@ -109,6 +109,15 @@ class Settings(BaseSettings):
         le=10,
         description="Attempts per job before an unexpected error marks the document as failed.",
     )
+    processing_retry_backoff_seconds: float = Field(
+        default=30.0,
+        ge=0,
+        le=3600,
+        description=(
+            "Delay before a job that failed with a transient error is tried again; doubles with "
+            "each attempt so a short provider outage does not use up every attempt at once."
+        ),
+    )
     processing_stale_after_seconds: int = Field(
         default=15 * 60,
         ge=60,

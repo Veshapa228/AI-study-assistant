@@ -14,7 +14,7 @@ from typing import Any
 
 import httpx
 
-from app.ai.chat import ChatMessage, ChatUsage
+from app.ai.chat import ChatMessage, ChatUsage, TokenCounts, UsageCallback, estimate_tokens
 from app.domain.exceptions import ServiceUnavailableError
 
 OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions"
@@ -42,7 +42,9 @@ class OpenAIChatClient:
     def provider(self) -> str:
         return "openai"
 
-    def stream(self, messages: list[ChatMessage]) -> Iterator[str]:
+    def stream(
+        self, messages: list[ChatMessage], *, on_usage: UsageCallback | None = None
+    ) -> Iterator[str]:
         payload: dict[str, Any] = {
             "model": self._model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
@@ -82,6 +84,11 @@ class OpenAIChatClient:
                         chunk = json.loads(data)
                     except json.JSONDecodeError:
                         continue
+                    # With include_usage the last chunk has no choices and carries the real
+                    # token counts; the monthly quotas are charged with these.
+                    usage = _token_counts(chunk.get("usage"))
+                    if usage is not None and on_usage is not None:
+                        on_usage(usage)
                     choices = chunk.get("choices") or []
                     if not choices:
                         continue
@@ -96,12 +103,24 @@ class OpenAIChatClient:
 
     def complete(self, messages: list[ChatMessage]) -> tuple[str, ChatUsage]:
         parts: list[str] = []
-        for delta in self.stream(messages):
+        reported: list[TokenCounts] = []
+        for delta in self.stream(messages, on_usage=reported.append):
             parts.append(delta)
         text = "".join(parts)
+        counts = reported[-1] if reported else estimate_tokens(messages, text)
         return text, ChatUsage(
-            input_tokens=sum(max(1, len(m.content.split())) for m in messages),
-            output_tokens=max(1, len(text.split())),
+            input_tokens=counts.input_tokens,
+            output_tokens=counts.output_tokens,
             model=self._model,
             provider="openai",
         )
+
+
+def _token_counts(usage: Any) -> TokenCounts | None:
+    if not isinstance(usage, dict):
+        return None
+    prompt = usage.get("prompt_tokens")
+    completion = usage.get("completion_tokens")
+    if not isinstance(prompt, int) or not isinstance(completion, int):
+        return None
+    return TokenCounts(input_tokens=max(0, prompt), output_tokens=max(0, completion))

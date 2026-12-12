@@ -52,8 +52,33 @@ function renderContinue(item) {
   continueCard.hidden = false;
 }
 
+// Flame levels: the flame grows with every day and changes look at these day counts.
+const STREAK_TIERS = [1, 3, 7, 14, 30];
+const STREAK_FULL_SIZE_DAYS = 30;
+
+function renderStreak(days) {
+  const card = document.getElementById('streak-card');
+  const tier = STREAK_TIERS.filter((threshold) => days >= threshold).length;
+  // 0 days: a small ember. Then the flame grows a little each day up to full size at 30 days.
+  const growth = Math.min(days, STREAK_FULL_SIZE_DAYS) / STREAK_FULL_SIZE_DAYS;
+  const scale = days > 0 ? 0.4 + 0.6 * growth : 0.35;
+  card.dataset.tier = String(tier);
+  // CSSOM, not a style attribute: the CSP blocks inline styles.
+  card.style.setProperty('--flame-scale', scale.toFixed(3));
+
+  document.getElementById('stat-streak').textContent = String(days);
+  document.getElementById('stat-streak-unit').textContent = t(
+    days === 1 ? 'progress.streakDay' : 'progress.streakDays',
+  );
+  const next = STREAK_TIERS.find((threshold) => threshold > days);
+  const hint = document.getElementById('stat-streak-hint');
+  if (days === 0) hint.textContent = t('progress.streakStart');
+  else if (next === undefined) hint.textContent = t('progress.streakMax');
+  else hint.textContent = t('progress.streakNext', { count: next - days });
+}
+
 function renderStats(summary) {
-  document.getElementById('stat-streak').textContent = String(summary.streak_days);
+  renderStreak(summary.streak_days);
   document.getElementById('stat-due').textContent = String(summary.flashcards.due);
   document.getElementById('stat-known').textContent = String(summary.flashcards.known);
   document.getElementById('flash-total').textContent = String(summary.flashcards.total);
@@ -70,8 +95,8 @@ function renderActivity(days) {
       return el('div', { className: 'activity-chart__day' }, [
         el('div', {
           className: 'activity-chart__bar',
+          style: { height: `${Math.max(day.count > 0 ? 12 : 4, height)}%` },
           attrs: {
-            style: `height: ${Math.max(day.count > 0 ? 12 : 4, height)}%`,
             title: `${day.date}: ${day.count}`,
             'aria-label': t('progress.activityBar', { date: day.date, count: day.count }),
           },

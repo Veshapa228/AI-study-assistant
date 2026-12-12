@@ -60,12 +60,13 @@ def list_decks(
 ) -> DeckListOut:
     service = _service(request, session, settings)
     items, total = service.list_decks(auth.user.id, limit=limit, offset=offset)
+    counts = service.deck_card_counts([item.id for item in items])
     return DeckListOut(
         items=[
             _deck_out(
                 item,
-                card_count=len(service.deck_cards(item.id)),
-                due_count=service.due_count(item.id),
+                card_count=counts.get(item.id, (0, 0))[0],
+                due_count=counts.get(item.id, (0, 0))[1],
             )
             for item in items
         ],

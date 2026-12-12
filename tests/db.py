@@ -52,7 +52,13 @@ def alembic_config(test_database_url: str) -> Config:
 
 @pytest.fixture(scope="session")
 def migrated_database(alembic_config: Config, test_database_url: str) -> str:
-    """Bring the test database to the latest schema once per test session."""
+    """Start every test session from an empty database at the latest schema.
+
+    Tests register fixed e-mail addresses, so rows left by an earlier run (a single test file,
+    an interrupted run) made them fail with conflicts. Downgrading to the base first removes all
+    tables and data; it also exercises every migration's downgrade.
+    """
+    command.downgrade(alembic_config, "base")
     command.upgrade(alembic_config, "head")
     return test_database_url
 
@@ -70,6 +76,8 @@ def integration_settings(migrated_database: str) -> Settings:
         _env_file=None,
         app_env="test",
         database_url=migrated_database,
+        # Retries run immediately so tests can drive the worker loop without waiting.
+        processing_retry_backoff_seconds=0,
     )
 
 

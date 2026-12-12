@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
@@ -15,6 +15,25 @@ ChatRole = Literal["system", "user", "assistant"]
 class ChatMessage:
     role: ChatRole
     content: str
+
+
+@dataclass(frozen=True, slots=True)
+class TokenCounts:
+    """Token usage reported by the provider for one request."""
+
+    input_tokens: int
+    output_tokens: int
+
+
+UsageCallback = Callable[[TokenCounts], None]
+
+
+def estimate_tokens(messages: list[ChatMessage], answer: str) -> TokenCounts:
+    """Rough fallback (one token per word) when the provider reports no usage."""
+    return TokenCounts(
+        input_tokens=sum(max(1, len(m.content.split())) for m in messages),
+        output_tokens=max(1, len(answer.split())),
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,8 +51,14 @@ class ChatClient(Protocol):
     @property
     def provider(self) -> str: ...
 
-    def stream(self, messages: list[ChatMessage]) -> Iterator[str]:
-        """Yield text deltas; may raise ServiceUnavailableError."""
+    def stream(
+        self, messages: list[ChatMessage], *, on_usage: UsageCallback | None = None
+    ) -> Iterator[str]:
+        """Yield text deltas; may raise ServiceUnavailableError.
+
+        If the provider reports token usage, ``on_usage`` is called with it once, after the
+        last delta. Clients that cannot report usage never call it.
+        """
 
     def complete(self, messages: list[ChatMessage]) -> tuple[str, ChatUsage]:
         """Non-streaming completion used by the fake and for simple tests."""

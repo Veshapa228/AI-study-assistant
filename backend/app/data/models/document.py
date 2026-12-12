@@ -124,6 +124,8 @@ class ProcessingJob(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default=JobStatus.PENDING.value)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # A requeued job is not claimed again before this time (retry backoff); NULL = immediately.
+    run_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Exception class name or error code only; never document content.
     last_error: Mapped[str | None] = mapped_column(String(100))
 

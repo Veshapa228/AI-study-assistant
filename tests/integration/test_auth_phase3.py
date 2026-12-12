@@ -249,3 +249,55 @@ def test_admin_list_and_disable(auth_client: TestClient, migrated_database: str)
     )
     assert role.status_code == 200
     assert role.json()["role"] == "admin"
+
+
+def test_last_admin_cannot_delete_own_account(
+    auth_client: TestClient, migrated_database: str
+) -> None:
+    from sqlalchemy import update
+
+    from app.data.db import Database
+    from app.data.models.user import User
+    from app.data.repositories.users import UserRepository
+    from app.domain.enums import UserRole
+
+    only_admin = "only-admin@example.com"
+    second_admin = "second-admin@example.com"
+    _register_and_verify(auth_client, only_admin)
+    _register_and_verify(auth_client, second_admin)
+
+    database = Database(migrated_database)
+
+    def set_admins(*emails: str) -> None:
+        with database.session_factory() as session:
+            session.execute(update(User).values(role=UserRole.USER.value))
+            users = UserRepository(session)
+            for email in emails:
+                user = users.get_by_email(email)
+                assert user is not None
+                user.role = UserRole.ADMIN.value
+            session.commit()
+
+    try:
+        set_admins(only_admin)
+        _login(auth_client, only_admin)
+        refused = auth_client.request(
+            "DELETE",
+            "/api/v1/account",
+            json={"password": PASSWORD},
+            headers={"Origin": ORIGIN, CSRF_HEADER: _csrf(auth_client)},
+        )
+        assert refused.status_code == 409, refused.text
+        assert refused.json()["error"]["details"]["reason"] == "last_admin"
+        assert auth_client.get("/api/v1/auth/me").status_code == 200
+
+        set_admins(only_admin, second_admin)
+        deleted = auth_client.request(
+            "DELETE",
+            "/api/v1/account",
+            json={"password": PASSWORD},
+            headers={"Origin": ORIGIN, CSRF_HEADER: _csrf(auth_client)},
+        )
+        assert deleted.status_code == 204, deleted.text
+    finally:
+        database.dispose()

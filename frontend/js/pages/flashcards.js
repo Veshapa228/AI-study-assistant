@@ -1,9 +1,9 @@
 import { requireAuth } from '../api/auth.js';
-import { listSubjects } from '../api/documents.js';
 import { createDeck, deleteDeck, listDecks, reviewCard, reviewSession } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
+import { createGenerateDialog } from '../components/generate-dialog.js';
 import { t } from '../i18n/index.js';
-import { el } from '../utils/dom.js';
+import { el, emptyState } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 
 const listEl = document.getElementById('decks-list');
@@ -15,6 +15,14 @@ const generateButton = document.getElementById('generate-deck');
 let queue = [];
 let showingBack = false;
 
+const generator = createGenerateDialog({
+  kind: 'deck',
+  onGenerate: async ({ subjectId, documentId, count }) => {
+    await createDeck(subjectId, documentId, count);
+    await load();
+  },
+});
+
 function showError(message) {
   errorEl.textContent = message;
   errorEl.hidden = !message;
@@ -24,7 +32,20 @@ async function load() {
   const data = await listDecks();
   if (!data.items.length) {
     listEl.replaceChildren(
-      el('p', { className: 'text-body-sm text-muted', text: t('flashcards.empty') }),
+      emptyState({
+        iconName: 'style',
+        title: t('flashcards.emptyTitle'),
+        text: t('flashcards.empty'),
+        action: el(
+          'button',
+          {
+            className: 'button button--primary',
+            attrs: { type: 'button' },
+            on: { click: () => void generator.open() },
+          },
+          [t('flashcards.generate')],
+        ),
+      }),
     );
     return;
   }
@@ -63,8 +84,12 @@ async function load() {
               on: {
                 click: async () => {
                   if (!window.confirm(t('flashcards.deleteConfirm'))) return;
-                  await deleteDeck(deck.id);
-                  await load();
+                  try {
+                    await deleteDeck(deck.id);
+                    await load();
+                  } catch (error) {
+                    showError(errorMessage(error));
+                  }
                 },
               },
             },
@@ -149,23 +174,7 @@ async function answer(known) {
   }
 }
 
-generateButton.addEventListener('click', async () => {
-  showError('');
-  generateButton.disabled = true;
-  try {
-    const subjects = (await listSubjects()).items;
-    if (!subjects.length) {
-      showError(t('flashcards.needSubject'));
-      return;
-    }
-    await createDeck(subjects[0].id, null, 8);
-    await load();
-  } catch (error) {
-    showError(errorMessage(error));
-  } finally {
-    generateButton.disabled = false;
-  }
-});
+generateButton.addEventListener('click', () => void generator.open());
 
 const user = await requireAuth();
 mountAppShell({ activeNav: 'flashcards', titleKey: 'flashcards.documentTitle', user });

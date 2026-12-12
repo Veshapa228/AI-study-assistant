@@ -104,17 +104,19 @@ class ProcessingJobRepository:
     def get(self, job_id: uuid.UUID) -> ProcessingJob | None:
         return self._session.get(ProcessingJob, job_id)
 
-    def claim_next(self, *, stale_before: datetime) -> ProcessingJob | None:
+    def claim_next(self, *, stale_before: datetime, now: datetime) -> ProcessingJob | None:
         """Lock the oldest runnable job, skipping jobs other workers have locked.
 
-        A job is runnable when it is pending, or when it is still marked as running but was
-        locked before ``stale_before`` (its worker crashed or was restarted, NFR-REL-1).
+        A job is runnable when it is pending and its retry backoff (``run_after``) has passed, or
+        when it is still marked as running but was locked before ``stale_before`` (its worker
+        crashed or was restarted, NFR-REL-1).
         """
         statement = (
             select(ProcessingJob)
             .where(
                 or_(
-                    ProcessingJob.status == JobStatus.PENDING.value,
+                    (ProcessingJob.status == JobStatus.PENDING.value)
+                    & or_(ProcessingJob.run_after.is_(None), ProcessingJob.run_after <= now),
                     (ProcessingJob.status == JobStatus.RUNNING.value)
                     & (ProcessingJob.locked_at < stale_before),
                 )

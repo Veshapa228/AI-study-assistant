@@ -1,54 +1,104 @@
 import { requireAuth } from '../api/auth.js';
-import { listSubjects } from '../api/documents.js';
 import { createNote, deleteNote, getNote, listNotes } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
+import { createGenerateDialog } from '../components/generate-dialog.js';
 import { t } from '../i18n/index.js';
-import { el } from '../utils/dom.js';
+import { el, emptyState } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
+import { renderMarkdown } from '../utils/markdown.js';
 
 const listEl = document.getElementById('notes-list');
 const errorEl = document.getElementById('notes-error');
 const generateButton = document.getElementById('generate-note');
+
+// Notes longer than this start collapsed, with a "Show more" toggle.
+const COLLAPSE_AFTER_CHARS = 700;
+
+const generator = createGenerateDialog({
+  kind: 'note',
+  onGenerate: async ({ subjectId, documentId }) => {
+    await createNote(subjectId, documentId);
+    await load();
+  },
+});
 
 function showError(message) {
   errorEl.textContent = message;
   errorEl.hidden = !message;
 }
 
-function renderNotes(items) {
+function noteCard(note, expanded) {
+  const body = el('div', { className: 'study-card__body md' }, [
+    ...renderMarkdown(note.content, { skipTitle: note.title }),
+  ]);
+  const actions = [];
+  if (note.content.length > COLLAPSE_AFTER_CHARS) {
+    const bodyId = `note-body-${note.id}`;
+    body.id = bodyId;
+    const toggle = el('button', {
+      className: 'button button--secondary button--sm',
+      attrs: { type: 'button', 'aria-controls': bodyId },
+    });
+    const setExpanded = (open) => {
+      body.classList.toggle('study-card__body--collapsed', !open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = t(open ? 'notes.showLess' : 'notes.showMore');
+    };
+    toggle.addEventListener('click', () =>
+      setExpanded(body.classList.contains('study-card__body--collapsed')),
+    );
+    setExpanded(expanded);
+    actions.push(toggle);
+  }
+  actions.push(
+    el(
+      'button',
+      {
+        className: 'button button--secondary button--sm',
+        attrs: { type: 'button' },
+        on: {
+          click: async () => {
+            if (!window.confirm(t('notes.deleteConfirm'))) return;
+            try {
+              await deleteNote(note.id);
+              await load();
+            } catch (error) {
+              showError(errorMessage(error));
+            }
+          },
+        },
+      },
+      [t('notes.delete')],
+    ),
+  );
+  return el('article', { className: 'study-card' }, [
+    el('h2', { className: 'study-card__title', text: note.title }),
+    body,
+    el('div', { className: 'study-card__actions' }, actions),
+  ]);
+}
+
+function renderNotes(items, expandedId = null) {
   if (!items.length) {
     listEl.replaceChildren(
-      el('p', { className: 'text-body-sm text-muted', text: t('notes.empty') }),
+      emptyState({
+        iconName: 'description',
+        title: t('notes.emptyTitle'),
+        text: t('notes.empty'),
+        action: el(
+          'button',
+          {
+            className: 'button button--primary',
+            attrs: { type: 'button' },
+            on: { click: () => void generator.open() },
+          },
+          [t('notes.generate')],
+        ),
+      }),
     );
     return;
   }
-  listEl.replaceChildren(
-    ...items.map((note) =>
-      el('article', { className: 'study-card' }, [
-        el('h2', { className: 'study-card__title', text: note.title }),
-        el('pre', { className: 'study-card__body', text: note.content.slice(0, 1200) }),
-        el(
-          'button',
-          {
-            className: 'button button--secondary button--sm',
-            attrs: { type: 'button' },
-            on: {
-              click: async () => {
-                if (!window.confirm(t('notes.deleteConfirm'))) return;
-                try {
-                  await deleteNote(note.id);
-                  await load();
-                } catch (error) {
-                  showError(errorMessage(error));
-                }
-              },
-            },
-          },
-          [t('notes.delete')],
-        ),
-      ]),
-    ),
-  );
+  listEl.replaceChildren(...items.map((note) => noteCard(note, note.id === expandedId)));
 }
 
 async function load() {
@@ -64,26 +114,10 @@ async function load() {
       // Keep the full list if the deep link is missing or inaccessible.
     }
   }
-  renderNotes(items);
+  renderNotes(items, deepLinkId);
 }
 
-generateButton.addEventListener('click', async () => {
-  showError('');
-  generateButton.disabled = true;
-  try {
-    const subjects = (await listSubjects()).items;
-    if (!subjects.length) {
-      showError(t('notes.needSubject'));
-      return;
-    }
-    await createNote(subjects[0].id);
-    await load();
-  } catch (error) {
-    showError(errorMessage(error));
-  } finally {
-    generateButton.disabled = false;
-  }
-});
+generateButton.addEventListener('click', () => void generator.open());
 
 const user = await requireAuth();
 mountAppShell({ activeNav: 'notes', titleKey: 'notes.documentTitle', user });

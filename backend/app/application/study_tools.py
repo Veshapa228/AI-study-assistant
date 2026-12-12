@@ -49,6 +49,9 @@ from app.domain.exceptions import NotFoundError, ServiceUnavailableError, Valida
 
 logger = logging.getLogger(__name__)
 
+OPTIONS_MAX = 6
+OPTION_MAX_LENGTH = 500  # same cap as quiz_answers.given_answer
+
 
 class StudyToolsService:
     def __init__(
@@ -110,6 +113,13 @@ class StudyToolsService:
         excerpts, _chunk_ids = self._gather_excerpts(
             user_id, subject_id=subject.id, document_id=document.id if document else None
         )
+        if not excerpts:
+            # Without excerpts the model would write notes from its own knowledge, not from the
+            # user's materials (quizzes and flashcards already refuse this case).
+            raise ValidationError(
+                "No ready document text was found to build notes.",
+                details={"field": "subject_id", "reason": "no_document_text"},
+            )
         text, usage = self._complete(
             build_notes_prompt(excerpts, language_hint=language_hint),
             operation="notes",
@@ -172,6 +182,9 @@ class StudyToolsService:
     def quiz_questions(self, quiz_id: uuid.UUID) -> list[QuizQuestion]:
         return self._quizzes.questions_for_quiz(quiz_id)
 
+    def question_counts(self, quiz_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+        return self._quizzes.question_counts(quiz_ids)
+
     def delete_quiz(self, user_id: uuid.UUID, quiz_id: uuid.UUID) -> None:
         self._quizzes.delete(self.get_quiz(user_id, quiz_id))
 
@@ -200,7 +213,7 @@ class StudyToolsService:
         if not excerpts:
             raise ValidationError(
                 "No ready document text was found to build a quiz.",
-                details={"field": "subject_id"},
+                details={"field": "subject_id", "reason": "no_document_text"},
             )
         raw, usage = self._complete(
             build_quiz_prompt(excerpts, question_count=question_count, language_hint=language_hint),
@@ -268,11 +281,15 @@ class StudyToolsService:
         *,
         answers: list[dict[str, str]],
     ) -> tuple[QuizAttempt, list[QuizAnswer], list[QuizQuestion]]:
-        attempt = self._quizzes.get_attempt_for_user(user_id, attempt_id)
+        # Row lock: a double-clicked submit waits here and then sees the attempt as completed,
+        # instead of both requests inserting answers and one failing on the unique constraint.
+        attempt = self._quizzes.get_attempt_for_user(user_id, attempt_id, for_update=True)
         if attempt is None:
             raise NotFoundError("Quiz attempt not found.")
         if attempt.completed_at is not None:
-            raise ValidationError("This attempt is already completed.")
+            raise ValidationError(
+                "This attempt is already completed.", details={"reason": "attempt_completed"}
+            )
         quiz = self.get_quiz(user_id, attempt.quiz_id)
         questions = self._quizzes.questions_for_quiz(quiz.id)
         by_id = {question.id: question for question in questions}
@@ -353,6 +370,10 @@ class StudyToolsService:
     def due_count(self, deck_id: uuid.UUID) -> int:
         return self._flashcards.count_due(deck_id, now=datetime.now(UTC))
 
+    def deck_card_counts(self, deck_ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple[int, int]]:
+        """``(cards, due cards)`` per deck, in one query."""
+        return self._flashcards.card_counts(deck_ids, now=datetime.now(UTC))
+
     def generate_deck(
         self,
         user_id: uuid.UUID,
@@ -377,7 +398,7 @@ class StudyToolsService:
         if not excerpts:
             raise ValidationError(
                 "No ready document text was found to build flashcards.",
-                details={"field": "subject_id"},
+                details={"field": "subject_id", "reason": "no_document_text"},
             )
         raw, usage = self._complete(
             build_flashcards_prompt(excerpts, card_count=count, language_hint=language_hint),
@@ -388,7 +409,9 @@ class StudyToolsService:
         )
         items = self._parse_json_array(raw)
         if len(items) < 1:
-            raise ValidationError("The model returned no flashcards.")
+            raise ValidationError(
+                "The model returned no flashcards.", details={"reason": "generation_failed"}
+            )
         deck = FlashcardDeck(
             user_id=user_id,
             subject_id=subject.id,
@@ -419,7 +442,9 @@ class StudyToolsService:
                 )
             )
         if not cards:
-            raise ValidationError("The model returned no usable flashcards.")
+            raise ValidationError(
+                "The model returned no usable flashcards.", details={"reason": "generation_failed"}
+            )
         self._flashcards.add_cards(cards)
         self._session.add(usage)
         self._progress.record_event(
@@ -452,7 +477,8 @@ class StudyToolsService:
         )
 
     def review_card(self, user_id: uuid.UUID, card_id: uuid.UUID, *, known: bool) -> Flashcard:
-        card = self._flashcards.get_card_for_user(user_id, card_id)
+        # Row lock so two quick answers for the same card cannot overwrite each other's box.
+        card = self._flashcards.get_card_for_user(user_id, card_id, for_update=True)
         if card is None:
             raise NotFoundError("Flashcard not found.")
         now = datetime.now(UTC)
@@ -505,7 +531,10 @@ class StudyToolsService:
             if document.subject_id != subject_id:
                 raise ValidationError("Document does not belong to the given subject.")
             if document.status != DocumentStatus.READY.value:
-                raise ValidationError("Document must be ready before generating study tools.")
+                raise ValidationError(
+                    "Document must be ready before generating study tools.",
+                    details={"field": "document_id", "reason": "document_not_ready"},
+                )
         return subject, document
 
     def _gather_excerpts(
@@ -595,9 +624,15 @@ class StudyToolsService:
         try:
             data = json.loads(cleaned)
         except json.JSONDecodeError as exc:
-            raise ValidationError("Generated study content was not valid JSON.") from exc
+            raise ValidationError(
+                "Generated study content was not valid JSON.",
+                details={"reason": "generation_failed"},
+            ) from exc
         if not isinstance(data, list):
-            raise ValidationError("Generated study content must be a JSON array.")
+            raise ValidationError(
+                "Generated study content must be a JSON array.",
+                details={"reason": "generation_failed"},
+            )
         return data
 
     def _validate_quiz_items(
@@ -618,11 +653,21 @@ class StudyToolsService:
             options = item.get("options")
             if not question_text or not correct or not isinstance(options, list):
                 continue
-            option_texts = [str(option).strip() for option in options if str(option).strip()]
+            # Trim, de-duplicate and cap the options *before* checking the answer, so the correct
+            # answer can never be cut off (or truncated differently from its option).
+            option_texts = list(
+                dict.fromkeys(
+                    str(option).strip()[:OPTION_MAX_LENGTH]
+                    for option in options
+                    if str(option).strip()
+                )
+            )[:OPTIONS_MAX]
+            correct = correct[:OPTION_MAX_LENGTH]
             if qtype == QuestionType.MCQ.value and len(option_texts) < 2:
                 continue
             if qtype == QuestionType.TRUE_FALSE.value:
                 option_texts = ["True", "False"]
+                correct = {"true": "True", "false": "False"}.get(correct.lower(), correct)
             if correct not in option_texts:
                 continue
             source_index = item.get("source_index", 1)
@@ -637,8 +682,8 @@ class StudyToolsService:
                 {
                     "question_type": qtype,
                     "question_text": question_text[:2000],
-                    "options": option_texts[:6],
-                    "correct_answer": correct[:500],
+                    "options": option_texts,
+                    "correct_answer": correct,
                     "explanation": str(item.get("explanation", ""))[:2000],
                     "topic": str(item.get("topic", "")).strip()[:200] or None,
                     "source_chunk_id": chunk_id,
@@ -647,7 +692,10 @@ class StudyToolsService:
             if len(validated) >= expected:
                 break
         if len(validated) < min(expected, 1):
-            raise ValidationError("Generated quiz did not contain enough valid questions.")
+            raise ValidationError(
+                "Generated quiz did not contain enough valid questions.",
+                details={"reason": "generation_failed"},
+            )
         return validated
 
     def _title_from_markdown(self, text: str) -> str | None:

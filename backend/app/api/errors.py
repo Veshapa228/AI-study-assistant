@@ -8,6 +8,7 @@ from typing import Any, cast
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError, OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.middleware import REQUEST_ID_HEADER
@@ -121,6 +122,30 @@ async def handle_validation_error(_request: Request, exc: Exception) -> JSONResp
     )
 
 
+DATABASE_UNAVAILABLE_MESSAGE = "The service is temporarily unavailable. Please try again shortly."
+
+
+async def handle_database_unavailable(request: Request, exc: Exception) -> JSONResponse:
+    """Connection-level database failures (server down, restarting, pool exhausted) are
+    temporary: answer 503 with Retry-After instead of a 500 and a full traceback per request."""
+    error = cast(DBAPIError, exc)
+    if not isinstance(error, OperationalError) and not error.connection_invalidated:
+        # Other driver errors (e.g. a constraint violation) are real bugs: keep them as 500s.
+        return await handle_unexpected_error(request, exc)
+    # Only the type is logged: driver messages can contain host names and credentials.
+    logger.warning(
+        "Database unavailable while processing %s %s: %s",
+        request.method,
+        request.url.path,
+        type(error.orig).__name__ if error.orig is not None else type(error).__name__,
+    )
+    headers = {"Retry-After": "5"}
+    request_id = request_id_var.get()
+    if request_id:
+        headers[REQUEST_ID_HEADER] = request_id
+    return error_response(503, "SERVICE_UNAVAILABLE", DATABASE_UNAVAILABLE_MESSAGE, headers=headers)
+
+
 async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
     logger.exception(
         "Unhandled error while processing %s %s",
@@ -142,4 +167,5 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(DomainError, handle_domain_error)
     app.add_exception_handler(StarletteHTTPException, handle_http_exception)
     app.add_exception_handler(RequestValidationError, handle_validation_error)
+    app.add_exception_handler(DBAPIError, handle_database_unavailable)
     app.add_exception_handler(Exception, handle_unexpected_error)

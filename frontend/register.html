@@ -6,6 +6,13 @@
     <meta name="color-scheme" content="light dark" />
     <title>Register — AI Study Assistant</title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/assets/fonts/noto-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/assets/fonts/fonts.css" />
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
@@ -13,60 +20,120 @@
     <script src="/js/boot.js"></script>
     <script type="module" src="/js/pages/register.js"></script>
   </head>
-  <body>
-    <main id="main" class="page auth-page" tabindex="-1">
-      <div class="card auth-page__card">
-        <h1 class="text-headline-md" data-i18n="auth.registerTitle">Create your account</h1>
+  <body class="auth-body">
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+    <div class="auth-layout">
+      <aside
+        id="auth-hero"
+        class="auth-hero"
+        aria-label="About AI Study Assistant"
+        data-i18n-attr="aria-label:app.name"
+      ></aside>
+      <div class="auth-layout__main">
+        <div id="auth-toolbar" class="auth-toolbar"></div>
+        <main id="main" class="auth-page" tabindex="-1">
+          <div class="card auth-card">
+            <div class="auth-card__header">
+              <span class="auth-card__mark" aria-hidden="true">
+                <svg class="icon icon--lg" focusable="false">
+                  <use href="/assets/icons.svg#auto_stories"></use>
+                </svg>
+              </span>
+              <h1 class="auth-card__title" data-i18n="auth.registerTitle">Create your account</h1>
+              <p class="text-muted" data-i18n="auth.registerSubtitle">
+                It takes less than a minute to get started.
+              </p>
+            </div>
 
-        <form id="register-form" class="auth-form" novalidate>
-          <div class="form-field">
-            <label for="register-email" data-i18n="auth.emailLabel">Email</label>
-            <input id="register-email" name="email" type="email" autocomplete="email" required />
-          </div>
-          <div class="form-field">
-            <label for="register-display-name" data-i18n="auth.displayNameLabel"
-              >Display name</label
-            >
-            <input
-              id="register-display-name"
-              name="display_name"
-              type="text"
-              autocomplete="name"
-              maxlength="100"
-              required
-            />
-          </div>
-          <div class="form-field">
-            <label for="register-password" data-i18n="auth.passwordLabel">Password</label>
-            <input
-              id="register-password"
-              name="password"
-              type="password"
-              autocomplete="new-password"
-              required
-            />
-          </div>
-          <div class="form-field">
-            <label for="register-language" data-i18n="auth.languageLabel">Interface language</label>
-            <select id="register-language" name="ui_language">
-              <option value="en">English</option>
-              <option value="ka">ქართული</option>
-            </select>
-          </div>
-          <p id="register-message" class="form-error" role="alert" hidden></p>
-          <div class="form-actions">
-            <button type="submit" class="button button--primary" data-i18n="auth.registerSubmit">
-              Register
-            </button>
-          </div>
-        </form>
+            <form id="register-form" class="auth-form" novalidate>
+              <div class="form-field">
+                <label for="register-email" data-i18n="auth.emailLabel">Email</label>
+                <input
+                  id="register-email"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  required
+                />
+              </div>
+              <div class="form-field">
+                <label for="register-display-name" data-i18n="auth.displayNameLabel"
+                  >Display name</label
+                >
+                <input
+                  id="register-display-name"
+                  name="display_name"
+                  type="text"
+                  autocomplete="name"
+                  maxlength="100"
+                  required
+                />
+              </div>
+              <div class="form-field">
+                <label for="register-password" data-i18n="auth.passwordLabel">Password</label>
+                <div class="input-group">
+                  <input
+                    id="register-password"
+                    name="password"
+                    type="password"
+                    autocomplete="new-password"
+                    aria-describedby="register-password-hint"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="input-group__action"
+                    data-reveal-for="register-password"
+                    aria-pressed="false"
+                    aria-label="Show password"
+                    data-i18n-attr="aria-label:auth.showPassword"
+                  >
+                    <span data-i18n="auth.revealShow">Show</span>
+                  </button>
+                </div>
+                <div
+                  id="register-password-hint"
+                  class="password-rules"
+                  data-password-rules-for="register-password"
+                >
+                  <p class="form-hint" data-i18n="auth.passwordHint">At least 12 characters.</p>
+                </div>
+              </div>
+              <div class="form-field">
+                <label for="register-language" data-i18n="auth.languageLabel"
+                  >Interface language</label
+                >
+                <select id="register-language" name="ui_language">
+                  <option value="en">English</option>
+                  <option value="ka">ქართული</option>
+                </select>
+              </div>
+              <p id="register-message" class="form-error" role="alert" hidden></p>
+              <button
+                type="submit"
+                class="button button--primary button--block"
+                data-i18n="auth.registerSubmit"
+              >
+                Register
+              </button>
+            </form>
 
-        <div id="register-success" class="form-success" role="status" hidden></div>
+            <div
+              id="register-success"
+              class="form-success form-success--large"
+              role="status"
+              hidden
+            ></div>
 
-        <nav class="auth-page__links" aria-label="Related pages">
-          <a href="/login.html" data-i18n="auth.loginLink">Already have an account? Log in</a>
-        </nav>
+            <nav class="auth-page__links" aria-label="Related pages">
+              <p class="auth-page__switch">
+                <span data-i18n="auth.haveAccount">Already have an account?</span>
+                <a href="/login.html" data-i18n="auth.loginShort">Log in</a>
+              </p>
+            </nav>
+          </div>
+        </main>
       </div>
-    </main>
+    </div>
   </body>
 </html>
