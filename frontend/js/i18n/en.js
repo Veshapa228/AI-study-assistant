@@ -387,6 +387,8 @@ export default {
   'error.reason.own_account': 'You cannot change your own account here. Use the Account page.',
   'error.reason.last_admin_target':
     'This is the only administrator. Make another user an administrator first.',
+  'error.reason.email_send_failed':
+    'We could not send an email to this address, so the account was not created. Please contact the site administrator.',
   'error.reason.last_admin':
     'You are the only administrator. Make another user an administrator before deleting your account.',
   'error.TOO_MANY_REQUESTS': 'Too many requests. Please wait a moment and try again.',
