@@ -7,7 +7,7 @@ when items land or when priorities change.
 
 | Item | Notes |
 |---|---|
-| Repo hygiene | Removed `.cursor/`, audit report, and root progress tracker from Git |
+| Repo hygiene | Removed editor-local files, audit report, and root progress tracker from Git |
 | Cost controls | `gpt-5.6-luna`, max completion tokens, history trim, RAG caps, global daily cap |
 | Caddy X-Forwarded-For overwrite | Real client IP for auth rate limits |
 | Stream uploads + concurrency gate | Disk spool + `document_upload_max_concurrent` |
