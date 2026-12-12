@@ -4,8 +4,8 @@ Multi-user web app where students upload study materials (PDF, DOCX, PPTX) and
 learn with AI: document-grounded chat with citations, notes, quizzes, flashcards,
 progress tracking, and English / Georgian UI.
 
-> Portfolio / demo project built by a two-person team. It is not a marketed
-> consumer product and is not offered as a hosted service.
+> Portfolio / demo project by **Luka Tchelidze** and **Giorgi Veshapidze**.
+> It is not a marketed consumer product and is not offered as a hosted service.
 
 ## Features
 
@@ -88,6 +88,11 @@ Set hard spending limits in the OpenAI and Cohere dashboards before any live tes
 | [`docs/adr/`](docs/adr/) | Architecture Decision Records |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Collaboration workflow |
 | [`SECURITY.md`](SECURITY.md) | How to report vulnerabilities |
+
+## Authors
+
+- Luka Tchelidze
+- Giorgi Veshapidze
 
 ## License
 

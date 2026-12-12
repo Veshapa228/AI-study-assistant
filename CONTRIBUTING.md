@@ -1,12 +1,8 @@
 # Contributing — AI Study Assistant
 
-This project is developed by two developers using a shared private GitHub repository.
-GitHub is the single source of truth: Cursor subscriptions do not share chats, context, or files.
-Decisions are recorded in `docs/` (and `docs/adr/`) so both developers and their AI agents work
-from the same information.
-
-Editor/AI rules (if you use Cursor) stay local — they are gitignored and not part of the
-public/portfolio repo surface.
+This project is developed by two developers using a shared GitHub repository.
+GitHub is the single source of truth for code and documentation. Decisions are
+recorded in `docs/` (and `docs/adr/`) so both developers stay aligned.
 
 ## First-time setup (once per computer, PowerShell)
 
