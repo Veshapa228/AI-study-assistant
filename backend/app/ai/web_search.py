@@ -31,9 +31,12 @@ class WebSearchClient(Protocol):
 
 
 def create_web_search_client(settings: Settings) -> WebSearchClient:
+    from app.ai.disabled_web_search import DisabledWebSearchClient
     from app.ai.fake_web_search import FakeWebSearchClient
     from app.ai.tavily_web_search import TavilyWebSearchClient
 
+    if settings.web_search_provider == "disabled":
+        return DisabledWebSearchClient()
     if settings.app_env == "test" or settings.web_search_provider == "fake":
         return FakeWebSearchClient()
     if settings.web_search_provider == "tavily":

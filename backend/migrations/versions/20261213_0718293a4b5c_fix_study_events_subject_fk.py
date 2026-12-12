@@ -4,7 +4,7 @@ The composite foreign key (subject_id, user_id) used ON DELETE SET NULL, which n
 columns. user_id is NOT NULL, so deleting any subject that had study activity failed.
 
 Revision ID: 0718293a4b5c
-Revises: f60718293a4b
+Revises: 1829304a5b6c
 Create Date: 2026-12-13
 """
 
@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "0718293a4b5c"
-down_revision: str | Sequence[str] | None = "f60718293a4b"
+down_revision: str | Sequence[str] | None = "1829304a5b6c"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

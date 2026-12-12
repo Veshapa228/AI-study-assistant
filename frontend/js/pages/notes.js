@@ -28,8 +28,8 @@ function showError(message) {
 }
 
 function noteCard(note, expanded) {
-  const body = el('div', { className: 'study-card__body md' }, [
-    ...renderMarkdown(note.content, { skipTitle: note.title }),
+  const body = el('div', { className: 'study-card__body md-content' }, [
+    renderMarkdown(note.content, { skipTitle: note.title }),
   ]);
   const actions = [];
   if (note.content.length > COLLAPSE_AFTER_CHARS) {

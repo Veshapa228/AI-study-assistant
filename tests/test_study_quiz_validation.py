@@ -1,12 +1,10 @@
-"""Validation of model-generated quiz items and provider token usage."""
+"""Validation of model-generated quiz items."""
 
 from __future__ import annotations
 
 import uuid
 from typing import Any
 
-from app.ai.chat import ChatMessage, TokenCounts, estimate_tokens
-from app.ai.openai_chat import _token_counts
 from app.application.study_tools import OPTION_MAX_LENGTH, OPTIONS_MAX, StudyToolsService
 
 
@@ -58,14 +56,3 @@ def test_true_false_answer_is_case_insensitive() -> None:
     result = _validate([item])
     assert result[0]["options"] == ["True", "False"]
     assert result[0]["correct_answer"] == "True"
-
-
-def test_provider_usage_is_parsed() -> None:
-    assert _token_counts({"prompt_tokens": 120, "completion_tokens": 45}) == TokenCounts(120, 45)
-    assert _token_counts(None) is None
-    assert _token_counts({"prompt_tokens": "many"}) is None
-
-
-def test_estimate_is_only_a_fallback() -> None:
-    counts = estimate_tokens([ChatMessage(role="user", content="two words")], "one")
-    assert counts == TokenCounts(input_tokens=2, output_tokens=1)

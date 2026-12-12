@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from collections.abc import Iterator
+from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 from app.config.settings import Settings
@@ -18,30 +18,33 @@ class ChatMessage:
 
 
 @dataclass(frozen=True, slots=True)
-class TokenCounts:
-    """Token usage reported by the provider for one request."""
-
-    input_tokens: int
-    output_tokens: int
-
-
-UsageCallback = Callable[[TokenCounts], None]
-
-
-def estimate_tokens(messages: list[ChatMessage], answer: str) -> TokenCounts:
-    """Rough fallback (one token per word) when the provider reports no usage."""
-    return TokenCounts(
-        input_tokens=sum(max(1, len(m.content.split())) for m in messages),
-        output_tokens=max(1, len(answer.split())),
-    )
-
-
-@dataclass(frozen=True, slots=True)
 class ChatUsage:
+    """Token usage for one completion.
+
+    ``output_tokens`` is OpenAI ``completion_tokens`` (includes reasoning tokens).
+    """
+
     input_tokens: int
     output_tokens: int
     model: str
     provider: str
+    reasoning_tokens: int = 0
+    finish_reason: str | None = None
+
+    @property
+    def truncated(self) -> bool:
+        return self.finish_reason == "length"
+
+
+@dataclass
+class ChatStream:
+    """Iterable text deltas; ``usage`` is set after the iterator is exhausted."""
+
+    _deltas: Iterator[str]
+    usage: ChatUsage | None = field(default=None, init=False)
+
+    def __iter__(self) -> Iterator[str]:
+        yield from self._deltas
 
 
 class ChatClient(Protocol):
@@ -51,17 +54,11 @@ class ChatClient(Protocol):
     @property
     def provider(self) -> str: ...
 
-    def stream(
-        self, messages: list[ChatMessage], *, on_usage: UsageCallback | None = None
-    ) -> Iterator[str]:
-        """Yield text deltas; may raise ServiceUnavailableError.
-
-        If the provider reports token usage, ``on_usage`` is called with it once, after the
-        last delta. Clients that cannot report usage never call it.
-        """
+    def stream(self, messages: list[ChatMessage]) -> ChatStream:
+        """Yield text deltas; attach final ``usage`` (incl. finish_reason) on the stream."""
 
     def complete(self, messages: list[ChatMessage]) -> tuple[str, ChatUsage]:
-        """Non-streaming completion used by the fake and for simple tests."""
+        """Non-streaming completion used by study tools and tests."""
 
 
 def create_chat_client(settings: Settings) -> ChatClient:
@@ -82,5 +79,6 @@ def create_chat_client(settings: Settings) -> ChatClient:
             model=settings.chat_model,
             timeout_seconds=settings.chat_timeout_seconds,
             reasoning_effort=settings.chat_reasoning_effort,
+            max_completion_tokens=settings.chat_max_completion_tokens,
         )
     raise ValueError(f"Unknown chat provider: {settings.chat_provider}")

@@ -1,7 +1,8 @@
 """Per-user monthly AI token quotas (FR-USAGE-1, NFR-COST-1).
 
-Budgets reset on the UTC calendar month (not a per-user anniversary). Enforcement is
-check-then-use without reservation, so concurrent requests near the limit can both pass.
+Budgets reset on the UTC calendar month (not a per-user anniversary). Checks take a
+per-user PostgreSQL transaction advisory lock so concurrent requests near the limit
+cannot both pass within the same database transaction.
 Grounded chat and study-tool generation also require embedding headroom for query vectors.
 """
 
@@ -11,7 +12,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.config.settings import Settings
@@ -37,6 +38,8 @@ class UsageQuotaService:
         self._settings = settings
 
     def ensure_chat_quota(self, user_id: uuid.UUID) -> None:
+        self._lock_user(user_id)
+        self.ensure_global_daily_chat_quota()
         status = self.chat_status(user_id)
         if status.used >= status.limit:
             raise UsageQuotaExceededError(
@@ -50,7 +53,37 @@ class UsageQuotaService:
                 },
             )
 
+    def ensure_global_daily_chat_quota(self) -> None:
+        """Site-wide UTC daily safety net (all users). Limit 0 disables the check."""
+        limit = self._settings.chat_global_daily_token_limit
+        if limit <= 0:
+            return
+        day_start = self._day_start()
+        used = int(
+            self._session.scalar(
+                select(
+                    func.coalesce(func.sum(LlmUsage.input_tokens + LlmUsage.output_tokens), 0)
+                ).where(
+                    LlmUsage.operation.in_(CHAT_OPERATIONS),
+                    LlmUsage.created_at >= day_start,
+                )
+            )
+            or 0
+        )
+        if used >= limit:
+            raise UsageQuotaExceededError(
+                "დღევანდელი ლიმიტი ამოიწურა, სცადეთ ხვალ. "
+                "Today's site-wide AI limit is reached; please try again tomorrow.",
+                details={
+                    "quota": "chat_global_daily",
+                    "used": used,
+                    "limit": limit,
+                    "period_start": day_start.isoformat(),
+                },
+            )
+
     def ensure_embedding_quota(self, user_id: uuid.UUID) -> None:
+        self._lock_user(user_id)
         status = self.embedding_status(user_id)
         if status.used >= status.limit:
             raise UsageQuotaExceededError(
@@ -79,6 +112,12 @@ class UsageQuotaService:
             operations=EMBED_OPERATIONS,
             limit=self._settings.embedding_monthly_token_quota,
         )
+
+    def _lock_user(self, user_id: uuid.UUID) -> None:
+        """Serialize quota checks for one user within the current transaction."""
+        # Stable positive int64 from UUID for pg_advisory_xact_lock.
+        key = int.from_bytes(user_id.bytes[:8], "big") & ((1 << 63) - 1)
+        self._session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": key})
 
     def _status(
         self,
@@ -113,3 +152,8 @@ class UsageQuotaService:
     def _month_start() -> datetime:
         now = datetime.now(UTC)
         return datetime(now.year, now.month, 1, tzinfo=UTC)
+
+    @staticmethod
+    def _day_start() -> datetime:
+        now = datetime.now(UTC)
+        return datetime(now.year, now.month, now.day, tzinfo=UTC)

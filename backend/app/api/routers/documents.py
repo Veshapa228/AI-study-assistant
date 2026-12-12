@@ -2,18 +2,44 @@
 
 from __future__ import annotations
 
+import threading
+from tempfile import SpooledTemporaryFile
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, Query, UploadFile, status
+from fastapi import APIRouter, File, Form, Query, Request, UploadFile, status
 
 from app.api.dependencies import CurrentAuthDep, DbSessionDep, DocumentServiceDep, SettingsDep
 from app.application.progress import ProgressService
 from app.documents.validation import validate_upload_size
 from app.domain.enums import DocumentStatus, StudyEventType
+from app.domain.exceptions import FileTooLargeError, RateLimitError
 from app.schemas.documents import DocumentListResponse, DocumentResponse
 
 router = APIRouter(prefix="/documents", tags=["documents"])
+
+_READ_CHUNK = 64 * 1024
+
+
+def _read_upload_streaming(upload: UploadFile, *, max_bytes: int) -> bytes:
+    """Stream the upload into a spooled temp file; reject when over ``max_bytes``."""
+    total = 0
+    with SpooledTemporaryFile(max_size=min(max_bytes, 1024 * 1024)) as spool:
+        while True:
+            chunk = upload.file.read(_READ_CHUNK)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > max_bytes:
+                raise FileTooLargeError(
+                    f"File exceeds the maximum size of {max_bytes} bytes.",
+                    details={"max_bytes": max_bytes},
+                )
+            spool.write(chunk)
+        spool.seek(0)
+        data = spool.read()
+    validate_upload_size(len(data), max_bytes=max_bytes)
+    return data
 
 
 @router.get("", response_model=DocumentListResponse)
@@ -37,6 +63,7 @@ def list_documents(
 
 @router.post("", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
 def upload_document(
+    request: Request,
     subject_id: Annotated[UUID, Form()],
     file: Annotated[UploadFile, File()],
     auth: CurrentAuthDep,
@@ -44,22 +71,28 @@ def upload_document(
     session: DbSessionDep,
     settings: SettingsDep,
 ) -> DocumentResponse:
-    max_bytes = settings.document_max_upload_bytes
-    # Read one byte more than allowed, so an oversized file is detected without reading it all.
-    data = file.file.read(max_bytes + 1)
-    validate_upload_size(len(data), max_bytes=max_bytes)
-    document = document_service.upload_document(
-        auth.user,
-        subject_id=subject_id,
-        filename=file.filename,
-        data=data,
-    )
+    gate: threading.BoundedSemaphore = request.app.state.upload_gate
+    if not gate.acquire(blocking=False):
+        raise RateLimitError(
+            "Too many uploads in progress. Please try again shortly.",
+            details={"retry_after_seconds": 5},
+        )
     try:
-        session.commit()
-    except Exception:
-        document_service.discard_files([document.storage_key])
-        raise
-    return DocumentResponse.model_validate(document)
+        data = _read_upload_streaming(file, max_bytes=settings.document_max_upload_bytes)
+        document = document_service.upload_document(
+            auth.user,
+            subject_id=subject_id,
+            filename=file.filename,
+            data=data,
+        )
+        try:
+            session.commit()
+        except Exception:
+            document_service.discard_files([document.storage_key])
+            raise
+        return DocumentResponse.model_validate(document)
+    finally:
+        gate.release()
 
 
 @router.get("/{document_id}", response_model=DocumentResponse)

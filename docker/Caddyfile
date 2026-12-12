@@ -1,7 +1,20 @@
 # Production reverse proxy (ADR 0012).
 # DOMAIN comes from the compose environment (e.g. study.example.com).
+#
+# X-Forwarded-For is overwritten with the real remote address so auth rate limits
+# cannot be spoofed by clients. request_body caps upload size at the edge.
+#
+# Edge rate limiting is intentionally left to the in-app InMemoryRateLimiter for now.
+# Stock caddy:alpine does not ship a rate_limit module; add xcaddy + caddy-ratelimit
+# (or an upstream WAF) when running more than one app replica — see docs/BACKLOG.md.
 
 {$DOMAIN} {
 	encode gzip
-	reverse_proxy app:8000
+	request_body {
+		max_size 21MB
+	}
+	reverse_proxy app:8000 {
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Real-IP {remote_host}
+	}
 }

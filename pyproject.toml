@@ -81,6 +81,7 @@ plugins = ["pydantic.mypy"]
 dev = [
     "httpx2>=2.18.1",
     "mypy>=2.4.1",
+    "pip-audit>=2.9.0",
     "playwright>=1.65.3",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",

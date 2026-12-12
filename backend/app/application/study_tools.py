@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.chat import ChatClient, ChatMessage
 from app.ai.embeddings import EmbeddingClient
-from app.ai.prompts import PromptExcerpt
+from app.ai.prompts import PromptExcerpt, limit_excerpts_by_chars
 from app.ai.study_prompts import (
     build_flashcards_prompt,
     build_notes_prompt,
@@ -46,6 +46,7 @@ from app.domain.enums import (
     StudyEventType,
 )
 from app.domain.exceptions import NotFoundError, ServiceUnavailableError, ValidationError
+from app.domain.quiz_grading import answers_match
 
 logger = logging.getLogger(__name__)
 
@@ -312,7 +313,7 @@ class StudyToolsService:
             given = str(item.get("given_answer", "")).strip()
             if not given:
                 raise ValidationError("Answers must not be empty.")
-            is_correct = given == question.correct_answer
+            is_correct = answers_match(given, question.correct_answer)
             if is_correct:
                 score += 1
             rows.append(
@@ -489,15 +490,16 @@ class StudyToolsService:
         if was_due:
             if known:
                 card.leitner_box = min(5, card.leitner_box + 1)
-                card.status = (
-                    FlashcardStatus.KNOWN.value
-                    if card.leitner_box >= 5
-                    else FlashcardStatus.LEARNING.value
-                )
+                # FR-FLASH-1: status follows the button; box schedule still follows Leitner.
+                card.status = FlashcardStatus.KNOWN.value
             else:
                 card.leitner_box = 1
                 card.status = FlashcardStatus.LEARNING.value
             card.due_at = now + timedelta(days=intervals[card.leitner_box - 1])
+        elif known:
+            card.status = FlashcardStatus.KNOWN.value
+        else:
+            card.status = FlashcardStatus.LEARNING.value
         card.review_count += 1
         card.last_reviewed_at = now
         deck = self._flashcards.get_deck_for_user(user_id, card.deck_id)
@@ -553,8 +555,8 @@ class StudyToolsService:
             subject_id=subject_id if document_id is None else None,
         )
         max_distance = self._settings.retrieval_max_cosine_distance
-        excerpts: list[PromptExcerpt] = []
-        chunk_ids: list[uuid.UUID] = []
+        raw: list[PromptExcerpt] = []
+        raw_ids: list[uuid.UUID] = []
         for rank, hit in enumerate(
             [item for item in hits if item.distance <= max_distance], start=1
         ):
@@ -562,8 +564,12 @@ class StudyToolsService:
             label = document.original_filename if document else "Document"
             if hit.chunk.page_start is not None:
                 label = f"{label} · p.{hit.chunk.page_start}"
-            excerpts.append(PromptExcerpt(index=rank, label=label, content=hit.chunk.content))
-            chunk_ids.append(hit.chunk.id)
+            raw.append(PromptExcerpt(index=rank, label=label, content=hit.chunk.content))
+            raw_ids.append(hit.chunk.id)
+        excerpts = limit_excerpts_by_chars(raw, self._settings.retrieval_max_excerpt_chars)
+        # Keep chunk ids aligned with the (possibly truncated) excerpt list by label order.
+        label_to_id = {item.label: chunk_id for item, chunk_id in zip(raw, raw_ids, strict=True)}
+        chunk_ids = [label_to_id[item.label] for item in excerpts if item.label in label_to_id]
         return excerpts, chunk_ids
 
     def _complete(

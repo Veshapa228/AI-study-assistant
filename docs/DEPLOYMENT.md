@@ -121,6 +121,19 @@ curl.exe -s https://your.domain/api/v1/health/ready
 
 App remains on `127.0.0.1:8000` for local admin checks; public users hit Caddy on 443.
 
+### Dry-run acceptance (ops — still outstanding until a real VPS exists)
+
+Run once on a disposable host before calling production “verified”:
+
+1. DNS resolves to the VPS; `https://$DOMAIN` serves the app (Caddy TLS).
+2. `GET /api/v1/health/ready` is 200; `/docs` is 404 in production.
+3. Register → verify email via real SMTP → login → upload PDF → worker marks ready.
+4. Chat returns a grounded answer; generate notes/quiz/deck for that subject.
+5. Auth abuse: hammer register/login until 429 + `Retry-After` (IP from Caddy, not spoofable `X-Forwarded-For`).
+6. `scripts/create_admin.py` works; admin can list users but gets 404 on member documents.
+7. Backup + restore smoke test (section below) succeeds once.
+8. Confirm Caddyfile overwrites `X-Forwarded-For` with `{remote_host}` (already in repo).
+
 ### Backups
 
 ```powershell

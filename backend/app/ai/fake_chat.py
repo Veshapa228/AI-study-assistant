@@ -6,7 +6,7 @@ import json
 import re
 from collections.abc import Iterator
 
-from app.ai.chat import ChatMessage, ChatUsage, UsageCallback
+from app.ai.chat import ChatMessage, ChatStream, ChatUsage
 from app.ai.study_prompts import (
     EXCERPT_END,
     EXCERPT_START,
@@ -33,17 +33,24 @@ class FakeChatClient:
     def provider(self) -> str:
         return "fake"
 
-    def stream(
-        self, messages: list[ChatMessage], *, on_usage: UsageCallback | None = None
-    ) -> Iterator[str]:
-        # The fake reports no usage, like a provider without usage data: callers estimate.
-        text, _usage = self.complete(messages)
-        for index in range(0, len(text), 24):
-            yield text[index : index + 24]
+    def stream(self, messages: list[ChatMessage]) -> ChatStream:
+        text, usage = self.complete(messages)
+        stream = ChatStream(_deltas=iter(()))
+
+        def deltas() -> Iterator[str]:
+            try:
+                for index in range(0, len(text), 24):
+                    yield text[index : index + 24]
+            finally:
+                stream.usage = usage
+
+        stream._deltas = deltas()  # noqa: SLF001
+        return stream
 
     def complete(self, messages: list[ChatMessage]) -> tuple[str, ChatUsage]:
         user = next((m.content for m in reversed(messages) if m.role == "user"), "")
-        context = next((m.content for m in messages if m.role == "system"), "")
+        # Fake study prompts and RAG may split static + context across system messages.
+        context = "\n\n".join(m.content for m in messages if m.role == "system")
 
         if NOTES_MARKER in context:
             answer = self._notes(context)
@@ -59,6 +66,7 @@ class FakeChatClient:
             output_tokens=max(1, len(answer.split())),
             model=self._model,
             provider="fake",
+            finish_reason="stop",
         )
         return answer, usage
 

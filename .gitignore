@@ -52,6 +52,7 @@ npm-debug.log*
 # ----------------------------------------------------------------------
 .vscode/
 .idea/
+.cursor/
 *.swp
 Thumbs.db
 desktop.ini
