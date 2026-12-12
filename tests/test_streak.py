@@ -1,5 +1,6 @@
 """Study streak counting (FR-PROG-1)."""
 
+from collections.abc import Iterator
 from datetime import date, timedelta
 
 from app.application.progress import count_streak
@@ -36,7 +37,7 @@ def test_older_days_are_not_read_after_the_gap() -> None:
     """The database cursor is consumed lazily: nothing past the gap is fetched."""
     consumed: list[date] = []
 
-    def newest_first():
+    def newest_first() -> Iterator[date]:
         for day in days_ago(0, 1, 5, 6, 7, 8):
             consumed.append(day)
             yield day

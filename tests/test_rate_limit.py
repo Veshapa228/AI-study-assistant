@@ -1,5 +1,7 @@
 """Unit tests for the in-memory auth rate limiter."""
 
+import pytest
+
 from app.domain.exceptions import RateLimitError
 from app.security.rate_limit import InMemoryRateLimiter, enforce_rate_limit
 
@@ -24,7 +26,7 @@ def test_enforce_rate_limit_raises_with_retry_after() -> None:
         assert isinstance(exc.details["retry_after_seconds"], int)
 
 
-def test_expired_keys_are_swept_so_memory_stays_bounded(monkeypatch) -> None:
+def test_expired_keys_are_swept_so_memory_stays_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every new IP/e-mail creates a key; old keys must not accumulate forever."""
     clock = [1000.0]
     monkeypatch.setattr("app.security.rate_limit.time.monotonic", lambda: clock[0])
@@ -40,7 +42,7 @@ def test_expired_keys_are_swept_so_memory_stays_bounded(monkeypatch) -> None:
     assert len(limiter) == 1
 
 
-def test_sweep_keeps_keys_that_are_still_limited(monkeypatch) -> None:
+def test_sweep_keeps_keys_that_are_still_limited(monkeypatch: pytest.MonkeyPatch) -> None:
     clock = [1000.0]
     monkeypatch.setattr("app.security.rate_limit.time.monotonic", lambda: clock[0])
     limiter = InMemoryRateLimiter()
