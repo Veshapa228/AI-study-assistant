@@ -769,4 +769,10 @@ export default {
   'error.reason.web_search_site_daily_limit':
     "Today's web search limit for the whole site is reached. Turn off “Search the web too” or try again tomorrow.",
   'account.usageUnlimited': '{used} used · Unlimited (admin)',
+  'admin.subtitle':
+    'Keep an eye on who uses StudyMint, review reported messages and manage accounts.',
+  'admin.colUser': 'User',
+  'admin.you': 'You',
+  'admin.deleteUserNamed': 'Delete {name}',
+  'admin.reportMetaShort': 'Reported by {reporter} · {count} report(s)',
 };

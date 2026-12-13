@@ -38,24 +38,34 @@
         <main id="main" class="page" tabindex="-1">
           <section class="page-header" aria-labelledby="page-title">
             <h1 id="page-title" data-i18n="admin.title">User administration</h1>
+            <p class="text-body-md text-muted" data-i18n="admin.subtitle">
+              Keep an eye on who uses StudyMint, review reported messages and manage accounts.
+            </p>
           </section>
 
           <div id="admin-forbidden" class="alert alert--error" role="alert" hidden>
             <p data-i18n="admin.forbidden">You do not have permission to view this page.</p>
           </div>
 
-          <div id="admin-content" hidden>
-            <section class="card" aria-labelledby="usage-title">
-              <h2 id="usage-title" data-i18n="admin.usageTitle">Usage overview</h2>
-              <div id="usage-grid" class="usage-grid"></div>
+          <div id="admin-content" class="admin-layout" hidden>
+            <section class="admin-section" aria-labelledby="usage-title">
+              <h2 id="usage-title" class="admin-section__title" data-i18n="admin.usageTitle">
+                Usage overview
+              </h2>
+              <div id="usage-grid" class="admin-stats"></div>
             </section>
 
-            <section class="card" aria-labelledby="reports-title">
-              <h2 id="reports-title">
-                <span data-i18n="admin.reportsTitle">Reported messages</span>
-                <span id="reports-count" class="count-pill"></span>
-              </h2>
-              <p class="text-body-sm text-muted" data-i18n="admin.reportsHint">
+            <section class="card admin-card" aria-labelledby="reports-title">
+              <div class="admin-card__head">
+                <h2 id="reports-title" class="admin-card__title">
+                  <span class="admin-card__icon admin-card__icon--danger" aria-hidden="true">
+                    <svg class="icon"><use href="/assets/icons.svg#flag"></use></svg>
+                  </span>
+                  <span data-i18n="admin.reportsTitle">Reported messages</span>
+                  <span id="reports-count" class="count-pill" hidden></span>
+                </h2>
+              </div>
+              <p class="admin-card__hint" data-i18n="admin.reportsHint">
                 Messages people reported. Remove the message, dismiss the report if it is fine, or
                 ban or delete the sender. A ban signs them out and blocks sign-in until it ends.
               </p>
@@ -63,11 +73,18 @@
               <ul id="reports-list" class="report-list"></ul>
             </section>
 
-            <section class="card" aria-labelledby="users-title">
-              <h2 id="users-title" data-i18n="admin.usersTitle">Users</h2>
+            <section class="card admin-card" aria-labelledby="users-title">
+              <div class="admin-card__head">
+                <h2 id="users-title" class="admin-card__title">
+                  <span class="admin-card__icon" aria-hidden="true">
+                    <svg class="icon"><use href="/assets/icons.svg#group"></use></svg>
+                  </span>
+                  <span data-i18n="admin.usersTitle">Users</span>
+                </h2>
+              </div>
               <p id="admin-list-error" class="form-error" role="alert" hidden></p>
               <div id="users-table-host" class="admin-table-wrap"></div>
-              <div class="form-actions">
+              <div class="admin-pager">
                 <button
                   type="button"
                   id="admin-prev"
