@@ -42,6 +42,8 @@ def test_upload_chat_and_quiz_generate(
     page.goto(f"{e2e_base_url}/register.html", wait_until="networkidle")
     page.locator("#register-email").fill(email)
     page.locator("#register-display-name").fill("Study E2E")
+    page.locator("#register-username").fill(f"study_{uuid.uuid4().hex[:8]}")
+    page.locator("#register-terms").check()
     page.locator("#register-password").fill(PASSWORD)
     page.locator("#register-language").select_option("en")
     with page.expect_response(re.compile(r"/api/v1/auth/register")) as register_wait:

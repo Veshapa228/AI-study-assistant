@@ -4,7 +4,7 @@
 
 import { getUnreadMessageCount } from '../api/messages.js';
 import { notifyNewMessages } from './message-toasts.js';
-import { logout } from '../api/auth.js';
+import { mountChatDock } from './chat-dock.js';
 import { mountGlobalSearch } from './global-search.js';
 import { mountNotificationsPanel } from './notifications-panel.js';
 import { createLanguageMenu } from './language-menu.js';
@@ -19,11 +19,12 @@ const NAV_ITEMS = [
   { id: 'notes', href: '/notes.html', icon: 'description' },
   { id: 'quizzes', href: '/quizzes.html', icon: 'quiz' },
   { id: 'flashcards', href: '/flashcards.html', icon: 'style' },
-  { id: 'friends', href: '/friends.html', icon: 'group' },
   { id: 'messages', href: '/messages.html', icon: 'chat', countId: 'messages' },
   { id: 'competitions', href: '/competitions.html', icon: 'emoji_events' },
 ];
 const ACCOUNT_ITEM = { id: 'account', href: '/account.html', icon: 'account_circle' };
+// Friends lives behind the add-friend icon in the top bar instead of the page menu.
+const FRIENDS_ITEM = { id: 'friends', href: '/friends.html', icon: 'group' };
 const ADMIN_ITEM = { id: 'admin', href: '/admin.html', icon: 'dns' };
 
 // Matches the CSS breakpoint where navigation moves from the drawer to the top bar.
@@ -192,18 +193,12 @@ function buildSidebar(sidebar, activeNav, drawer, user) {
       mainNav,
     ]),
     el('div', { className: 'sidebar__section sidebar__section--bottom' }, [
-      el('ul', { className: 'nav-list' }, [navItem(ACCOUNT_ITEM, activeNav)]),
+      el('ul', { className: 'nav-list' }, [
+        navItem(FRIENDS_ITEM, activeNav),
+        navItem(ACCOUNT_ITEM, activeNav),
+      ]),
     ]),
   );
-}
-
-async function handleLogout() {
-  try {
-    await logout();
-  } catch {
-    // Session may already be invalid; still send the user to login.
-  }
-  window.location.assign('/login.html');
 }
 
 function buildTopbar(header, drawer, activeNav, user) {
@@ -241,16 +236,6 @@ function buildTopbar(header, drawer, activeNav, user) {
   document.addEventListener('app:themechange', renderThemeButton);
   document.addEventListener('app:languagechange', renderThemeButton);
 
-  const logoutButton = el(
-    'button',
-    {
-      className: 'button button--secondary topbar__logout',
-      attrs: { type: 'button', 'data-i18n': 'shell.logout' },
-      on: { click: () => handleLogout() },
-    },
-    [],
-  );
-
   const searchMount = el('div', { className: 'topbar__search' });
   mountGlobalSearch(searchMount);
   const notifMount = el('div', { className: 'topbar__notifications' });
@@ -263,6 +248,15 @@ function buildTopbar(header, drawer, activeNav, user) {
   if (activeNav === ACCOUNT_ITEM.id) accountAttrs['aria-current'] = 'page';
   const accountLink = el('a', { className: 'topbar__account', attrs: accountAttrs }, [
     icon('account_circle'),
+  ]);
+
+  const friendsAttrs = {
+    href: FRIENDS_ITEM.href,
+    'data-i18n-attr': 'aria-label:shell.friendsButton;title:shell.friendsButton',
+  };
+  if (activeNav === FRIENDS_ITEM.id) friendsAttrs['aria-current'] = 'page';
+  const friendsLink = el('a', { className: 'icon-button topbar__friends', attrs: friendsAttrs }, [
+    icon('person_add'),
   ]);
 
   const topNav = el(
@@ -285,11 +279,11 @@ function buildTopbar(header, drawer, activeNav, user) {
       el('div', { className: 'topbar__brand' }, [createBrand()]),
       searchMount,
       el('div', { className: 'topbar__actions' }, [
+        friendsLink,
         notifMount,
         languagePicker,
         themeButton,
         accountLink,
-        logoutButton,
       ]),
     ]),
     topNav,
@@ -322,5 +316,8 @@ export function mountAppShell({ activeNav, titleKey, user = null }) {
 
   translatePage();
   followSystemTheme();
-  if (user) watchUnreadMessages(user);
+  if (user) {
+    mountChatDock(user);
+    watchUnreadMessages(user);
+  }
 }

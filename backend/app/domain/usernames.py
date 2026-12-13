@@ -27,3 +27,17 @@ def normalize_username(raw: str) -> str:
             details={"field": "username", "reason": "username_reserved"},
         )
     return username
+
+
+def username_base(display_name: str, email: str = "") -> str:
+    """A valid starting point for a generated username (before checking it is free).
+
+    Tries the display name, then the part of the email before the @; names written in
+    other alphabets (for example Georgian) fall back to ``student``.
+    """
+    for source in (display_name, email.split("@", 1)[0]):
+        slug = re.sub(r"[^a-z0-9]+", "_", source.lower()).strip("_")
+        slug = re.sub(r"^[^a-z]+", "", slug)[:24].rstrip("_")
+        if len(slug) >= 3 and slug not in RESERVED_USERNAMES:
+            return slug
+    return "student"

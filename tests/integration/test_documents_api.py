@@ -90,7 +90,12 @@ def _sign_in(client: UserClient) -> None:
     email = f"docs-{uuid.uuid4().hex[:12]}@example.com"
     registered = client.post(
         "/api/v1/auth/register",
-        json={"email": email, "password": PASSWORD, "display_name": "Document Tester"},
+        json={
+            "email": email,
+            "password": PASSWORD,
+            "accept_terms": True,
+            "display_name": "Document Tester",
+        },
     )
     assert registered.status_code == 201, registered.text
     verified = client.post("/api/v1/auth/verify-email", json={"token": _email_token(client, email)})

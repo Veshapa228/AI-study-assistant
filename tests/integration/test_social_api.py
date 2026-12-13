@@ -265,7 +265,7 @@ def test_share_copies_and_isolation(alice: UserClient, bob: UserClient, carol: U
 def test_username_can_be_chosen_when_registering(app: FastAPI, alice: UserClient) -> None:
     taken = _username(alice, "taken")
     with UserClient(app) as client:
-        base = {"password": PASSWORD, "display_name": "New Person"}
+        base = {"password": PASSWORD, "display_name": "New Person", "accept_terms": True}
         clash = client.post(
             "/api/v1/auth/register",
             json={**base, "email": f"a-{uuid.uuid4().hex[:8]}@example.com", "username": taken},
@@ -286,3 +286,40 @@ def test_username_can_be_chosen_when_registering(app: FastAPI, alice: UserClient
         assert ok.status_code == 201, ok.text
     found = alice.get("/api/v1/social/users/search", params={"q": name}).json()["items"]
     assert [u["username"] for u in found] == [name]
+
+
+def test_registration_requires_terms_and_always_sets_a_username(app: FastAPI) -> None:
+    with UserClient(app) as client:
+        base = {"password": PASSWORD, "display_name": "Ana Kapanadze"}
+        refused = client.post(
+            "/api/v1/auth/register",
+            json={**base, "email": f"t-{uuid.uuid4().hex[:8]}@example.com"},
+        )
+        assert refused.status_code == 422
+        assert refused.json()["error"]["details"]["reason"] == "terms_required"
+
+        # Without a chosen username, a free one is made from the display name.
+        first = client.post(
+            "/api/v1/auth/register",
+            json={**base, "accept_terms": True, "email": f"u-{uuid.uuid4().hex[:8]}@example.com"},
+        )
+        second = client.post(
+            "/api/v1/auth/register",
+            json={**base, "accept_terms": True, "email": f"v-{uuid.uuid4().hex[:8]}@example.com"},
+        )
+        assert first.status_code == 201 and second.status_code == 201
+        names = {first.json()["user"]["username"], second.json()["user"]["username"]}
+        assert len(names) == 2
+        assert all(name.startswith("ana_kapanadze") for name in names)
+
+
+def test_username_availability_check(app: FastAPI, alice: UserClient) -> None:
+    taken = _username(alice, "check")
+    with UserClient(app) as client:
+        url = "/api/v1/auth/username-available"
+        busy = client.get(url, params={"username": taken.upper()}).json()
+        assert busy == {"username": taken, "available": False, "reason": "username_taken"}
+        free = client.get(url, params={"username": f"free_{uuid.uuid4().hex[:8]}"}).json()
+        assert free["available"] is True
+        assert client.get(url, params={"username": "9lives"}).json()["reason"] == "username_format"
+        assert client.get(url, params={"username": "admin"}).json()["reason"] == "username_reserved"

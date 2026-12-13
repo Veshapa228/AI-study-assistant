@@ -10,6 +10,7 @@ import argparse
 import sys
 from datetime import UTC, datetime
 
+from app.application.usernames import pick_free_username
 from app.config.settings import get_settings
 from app.data.db import Database
 from app.data.models.user import User
@@ -41,6 +42,7 @@ def create_admin(email: str, password: str, display_name: str) -> None:
             user = User(
                 email=normalize_email(email),
                 display_name=display_name.strip() or "Administrator",
+                username=pick_free_username(session, display_name.strip() or "admin", email),
                 password_hash=hash_password(password),
                 role=UserRole.ADMIN.value,
                 ui_language=UiLanguage.EN.value,

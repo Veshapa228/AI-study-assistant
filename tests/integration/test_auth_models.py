@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
 
@@ -43,6 +44,7 @@ def test_user_round_trip_and_case_insensitive_email(db_session: Session) -> None
         User(
             email="Giorgi@Example.com",
             display_name="Giorgi",
+            username=f"u_{uuid.uuid4().hex[:12]}",
             password_hash=password_hash,
             role=UserRole.USER.value,
             ui_language=UiLanguage.KA.value,
@@ -63,6 +65,7 @@ def test_duplicate_email_rejected_case_insensitively(db_session: Session) -> Non
         User(
             email="dup@example.com",
             display_name="One",
+            username=f"u_{uuid.uuid4().hex[:12]}",
             password_hash=hash_password("strong-password-1"),
         )
     )
@@ -73,6 +76,7 @@ def test_duplicate_email_rejected_case_insensitively(db_session: Session) -> Non
             User(
                 email="DUP@example.com",
                 display_name="Two",
+                username=f"u_{uuid.uuid4().hex[:12]}",
                 password_hash=hash_password("strong-password-2"),
             )
         )
@@ -86,6 +90,7 @@ def test_session_lookup_by_raw_token_and_cascade_delete(db_session: Session) -> 
         User(
             email="session@example.com",
             display_name="Session",
+            username=f"u_{uuid.uuid4().hex[:12]}",
             password_hash=hash_password("strong-password-1"),
         )
     )
@@ -123,6 +128,7 @@ def test_security_token_usable_once(db_session: Session) -> None:
         User(
             email="verify@example.com",
             display_name="Verify",
+            username=f"u_{uuid.uuid4().hex[:12]}",
             password_hash=hash_password("strong-password-1"),
         )
     )

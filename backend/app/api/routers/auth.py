@@ -11,8 +11,10 @@ from app.api.dependencies import (
     DbSessionDep,
     SettingsDep,
 )
+from app.application.usernames import is_username_taken
 from app.domain.enums import UiLanguage
-from app.domain.exceptions import AuthenticationError, RateLimitError
+from app.domain.exceptions import AuthenticationError, RateLimitError, ValidationError
+from app.domain.usernames import normalize_username
 from app.schemas.auth import (
     LoginRequest,
     MessageResponse,
@@ -21,6 +23,7 @@ from app.schemas.auth import (
     RegisterRequest,
     RegisterResponse,
     SessionResponse,
+    UsernameAvailabilityResponse,
     VerifyEmailRequest,
 )
 from app.security.emails import normalize_email
@@ -32,6 +35,39 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 def _rate_limiter(request: Request) -> InMemoryRateLimiter:
     limiter: InMemoryRateLimiter = request.app.state.rate_limiter
     return limiter
+
+
+USERNAME_CHECKS_PER_WINDOW = 120
+
+
+@router.get("/username-available", response_model=UsernameAvailabilityResponse)
+def username_available(
+    username: str,
+    request: Request,
+    session: DbSessionDep,
+    settings: SettingsDep,
+) -> UsernameAvailabilityResponse:
+    """Lets the registration form say "taken" while the person types (usernames are public)."""
+    ip = client_ip(request, trust_proxy_headers=settings.trust_proxy_headers)
+    enforce_rate_limit(
+        _rate_limiter(request),
+        key=f"auth:username-check:ip:{ip}",
+        limit=USERNAME_CHECKS_PER_WINDOW,
+        window_seconds=settings.auth_rate_limit_window_seconds,
+    )
+    try:
+        cleaned = normalize_username(username[:40])
+    except ValidationError as exc:
+        return UsernameAvailabilityResponse(
+            username=username[:40],
+            available=False,
+            reason=str(exc.details.get("reason", "username_format")),
+        )
+    if is_username_taken(session, cleaned):
+        return UsernameAvailabilityResponse(
+            username=cleaned, available=False, reason="username_taken"
+        )
+    return UsernameAvailabilityResponse(username=cleaned, available=True)
 
 
 @router.post(
@@ -59,6 +95,7 @@ def register(
         display_name=body.display_name,
         ui_language=UiLanguage(body.ui_language),
         username=body.username,
+        accept_terms=body.accept_terms,
     )
     session.commit()
     return RegisterResponse(

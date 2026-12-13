@@ -37,35 +37,7 @@
           <div class="friends-layout">
             <div class="friends-layout__column">
               <section class="card" aria-labelledby="profile-heading">
-                <h2 id="profile-heading" data-i18n="friends.profileTitle">Your friend profile</h2>
-                <form id="username-form" class="friends-form" novalidate>
-                  <label for="username-input" data-i18n="friends.usernameLabel">Username</label>
-                  <div class="input-row">
-                    <span class="input-row__prefix" aria-hidden="true">@</span>
-                    <input
-                      id="username-input"
-                      name="username"
-                      type="text"
-                      autocomplete="off"
-                      autocapitalize="none"
-                      spellcheck="false"
-                      maxlength="30"
-                      aria-describedby="username-hint"
-                    />
-                    <button
-                      type="submit"
-                      class="button button--primary button--sm"
-                      data-i18n="friends.save"
-                    >
-                      Save
-                    </button>
-                  </div>
-                  <p id="username-hint" class="form-hint" data-i18n="friends.usernameHint">
-                    3–30 letters, numbers or underscores. Friends find you by this name.
-                  </p>
-                  <p id="username-status" class="form-success" role="status"></p>
-                </form>
-
+                <h2 id="profile-heading" data-i18n="friends.inviteTitle">Invite friends</h2>
                 <div class="friends-form">
                   <label for="invite-link" data-i18n="friends.inviteLabel">Your invite link</label>
                   <div class="input-row">

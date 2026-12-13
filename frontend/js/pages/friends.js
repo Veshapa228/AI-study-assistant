@@ -14,19 +14,16 @@ import {
   resetInviteCode,
   searchUsers,
   sendFriendRequest,
-  setUsername,
   unblockUser,
 } from '../api/social.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { avatar } from '../components/share-dialog.js';
+import { chatDockAvailable, openChat } from '../components/chat-dock.js';
 import { t } from '../i18n/index.js';
 import { el, icon, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 
 const errorEl = document.getElementById('friends-error');
-const usernameForm = document.getElementById('username-form');
-const usernameInput = document.getElementById('username-input');
-const usernameStatus = document.getElementById('username-status');
 const inviteInput = document.getElementById('invite-link');
 const inviteStatus = document.getElementById('invite-status');
 const copyInviteButton = document.getElementById('copy-invite');
@@ -110,23 +107,8 @@ function inviteUrl(code) {
 }
 
 function renderProfile(profile) {
-  usernameInput.value = profile.username ?? '';
   inviteInput.value = inviteUrl(profile.invite_code);
 }
-
-usernameForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const button = usernameForm.querySelector('button[type="submit"]');
-  await act(
-    button,
-    async () => {
-      const profile = await setUsername(usernameInput.value);
-      renderProfile(profile);
-      flash(usernameStatus, t('friends.usernameSaved'));
-    },
-    { reload: false },
-  );
-});
 
 copyInviteButton.addEventListener('click', async () => {
   try {
@@ -305,6 +287,14 @@ function renderFriends() {
           {
             className: 'button button--primary button--sm',
             attrs: { href: `/messages.html?user=${encodeURIComponent(user.id)}` },
+            on: {
+              click: (event) => {
+                // Open a docked chat so the person can stay on this page.
+                if (!chatDockAvailable() || event.ctrlKey || event.metaKey) return;
+                event.preventDefault();
+                void openChat({ userId: user.id });
+              },
+            },
           },
           [icon('chat', 'icon--sm'), el('span', { text: t('friends.message') })],
         ),

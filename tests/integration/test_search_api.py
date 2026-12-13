@@ -65,7 +65,12 @@ def _sign_in(client: UserClient, label: str) -> None:
     assert (
         client.post(
             "/api/v1/auth/register",
-            json={"email": email, "password": PASSWORD, "display_name": label},
+            json={
+                "email": email,
+                "password": PASSWORD,
+                "accept_terms": True,
+                "display_name": label,
+            },
         ).status_code
         == 201
     )
