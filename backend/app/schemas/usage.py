@@ -13,6 +13,8 @@ class QuotaBucketOut(BaseModel):
     limit: int = Field(ge=0)
     remaining: int = Field(ge=0)
     period_start: datetime
+    # Administrators have no limit; used still shows what they consumed.
+    unlimited: bool = False
 
 
 class AccountUsageResponse(BaseModel):

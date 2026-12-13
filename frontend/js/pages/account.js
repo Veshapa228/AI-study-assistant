@@ -64,6 +64,10 @@ function formatTokens(value) {
 }
 
 function fillUsageBucket(element, bucket) {
+  if (bucket.unlimited) {
+    element.textContent = t('account.usageUnlimited', { used: formatTokens(bucket.used) });
+    return;
+  }
   element.textContent = t('account.usageUsedOf', {
     used: formatTokens(bucket.used),
     limit: formatTokens(bucket.limit),
@@ -75,7 +79,9 @@ async function loadUsage() {
     const data = await apiRequest('/account/usage');
     fillUsageBucket(usageChat, data.chat);
     fillUsageBucket(usageEmbedding, data.embedding);
-    if (data.web_search) {
+    if (data.web_search?.unlimited) {
+      fillUsageBucket(usageWebSearch, data.web_search);
+    } else if (data.web_search) {
       usageWebSearch.textContent = t('account.usageSearchesOf', {
         used: formatTokens(data.web_search.used),
         limit: formatTokens(data.web_search.limit),

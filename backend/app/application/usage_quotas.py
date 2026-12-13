@@ -4,6 +4,8 @@ Budgets reset on the UTC calendar month (not a per-user anniversary). Checks tak
 per-user PostgreSQL transaction advisory lock so concurrent requests near the limit
 cannot both pass within the same database transaction.
 Grounded chat and study-tool generation also require embedding headroom for query vectors.
+Administrators have no limits: their usage is still recorded (and counts toward the site's
+daily totals), but they are never refused.
 """
 
 from __future__ import annotations
@@ -17,6 +19,8 @@ from sqlalchemy.orm import Session
 
 from app.config.settings import Settings
 from app.data.models.usage import LlmUsage
+from app.data.models.user import User
+from app.domain.enums import UserRole
 from app.domain.exceptions import UsageQuotaExceededError
 
 CHAT_OPERATIONS = frozenset({"chat", "notes", "quiz", "flashcards", "competition"})
@@ -37,8 +41,18 @@ class UsageQuotaService:
     def __init__(self, session: Session, settings: Settings) -> None:
         self._session = session
         self._settings = settings
+        self._admin_cache: dict[uuid.UUID, bool] = {}
+
+    def is_unlimited(self, user_id: uuid.UUID) -> bool:
+        """Administrators are exempt from every AI limit."""
+        if user_id not in self._admin_cache:
+            role = self._session.scalar(select(User.role).where(User.id == user_id))
+            self._admin_cache[user_id] = role == UserRole.ADMIN.value
+        return self._admin_cache[user_id]
 
     def ensure_chat_quota(self, user_id: uuid.UUID) -> None:
+        if self.is_unlimited(user_id):
+            return
         self._lock_user(user_id)
         self.ensure_global_daily_chat_quota()
         status = self.chat_status(user_id)
@@ -99,6 +113,8 @@ class UsageQuotaService:
             )
 
     def ensure_embedding_quota(self, user_id: uuid.UUID) -> None:
+        if self.is_unlimited(user_id):
+            return
         self._lock_user(user_id)
         self.ensure_global_daily_embedding_quota()
         status = self.embedding_status(user_id)
@@ -117,6 +133,8 @@ class UsageQuotaService:
     def ensure_web_search_quota(self, user_id: uuid.UUID) -> None:
         """Web searches are counted per call: a monthly allowance per person and a daily cap
         for the whole site. Checked before searching, so a refused search costs nothing."""
+        if self.is_unlimited(user_id):
+            return
         self._lock_user(user_id)
         daily_limit = self._settings.web_search_global_daily_limit
         if daily_limit > 0:
