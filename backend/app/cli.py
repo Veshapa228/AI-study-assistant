@@ -57,7 +57,7 @@ def create_admin(email: str, password: str, display_name: str) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="app.cli", description="StudyMint admin tools")
+    parser = argparse.ArgumentParser(prog="app.cli", description="GiLu admin tools")
     sub = parser.add_subparsers(dest="command", required=True)
 
     create = sub.add_parser("create-admin", help="Create or promote the first administrator")

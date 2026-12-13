@@ -8,7 +8,17 @@ from app.domain.exceptions import ValidationError
 
 USERNAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{2,29}$")
 RESERVED_USERNAMES = frozenset(
-    {"admin", "administrator", "moderator", "root", "studymint", "support", "system", "staff"}
+    {
+        "admin",
+        "administrator",
+        "moderator",
+        "root",
+        "studymint",
+        "gilu",
+        "support",
+        "system",
+        "staff",
+    }
 )
 
 

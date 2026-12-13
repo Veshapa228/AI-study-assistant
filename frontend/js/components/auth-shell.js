@@ -16,7 +16,9 @@ const FEATURES = [
 
 function buildHero(hero) {
   const brand = el('a', { className: 'brand brand--on-gradient', attrs: { href: '/' } }, [
-    el('span', { className: 'brand__mark brand__mark--glass' }, [icon('auto_stories')]),
+    el('span', { className: 'brand__mark brand__mark--glass' }, [
+      el('img', { attrs: { src: '/assets/logo-mark.png', alt: '', width: '36', height: '36' } }),
+    ]),
     el('span', { className: 'brand__name', attrs: { 'data-i18n': 'app.name' } }),
   ]);
 

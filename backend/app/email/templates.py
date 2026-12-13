@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from app.domain.enums import UiLanguage
 
-APP_NAME = "StudyMint"
+APP_NAME = "GiLu"
 
 # Fresh Mint palette, matching the web app.
 _BRAND = "#047857"

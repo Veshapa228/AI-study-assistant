@@ -115,7 +115,9 @@ function topNavItem(item, activeId) {
 
 function createBrand() {
   return el('a', { className: 'brand', attrs: { href: '/' } }, [
-    el('span', { className: 'brand__mark' }, [icon('auto_stories')]),
+    el('span', { className: 'brand__mark' }, [
+      el('img', { attrs: { src: '/assets/logo-mark.png', alt: '', width: '36', height: '36' } }),
+    ]),
     el('span', { className: 'brand__name', attrs: { 'data-i18n': 'app.name' } }),
   ]);
 }

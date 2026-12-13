@@ -1,12 +1,12 @@
 /**
  * Privacy Policy text, one list of [heading, ...paragraphs] per language.
- * When what StudyMint stores or shares changes, update both languages and "privacy.updated".
+ * When what GiLu stores or shares changes, update both languages and "privacy.updated".
  */
 export const PRIVACY = {
   en: [
     [
       '1. Who we are',
-      'StudyMint (studymint.duckdns.org) is a study app run by a small independent team. This policy explains what information StudyMint keeps about you, why, who it is shared with, and the choices you have. It applies together with our Terms of Service.',
+      'GiLu (gilu.duckdns.org) is a study app run by a small independent team. This policy explains what information GiLu keeps about you, why, who it is shared with, and the choices you have. It applies together with our Terms of Service.',
     ],
     [
       '2. What we collect',
@@ -17,18 +17,18 @@ export const PRIVACY = {
     ],
     [
       '3. How we use it',
-      'Only to run StudyMint for you: to sign you in and keep your account secure, to search your material and generate answers, quizzes and flashcards, to show your username to people looking for you, to deliver messages and shared items to the friends you chose, to send account emails (such as confirming your email address or resetting your password), to enforce fair-use limits, and to find and fix problems.',
+      'Only to run GiLu for you: to sign you in and keep your account secure, to search your material and generate answers, quizzes and flashcards, to show your username to people looking for you, to deliver messages and shared items to the friends you chose, to send account emails (such as confirming your email address or resetting your password), to enforce fair-use limits, and to find and fix problems.',
       'We do not sell your information, we do not show ads, and we do not use your material to train AI models.',
     ],
     [
       '4. Who can see your information',
-      'Other StudyMint users can see your username and display name. Friends can see what you share with them and the messages you send them. Nobody else on StudyMint can see your documents, notes or questions.',
-      'Service providers process some information on our behalf, only to provide StudyMint: the AI providers we use (currently OpenAI for answers and generated material, and Cohere for searching your documents) receive the parts of your material and questions needed for each request; if you use web search, your search question is sent to our web search provider (Tavily); our email provider delivers account emails; and our hosting provider runs the server where everything is stored. Google is involved only if you choose to sign in with Google.',
+      'Other GiLu users can see your username and display name. Friends can see what you share with them and the messages you send them. Nobody else on GiLu can see your documents, notes or questions.',
+      'Service providers process some information on our behalf, only to provide GiLu: the AI providers we use (currently OpenAI for answers and generated material, and Cohere for searching your documents) receive the parts of your material and questions needed for each request; if you use web search, your search question is sent to our web search provider (Tavily); our email provider delivers account emails; and our hosting provider runs the server where everything is stored. Google is involved only if you choose to sign in with Google.',
       'We may also disclose information when the law requires it, or to protect people or the service from serious harm.',
     ],
     [
       '5. Cookies and local storage',
-      'StudyMint uses only the cookies it needs to work: a session cookie that keeps you signed in, a security cookie that protects your account from forged requests, and, while you sign in with Google, two short-lived cookies that expire within minutes. Your browser also remembers your chosen language and light or dark theme. We use no advertising or analytics cookies.',
+      'GiLu uses only the cookies it needs to work: a session cookie that keeps you signed in, a security cookie that protects your account from forged requests, and, while you sign in with Google, two short-lived cookies that expire within minutes. Your browser also remembers your chosen language and light or dark theme. We use no advertising or analytics cookies.',
     ],
     [
       '6. How long we keep it',
@@ -40,11 +40,11 @@ export const PRIVACY = {
     ],
     [
       '8. Security',
-      'Connections to StudyMint are encrypted (HTTPS), passwords and sign-in tokens are stored only as hashes, and access to the server is restricted. No service can promise perfect security, so please use a strong password that you do not use anywhere else.',
+      'Connections to GiLu are encrypted (HTTPS), passwords and sign-in tokens are stored only as hashes, and access to the server is restricted. No service can promise perfect security, so please use a strong password that you do not use anywhere else.',
     ],
     [
       '9. Children',
-      'You must be at least 13 years old to use StudyMint. If you are under 18, you need permission from a parent or guardian. If you believe a child under 13 has created an account, contact us and we will delete it.',
+      'You must be at least 13 years old to use GiLu. If you are under 18, you need permission from a parent or guardian. If you believe a child under 13 has created an account, contact us and we will delete it.',
     ],
     [
       '10. Changes to this policy',
@@ -58,7 +58,7 @@ export const PRIVACY = {
   ka: [
     [
       '1. ვინ ვართ',
-      'StudyMint (studymint.duckdns.org) არის სასწავლო აპლიკაცია, რომელსაც მცირე დამოუკიდებელი გუნდი მართავს. ეს პოლიტიკა განმარტავს, რა ინფორმაციას ინახავს StudyMint თქვენ შესახებ, რატომ, ვის უზიარებს მას და რა არჩევანი გაქვთ. ის მოქმედებს ჩვენს მომსახურების პირობებთან ერთად.',
+      'GiLu (gilu.duckdns.org) არის სასწავლო აპლიკაცია, რომელსაც მცირე დამოუკიდებელი გუნდი მართავს. ეს პოლიტიკა განმარტავს, რა ინფორმაციას ინახავს GiLu თქვენ შესახებ, რატომ, ვის უზიარებს მას და რა არჩევანი გაქვთ. ის მოქმედებს ჩვენს მომსახურების პირობებთან ერთად.',
     ],
     [
       '2. რას ვაგროვებთ',
@@ -69,18 +69,18 @@ export const PRIVACY = {
     ],
     [
       '3. როგორ ვიყენებთ',
-      'მხოლოდ იმისთვის, რომ StudyMint თქვენთვის იმუშაოს: თქვენი შესვლისა და ანგარიშის დაცვისთვის, თქვენს მასალაში ძებნისა და პასუხების, ქვიზებისა და ბარათების შესაქმნელად, თქვენი მომხმარებლის სახელის საჩვენებლად მათთვის, ვინც გეძებთ, შეტყობინებებისა და გაზიარებული ელემენტების თქვენ მიერ არჩეულ მეგობრებამდე მისატანად, ანგარიშის წერილების გასაგზავნად (მაგალითად, ელფოსტის დადასტურება ან პაროლის აღდგენა), სამართლიანი გამოყენების ლიმიტების დასაცავად და პრობლემების აღმოსაჩენად და გამოსასწორებლად.',
+      'მხოლოდ იმისთვის, რომ GiLu თქვენთვის იმუშაოს: თქვენი შესვლისა და ანგარიშის დაცვისთვის, თქვენს მასალაში ძებნისა და პასუხების, ქვიზებისა და ბარათების შესაქმნელად, თქვენი მომხმარებლის სახელის საჩვენებლად მათთვის, ვინც გეძებთ, შეტყობინებებისა და გაზიარებული ელემენტების თქვენ მიერ არჩეულ მეგობრებამდე მისატანად, ანგარიშის წერილების გასაგზავნად (მაგალითად, ელფოსტის დადასტურება ან პაროლის აღდგენა), სამართლიანი გამოყენების ლიმიტების დასაცავად და პრობლემების აღმოსაჩენად და გამოსასწორებლად.',
       'ჩვენ არ ვყიდით თქვენს ინფორმაციას, არ ვაჩვენებთ რეკლამას და არ ვიყენებთ თქვენს მასალას AI მოდელების გასაწვრთნელად.',
     ],
     [
       '4. ვის შეუძლია თქვენი ინფორმაციის ნახვა',
-      'StudyMint-ის სხვა მომხმარებლები ხედავენ თქვენს მომხმარებლის სახელს და სახელს. მეგობრები ხედავენ იმას, რასაც მათ უზიარებთ, და მათთვის გაგზავნილ შეტყობინებებს. თქვენს დოკუმენტებს, ჩანაწერებსა და კითხვებს StudyMint-ზე სხვა ვერავინ ხედავს.',
-      'ზოგიერთ ინფორმაციას ჩვენი სახელით ამუშავებენ მომსახურების მიმწოდებლები, მხოლოდ StudyMint-ის მუშაობისთვის: AI მიმწოდებლები (ამჟამად OpenAI პასუხებისა და შექმნილი მასალისთვის და Cohere თქვენს დოკუმენტებში ძებნისთვის) იღებენ თქვენი მასალისა და კითხვების იმ ნაწილს, რომელიც თითოეულ მოთხოვნას სჭირდება; თუ ვებ-ძიებას იყენებთ, თქვენი საძიებო კითხვა იგზავნება ჩვენს ვებ-ძიების მიმწოდებელთან (Tavily); ელფოსტის მიმწოდებელი აგზავნის ანგარიშის წერილებს; ჰოსტინგის მიმწოდებელი კი უზრუნველყოფს სერვერს, სადაც ყველაფერი ინახება. Google ჩართულია მხოლოდ მაშინ, თუ Google-ით შესვლას აირჩევთ.',
+      'GiLu-ს სხვა მომხმარებლები ხედავენ თქვენს მომხმარებლის სახელს და სახელს. მეგობრები ხედავენ იმას, რასაც მათ უზიარებთ, და მათთვის გაგზავნილ შეტყობინებებს. თქვენს დოკუმენტებს, ჩანაწერებსა და კითხვებს GiLu-ზე სხვა ვერავინ ხედავს.',
+      'ზოგიერთ ინფორმაციას ჩვენი სახელით ამუშავებენ მომსახურების მიმწოდებლები, მხოლოდ GiLu-ს მუშაობისთვის: AI მიმწოდებლები (ამჟამად OpenAI პასუხებისა და შექმნილი მასალისთვის და Cohere თქვენს დოკუმენტებში ძებნისთვის) იღებენ თქვენი მასალისა და კითხვების იმ ნაწილს, რომელიც თითოეულ მოთხოვნას სჭირდება; თუ ვებ-ძიებას იყენებთ, თქვენი საძიებო კითხვა იგზავნება ჩვენს ვებ-ძიების მიმწოდებელთან (Tavily); ელფოსტის მიმწოდებელი აგზავნის ანგარიშის წერილებს; ჰოსტინგის მიმწოდებელი კი უზრუნველყოფს სერვერს, სადაც ყველაფერი ინახება. Google ჩართულია მხოლოდ მაშინ, თუ Google-ით შესვლას აირჩევთ.',
       'შეიძლება ინფორმაცია გავამჟღავნოთ, როცა ამას კანონი მოითხოვს, ან ადამიანებისა და სერვისის სერიოზული ზიანისგან დასაცავად.',
     ],
     [
       '5. ქუქიები და ლოკალური მეხსიერება',
-      'StudyMint იყენებს მხოლოდ მუშაობისთვის აუცილებელ ქუქიებს: სესიის ქუქის, რომელიც სისტემაში გამყოფებთ, უსაფრთხოების ქუქის, რომელიც თქვენს ანგარიშს ყალბი მოთხოვნებისგან იცავს, და Google-ით შესვლისას ორ ხანმოკლე ქუქის, რომლებიც რამდენიმე წუთში იწურება. თქვენი ბრაუზერი ასევე იმახსოვრებს არჩეულ ენას და ღია ან მუქ თემას. სარეკლამო ან ანალიტიკურ ქუქიებს არ ვიყენებთ.',
+      'GiLu იყენებს მხოლოდ მუშაობისთვის აუცილებელ ქუქიებს: სესიის ქუქის, რომელიც სისტემაში გამყოფებთ, უსაფრთხოების ქუქის, რომელიც თქვენს ანგარიშს ყალბი მოთხოვნებისგან იცავს, და Google-ით შესვლისას ორ ხანმოკლე ქუქის, რომლებიც რამდენიმე წუთში იწურება. თქვენი ბრაუზერი ასევე იმახსოვრებს არჩეულ ენას და ღია ან მუქ თემას. სარეკლამო ან ანალიტიკურ ქუქიებს არ ვიყენებთ.',
     ],
     [
       '6. რამდენ ხანს ვინახავთ',
@@ -92,11 +92,11 @@ export const PRIVACY = {
     ],
     [
       '8. უსაფრთხოება',
-      'კავშირი StudyMint-თან დაშიფრულია (HTTPS), პაროლები და შესვლის ტოკენები ინახება მხოლოდ ჰეშის სახით, სერვერზე წვდომა კი შეზღუდულია. ვერცერთი სერვისი ვერ დაგპირდებათ სრულ უსაფრთხოებას, ამიტომ გამოიყენეთ ძლიერი პაროლი, რომელსაც სხვაგან არ იყენებთ.',
+      'კავშირი GiLu-სთან დაშიფრულია (HTTPS), პაროლები და შესვლის ტოკენები ინახება მხოლოდ ჰეშის სახით, სერვერზე წვდომა კი შეზღუდულია. ვერცერთი სერვისი ვერ დაგპირდებათ სრულ უსაფრთხოებას, ამიტომ გამოიყენეთ ძლიერი პაროლი, რომელსაც სხვაგან არ იყენებთ.',
     ],
     [
       '9. ბავშვები',
-      'StudyMint-ის გამოსაყენებლად უნდა იყოთ მინიმუმ 13 წლის. თუ 18 წლამდე ხართ, გჭირდებათ მშობლის ან მეურვის ნებართვა. თუ ფიქრობთ, რომ 13 წლამდე ბავშვმა შექმნა ანგარიში, დაგვიკავშირდით და მას წავშლით.',
+      'GiLu-ს გამოსაყენებლად უნდა იყოთ მინიმუმ 13 წლის. თუ 18 წლამდე ხართ, გჭირდებათ მშობლის ან მეურვის ნებართვა. თუ ფიქრობთ, რომ 13 წლამდე ბავშვმა შექმნა ანგარიში, დაგვიკავშირდით და მას წავშლით.',
     ],
     [
       '10. ცვლილებები ამ პოლიტიკაში',
