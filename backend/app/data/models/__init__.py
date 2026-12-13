@@ -5,6 +5,12 @@ Alembic's autogenerate compares that metadata with the database.
 """
 
 from app.data.models.base import Base
+from app.data.models.competition import (
+    Competition,
+    CompetitionAnswer,
+    CompetitionPlayer,
+    CompetitionQuestion,
+)
 from app.data.models.conversation import Conversation, Message, MessageSource
 from app.data.models.document import Document, DocumentChunk, ProcessingJob, Subject
 from app.data.models.notification import Notification
@@ -38,6 +44,10 @@ from app.data.models.user import (
 __all__ = [
     "AdminRoleChange",
     "Base",
+    "Competition",
+    "CompetitionAnswer",
+    "CompetitionPlayer",
+    "CompetitionQuestion",
     "Conversation",
     "DirectMessage",
     "DirectThread",
