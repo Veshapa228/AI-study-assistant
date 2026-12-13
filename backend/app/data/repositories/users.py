@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import re
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
+from typing import Literal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.data.models.user import User
 from app.domain.enums import UserRole
 from app.security.emails import normalize_email
+
+UserFilter = Literal["all", "admins", "banned"]
+_LIKE_SPECIAL = re.compile(r"([\\%_])")
 
 
 class UserRepository:
@@ -35,9 +40,40 @@ class UserRepository:
     def delete(self, user: User) -> None:
         self._session.delete(user)
 
-    def list_users(self, *, limit: int, offset: int) -> tuple[list[User], int]:
-        total = int(self._session.scalar(select(func.count()).select_from(User)) or 0)
-        statement = select(User).order_by(User.created_at.desc()).limit(limit).offset(offset)
+    def list_users(
+        self,
+        *,
+        limit: int,
+        offset: int,
+        query: str | None = None,
+        user_filter: UserFilter = "all",
+    ) -> tuple[list[User], int]:
+        """Newest first. ``query`` matches name, username or email (case-insensitive)."""
+        conditions = []
+        cleaned = (query or "").strip()
+        if cleaned:
+            pattern = f"%{_LIKE_SPECIAL.sub(r'\\\1', cleaned)}%"
+            conditions.append(
+                or_(
+                    User.email.ilike(pattern, escape="\\"),
+                    User.display_name.ilike(pattern, escape="\\"),
+                    User.username.ilike(pattern, escape="\\"),
+                )
+            )
+        if user_filter == "admins":
+            conditions.append(User.role == UserRole.ADMIN.value)
+        elif user_filter == "banned":
+            conditions.append(or_(User.is_active.is_(False), User.banned_until > datetime.now(UTC)))
+        total = int(
+            self._session.scalar(select(func.count()).select_from(User).where(*conditions)) or 0
+        )
+        statement = (
+            select(User)
+            .where(*conditions)
+            .order_by(User.created_at.desc(), User.id)
+            .limit(limit)
+            .offset(offset)
+        )
         return list(self._session.scalars(statement)), total
 
     def count_admins(self) -> int:
