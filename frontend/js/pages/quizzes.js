@@ -8,6 +8,7 @@ import {
   submitAttempt,
 } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
+import { shareButton } from '../components/share-dialog.js';
 import { createGenerateDialog } from '../components/generate-dialog.js';
 import { t } from '../i18n/index.js';
 import { el, emptyState } from '../utils/dom.js';
@@ -70,6 +71,7 @@ async function load() {
             },
             [t('quizzes.take')],
           ),
+          shareButton({ itemType: 'quiz', itemId: quiz.id, title: quiz.title }),
           el(
             'button',
             {

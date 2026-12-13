@@ -104,3 +104,21 @@ class NotificationEventType(StrEnum):
     QUIZ_FAILED = "quiz_failed"
     DECK_READY = "deck_ready"
     DECK_FAILED = "deck_failed"
+    FRIEND_REQUEST = "friend_request"
+    FRIEND_ACCEPTED = "friend_accepted"
+    ITEM_SHARED = "item_shared"
+
+
+class FriendshipStatus(StrEnum):
+    """State of a friendship between two users."""
+
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+
+
+class SharedItemType(StrEnum):
+    """Study material that can be sent to a friend as a copy."""
+
+    NOTE = "note"
+    QUIZ = "quiz"
+    DECK = "deck"

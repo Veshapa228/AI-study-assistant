@@ -29,6 +29,12 @@ class User(TimestampMixin, Base):
     __tablename__ = "users"
     __table_args__ = (
         Index("ix_users_email_lower", text("lower(email)"), unique=True),
+        Index("ix_users_username", "username", unique=True),
+        Index("ix_users_invite_code", "invite_code", unique=True),
+        CheckConstraint(
+            "username IS NULL OR username ~ '^[a-z][a-z0-9_]{2,29}$'",
+            name="username_format",
+        ),
         CheckConstraint(
             f"role IN ('{UserRole.USER.value}', '{UserRole.ADMIN.value}')",
             name="role_values",
@@ -52,6 +58,10 @@ class User(TimestampMixin, Base):
     )
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Public handle for finding friends (lowercase; optional until the user picks one).
+    username: Mapped[str | None] = mapped_column(String(30))
+    # Secret part of the personal invite link; created on first use and resettable.
+    invite_code: Mapped[str | None] = mapped_column(String(32))
 
     sessions: Mapped[list[UserSession]] = relationship(
         back_populates="user",

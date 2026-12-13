@@ -8,6 +8,7 @@ from app.data.models.base import Base
 from app.data.models.conversation import Conversation, Message, MessageSource
 from app.data.models.document import Document, DocumentChunk, ProcessingJob, Subject
 from app.data.models.notification import Notification
+from app.data.models.social import Friendship, SharedItem, UserBlock
 from app.data.models.study import (
     Flashcard,
     FlashcardDeck,
@@ -35,6 +36,7 @@ __all__ = [
     "DocumentChunk",
     "Flashcard",
     "FlashcardDeck",
+    "Friendship",
     "LlmUsage",
     "LoginAttempt",
     "Message",
@@ -47,8 +49,10 @@ __all__ = [
     "QuizAttempt",
     "QuizQuestion",
     "SecurityToken",
+    "SharedItem",
     "StudyEvent",
     "Subject",
     "User",
+    "UserBlock",
     "UserSession",
 ]
