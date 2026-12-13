@@ -262,6 +262,7 @@ class AuthService:
                 language=language,
                 display_name=user.display_name,
                 verify_url=url,
+                expires_hours=self._token_ttl_hours(),
             )
             failure = "We could not send the verification email. Please try again shortly."
         else:
@@ -273,6 +274,7 @@ class AuthService:
                 language=language,
                 display_name=user.display_name,
                 reset_url=url,
+                expires_hours=self._token_ttl_hours(),
             )
             failure = "We could not send the password-reset email. Please try again shortly."
         try:
@@ -296,6 +298,10 @@ class AuthService:
                 _smtp_reply(exc),
             )
             raise ServiceUnavailableError(failure, details={"reason": "email_send_failed"}) from exc
+
+    def _token_ttl_hours(self) -> int:
+        """Link lifetime for the email copy, rounded down to whole hours (at least one)."""
+        return max(1, self._settings.security_token_ttl_seconds // 3600)
 
     def _create_session(self, user: User, *, now: datetime) -> SessionTokens:
         session_token = generate_token()

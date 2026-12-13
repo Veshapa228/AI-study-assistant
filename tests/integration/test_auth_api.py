@@ -97,7 +97,7 @@ def test_register_sends_verification_email_and_login_after_verify(auth_client: T
     mailer = _mailer(auth_client)
     assert len(mailer.messages) == 1
     assert mailer.messages[0].to_address == email
-    assert "Verify your email" in mailer.messages[0].subject
+    assert "Confirm your email address" in mailer.messages[0].subject
     assert "verify-email.html?token=" in mailer.messages[0].text_body
 
     blocked = auth_client.post(
