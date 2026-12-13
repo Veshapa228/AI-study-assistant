@@ -4,7 +4,8 @@ Rules:
 - Only friends can start a thread or send. After unfriending, the history stays readable but
   nobody can send; a block hides the thread from both sides.
 - Clients poll with ``after`` (the last message id they have); ids only ever increase.
-- Senders may delete their own messages (the text is removed, a placeholder remains).
+- Senders may delete their own messages (text and file are removed, a placeholder remains).
+- A message may answer another one in the same thread and carry one file or photo.
 - Anyone in a thread may report the other person's message; administrators review reports.
 """
 
@@ -23,6 +24,8 @@ from app.application.social import SocialService
 from app.data.models.notification import Notification
 from app.data.models.social import DirectMessage, DirectThread, MessageReport, UserBlock
 from app.data.models.user import User
+from app.documents.storage import FileStorage
+from app.domain.attachments import clean_attachment_name, detect_attachment
 from app.domain.enums import NotificationEventType
 from app.domain.exceptions import ConflictError, NotFoundError, RateLimitError, ValidationError
 
@@ -31,6 +34,14 @@ PAGE_SIZE = 50
 MAX_PER_MINUTE = 30
 MAX_PER_DAY = 1000
 REPORT_REASON_MAX_LENGTH = 500
+# Keeps one account from filling the server's disk with attachments.
+ATTACHMENT_BYTES_PER_DAY = 100 * 1024 * 1024
+
+
+@dataclass(frozen=True, slots=True)
+class AttachmentUpload:
+    name: str
+    data: bytes
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,16 +181,38 @@ class MessageService:
         rows = self._session.scalars(query.order_by(DirectMessage.id.desc()).limit(PAGE_SIZE))
         return list(reversed(list(rows)))
 
-    def send(self, user: User, thread_id: uuid.UUID, body: str) -> DirectMessage:
+    def send(
+        self,
+        user: User,
+        thread_id: uuid.UUID,
+        body: str,
+        *,
+        reply_to_id: int | None = None,
+        attachment: AttachmentUpload | None = None,
+        storage: FileStorage | None = None,
+    ) -> DirectMessage:
+        """Send a message, optionally answering another one and carrying one file or photo."""
         thread = self._own_thread(user, thread_id)
         text = body.strip()
-        if not text:
+        if not text and attachment is None:
             raise ValidationError("Write a message first.", details={"reason": "empty_message"})
         if len(text) > MESSAGE_MAX_LENGTH:
             raise ValidationError(
                 f"Messages can be up to {MESSAGE_MAX_LENGTH} characters.",
                 details={"reason": "message_too_long"},
             )
+        if reply_to_id is not None:
+            original = self._session.get(DirectMessage, reply_to_id)
+            if original is None or original.thread_id != thread.id:
+                raise NotFoundError("The message you replied to was not found.")
+        kind = None
+        name = None
+        if attachment is not None:
+            name = clean_attachment_name(attachment.name)
+            kind = detect_attachment(name, attachment.data)
+            if storage is None:  # pragma: no cover - routers always pass storage with a file
+                raise RuntimeError("storage is required to send an attachment")
+            self._check_attachment_quota(user, len(attachment.data))
         other = other_id(thread, user.id)
         if not self._social.are_friends(user.id, other):
             raise ConflictError(
@@ -187,13 +220,30 @@ class MessageService:
             )
         self._check_rate(user)
         now = datetime.now(UTC)
-        message = DirectMessage(thread_id=thread.id, sender_id=user.id, body=text)
+        message = DirectMessage(
+            thread_id=thread.id, sender_id=user.id, body=text, reply_to_id=reply_to_id
+        )
+        if attachment is not None and kind is not None and storage is not None:
+            message.attachment_key = storage.save_attachment(
+                user_id=user.id, attachment_id=uuid.uuid4(), data=attachment.data
+            )
+            message.attachment_name = name
+            message.attachment_type = kind.content_type
+            message.attachment_size = len(attachment.data)
         self._session.add(message)
         thread.last_message_at = now
         self._session.flush()
         # Your own message counts as read.
         self._mark_read_upto(thread, user.id, message.id)
         self._notify_recipient(thread, user, other, now)
+        return message
+
+    def attachment_of(self, user: User, message_id: int) -> DirectMessage:
+        """A message whose file the user may download (they are in its conversation)."""
+        message = self._session.get(DirectMessage, message_id)
+        if message is None or message.deleted_at is not None or not message.attachment_key:
+            raise NotFoundError("File not found.")
+        self._own_thread(user, message.thread_id)
         return message
 
     def mark_read(self, user: User, thread_id: uuid.UUID) -> None:
@@ -265,6 +315,16 @@ class MessageService:
             message.body = ""
         return message
 
+    @staticmethod
+    def forget_attachment(message: DirectMessage) -> str | None:
+        """Clear a deleted message's file details and return the stored file to remove."""
+        key = message.attachment_key
+        message.attachment_key = None
+        message.attachment_name = None
+        message.attachment_type = None
+        message.attachment_size = None
+        return key
+
     def report(self, user: User, message_id: int, reason: str | None) -> None:
         message = self._session.get(DirectMessage, message_id)
         if message is None or message.sender_id == user.id:
@@ -287,6 +347,19 @@ class MessageService:
         self._session.flush()
 
     # --- helpers -------------------------------------------------------------------------
+
+    def _check_attachment_quota(self, user: User, size: int) -> None:
+        since = datetime.now(UTC) - timedelta(days=1)
+        used = self._session.scalar(
+            select(func.coalesce(func.sum(DirectMessage.attachment_size), 0)).where(
+                DirectMessage.sender_id == user.id, DirectMessage.created_at >= since
+            )
+        )
+        if int(used or 0) + size > ATTACHMENT_BYTES_PER_DAY:
+            raise RateLimitError(
+                "You have sent a lot of files today. Please try again tomorrow.",
+                details={"reason": "attachment_quota"},
+            )
 
     def _check_rate(self, user: User) -> None:
         now = datetime.now(UTC)

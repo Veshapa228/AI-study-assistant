@@ -92,12 +92,32 @@ class SavedCopyOut(BaseModel):
     href: str
 
 
+class AttachmentOut(BaseModel):
+    name: str
+    content_type: str
+    size: int
+    is_image: bool
+    url: str
+
+
+class ReplyPreviewOut(BaseModel):
+    """A short quote of the message being answered."""
+
+    id: int
+    sender_id: uuid.UUID
+    body: str
+    deleted: bool
+    attachment_name: str | None = None
+
+
 class MessageOut(BaseModel):
     id: int
     sender_id: uuid.UUID
     body: str
     deleted: bool
     created_at: datetime
+    reply_to: ReplyPreviewOut | None = None
+    attachment: AttachmentOut | None = None
 
 
 class ThreadOut(BaseModel):
@@ -122,6 +142,7 @@ class MessageListOut(BaseModel):
 
 class SendMessageIn(BaseModel):
     body: str = Field(min_length=1, max_length=4000)
+    reply_to_id: int | None = None
 
 
 class ReportMessageIn(BaseModel):

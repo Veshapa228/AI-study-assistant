@@ -687,4 +687,18 @@ export default {
   'dock.close': 'ჩატის დახურვა',
   'dock.openFull': 'შეტყობინებებში გახსნა',
   'dock.writeTo': 'მიწერა: {name}',
+  'messages.reply': 'პასუხი',
+  'messages.you': 'თქვენ',
+  'messages.replyingTo': 'პასუხი: {name}',
+  'messages.cancelReply': 'პასუხის გაუქმება',
+  'messages.jumpToOriginal': 'თავდაპირველი შეტყობინების ნახვა',
+  'messages.attach': 'ფოტოს ან ფაილის მიმაგრება',
+  'messages.removeFile': 'ფაილის მოშორება',
+  'messages.photo': 'ფოტო',
+  'messages.download': 'ჩამოტვირთვა',
+  'error.reason.attachment_too_large': 'ფაილი შეიძლება იყოს მაქსიმუმ 10 MB.',
+  'error.reason.attachment_type':
+    'ამ ტიპის ფაილის გაგზავნა შეუძლებელია. სცადეთ ფოტო, PDF, Word, PowerPoint, Excel, ტექსტური ან ZIP ფაილი.',
+  'error.reason.attachment_empty': 'ფაილი ცარიელია.',
+  'error.reason.attachment_quota': 'დღეს ბევრი ფაილი გააგზავნეთ. სცადეთ ხვალ.',
 };

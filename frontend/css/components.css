@@ -4055,6 +4055,10 @@ ol.md-list {
 }
 
 .bubble__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
   padding: var(--space-sm) var(--space-md);
   border-radius: 18px;
   background: var(--color-surface);
@@ -5302,12 +5306,23 @@ body.has-chat-dock .toast-region {
   height: 30px;
   min-width: 30px;
   min-height: 30px;
-  color: inherit;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-on-gradient);
 }
 
-.dock-chat__action.icon-button:hover {
-  background: rgb(255 255 255 / 18%);
-  color: inherit;
+/* No background until hovered, then a darker circle (the same in light and dark mode) */
+.dock-chat__action.icon-button:hover,
+.dock-chat__action.icon-button:focus-visible {
+  background: rgb(0 0 0 / 22%);
+  color: var(--color-on-gradient);
+  transform: none;
+}
+
+.dock-chat__action.icon-button:active {
+  background: rgb(0 0 0 / 32%);
 }
 
 .dock-chat__body {
@@ -5341,7 +5356,7 @@ body.has-chat-dock .toast-region {
   overflow-wrap: anywhere;
 }
 
-.dock-chat__message.is-mine {
+.dock-msg.is-mine .dock-chat__message {
   align-self: flex-end;
   border-radius: 14px 14px 4px 14px;
   background: var(--color-primary);
@@ -5445,4 +5460,271 @@ body.has-chat-dock .toast-region {
   .dock-chat.has-unread .dock-chat__dot {
     animation: none;
   }
+}
+
+/* ---------------------------------------------------------------------------------------
+   Message replies, photos, files and hover actions (components/message-parts.js),
+   used by the docked chat windows and the Messages page
+   --------------------------------------------------------------------------------------- */
+.dock-msg {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+}
+
+.dock-msg.is-mine {
+  flex-direction: row-reverse;
+}
+
+.dock-msg .dock-chat__message {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dock-chat__message.is-photo {
+  padding: 3px;
+}
+
+.dock-msg.is-flashing .dock-chat__message,
+.bubble.is-flashing .bubble__body {
+  animation: msg-flash 1.2s ease-out;
+}
+
+@keyframes msg-flash {
+  0%,
+  40% {
+    box-shadow: 0 0 0 3px var(--color-streak);
+  }
+}
+
+/* Hover actions: invisible until the message is hovered or focused */
+.msg-actions {
+  display: flex;
+  flex: none;
+  opacity: 0;
+  transition: opacity var(--duration-state) var(--ease-state);
+}
+
+.dock-msg:hover .msg-actions,
+.dock-msg:focus-within .msg-actions,
+.bubble:hover .msg-actions,
+.bubble:focus-within .msg-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .msg-actions {
+    opacity: 1;
+  }
+}
+
+.msg-action,
+.composer-attach.icon-button,
+.composer-extras__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-state) var(--ease-state),
+    color var(--duration-state) var(--ease-state);
+}
+
+/* Background only on hover: a darker tint of whatever is behind the button */
+.msg-action:hover,
+.msg-action:focus-visible,
+.composer-attach.icon-button:hover,
+.composer-attach.icon-button:focus-visible,
+.composer-extras__clear:hover,
+.composer-extras__clear:focus-visible {
+  background: color-mix(in srgb, var(--color-text) 12%, transparent);
+  color: var(--color-text);
+  transform: none;
+}
+
+.msg-action--danger:hover,
+.msg-action--danger:focus-visible {
+  background: color-mix(in srgb, var(--color-error) 16%, transparent);
+  color: var(--color-error);
+}
+
+.composer-attach.icon-button {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+}
+
+/* Quote of the message being answered */
+.msg-quote {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-left: 3px solid color-mix(in srgb, currentColor 55%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8em;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.msg-quote__author {
+  font-weight: 700;
+}
+
+.msg-quote__text {
+  overflow: hidden;
+  opacity: 0.85;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Photos and file cards inside a message */
+.msg-photo {
+  display: block;
+  overflow: hidden;
+  border-radius: 11px;
+  line-height: 0;
+}
+
+.msg-photo img {
+  display: block;
+  max-width: 100%;
+  max-height: 14rem;
+  object-fit: contain;
+  background: var(--color-surface-low);
+}
+
+.msg-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+  text-decoration: none;
+  white-space: normal;
+}
+
+.msg-file:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.msg-file__icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.msg-file__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.msg-file__name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.msg-file__size {
+  font-size: 0.8em;
+  opacity: 0.8;
+}
+
+/* "Replying to …" and "attached file" above the text box */
+.composer-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-xs) var(--space-sm) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.composer-extras[hidden] {
+  display: none;
+}
+
+.composer-extras + .dock-chat__composer,
+.composer-extras + .composer {
+  border-top: 0;
+}
+
+.composer-extras__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 4px 6px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-low);
+  color: var(--color-text-muted);
+  font-size: var(--text-label-md-size);
+}
+
+.composer-extras__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.composer-extras__text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-extras__text strong {
+  color: var(--color-text);
+}
+
+.composer-extras__thumb {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-msg.is-flashing .dock-chat__message,
+  .bubble.is-flashing .bubble__body {
+    animation: none;
+    outline: 3px solid var(--color-streak);
+  }
+}
+
+/* Messages page: room for the attach button and the reply/file bar */
+.messenger .composer-extras {
+  padding: var(--space-sm) var(--space-lg) 0;
+}
+
+.messenger .composer .composer-attach.icon-button {
+  width: var(--tap-target);
+  height: var(--tap-target);
+  min-width: var(--tap-target);
+}
+
+.bubble .msg-photo img {
+  max-height: 20rem;
 }

@@ -19,6 +19,10 @@ class FileStorage(Protocol):
         """Store the file and return its storage key (saved as ``documents.storage_key``)."""
         ...
 
+    def save_attachment(self, *, user_id: UUID, attachment_id: UUID, data: bytes) -> str:
+        """Store a message attachment of ``user_id`` and return its storage key."""
+        ...
+
     def read(self, storage_key: str) -> bytes:
         """Return the contents of a stored file."""
         ...
@@ -46,6 +50,16 @@ class LocalFileStorage:
         path.parent.mkdir(parents=True, exist_ok=True)
         # Write to a temporary name first, so a crash never leaves a half-written file behind
         # under the final name.
+        temporary = path.with_name(f"{path.name}.partial")
+        temporary.write_bytes(data)
+        temporary.replace(path)
+        return storage_key
+
+    def save_attachment(self, *, user_id: UUID, attachment_id: UUID, data: bytes) -> str:
+        # Kept under the sender's folder, so deleting the account removes these files too.
+        storage_key = f"{user_id}/attachments/{attachment_id}"
+        path = self._path(storage_key)
+        path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_name(f"{path.name}.partial")
         temporary.write_bytes(data)
         temporary.replace(path)
