@@ -3,7 +3,8 @@ import { apiRequest, ApiError } from '../api/client.js';
 import { listMessageReports, resolveMessageReport } from '../api/messages.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { getLanguage, t } from '../i18n/index.js';
-import { el, setBusy } from '../utils/dom.js';
+import { el, icon, setBusy } from '../utils/dom.js';
+import { avatar } from '../components/share-dialog.js';
 import { errorMessage } from '../utils/errors.js';
 import { chooseOption, confirmAction } from '../components/confirm-dialog.js';
 import { formatDateTime } from '../utils/format.js';
@@ -19,15 +20,26 @@ const pageInfo = document.getElementById('admin-page-info');
 const prevButton = document.getElementById('admin-prev');
 const nextButton = document.getElementById('admin-next');
 
-/** @type {{ offset: number, total: number, loading: boolean }} */
-const pager = { offset: 0, total: 0, loading: false };
+let currentUserId = null; // the signed-in admin: their own row gets no actions
+
+const searchInput = document.getElementById('admin-search');
+const filterButtons = [...document.querySelectorAll('[data-user-filter]')];
+
+/** @type {{ offset: number, total: number, query: string, filter: string, request: number }} */
+const pager = { offset: 0, total: 0, query: '', filter: 'all', request: 0 };
 
 async function fetchUsage() {
   return apiRequest('/admin/usage');
 }
 
 async function fetchUsers(offset) {
-  return apiRequest(`/admin/users?limit=${PAGE_SIZE}&offset=${offset}`);
+  const params = new URLSearchParams({
+    limit: String(PAGE_SIZE),
+    offset: String(offset),
+    filter: pager.filter,
+  });
+  if (pager.query) params.set('q', pager.query);
+  return apiRequest(`/admin/users?${params}`);
 }
 
 async function setUserActive(userId, is_active) {
@@ -70,24 +82,44 @@ async function deleteUser(userId) {
   return apiRequest(`/admin/users/${userId}`, { method: 'DELETE' });
 }
 
-function usageCard(labelKey, value) {
-  return el('div', { className: 'usage-stat' }, [
-    el('span', { className: 'text-body-sm text-muted', text: t(labelKey) }),
-    el('span', { className: 'usage-stat__value', text: String(value) }),
+function usageCard(labelKey, value, iconName, tone) {
+  return el('div', { className: `admin-stat admin-stat--${tone}` }, [
+    el('span', { className: 'admin-stat__icon', attrs: { 'aria-hidden': 'true' } }, [
+      icon(iconName),
+    ]),
+    el('span', { className: 'admin-stat__body' }, [
+      el('span', { className: 'admin-stat__value', text: String(value) }),
+      el('span', { className: 'admin-stat__label', text: t(labelKey) }),
+    ]),
   ]);
 }
 
 function renderUsage(stats) {
   usageGrid.replaceChildren(
-    usageCard('admin.usersTotal', stats.users_total),
-    usageCard('admin.usersActive', stats.users_active),
-    usageCard('admin.usersVerified', stats.users_verified),
-    usageCard('admin.usersAdmin', stats.users_admin),
+    usageCard('admin.usersTotal', stats.users_total, 'group', 'primary'),
+    usageCard('admin.usersActive', stats.users_active, 'verified_user', 'success'),
+    usageCard('admin.usersVerified', stats.users_verified, 'mark_email_read', 'info'),
+    usageCard('admin.usersAdmin', stats.users_admin, 'admin_panel_settings', 'warning'),
   );
 }
 
-function roleLabel(role) {
-  return t(role === 'admin' ? 'admin.roleAdmin' : 'admin.roleUser');
+function rolePill(role) {
+  const admin = role === 'admin';
+  return el(
+    'span',
+    { className: `admin-pill admin-pill--${admin ? 'admin' : 'user'}` },
+    admin
+      ? [icon('admin_panel_settings', 'icon--sm'), el('span', { text: t('admin.roleAdmin') })]
+      : [el('span', { text: t('admin.roleUser') })],
+  );
+}
+
+function statusPill(user) {
+  const tone = !user.is_active ? 'banned' : isBanned(user) ? 'paused' : 'active';
+  return el('span', { className: `admin-pill admin-pill--${tone}` }, [
+    el('span', { className: 'admin-pill__dot', attrs: { 'aria-hidden': 'true' } }),
+    el('span', { text: statusLabel(user) }),
+  ]);
 }
 
 function statusLabel(user) {
@@ -101,26 +133,33 @@ function statusLabel(user) {
 }
 
 async function refreshUsers() {
-  if (pager.loading) return;
-  pager.loading = true;
+  // Typing quickly starts several requests: only the newest one may draw the table.
+  const request = ++pager.request;
   listError.hidden = true;
   prevButton.disabled = true;
   nextButton.disabled = true;
+  tableHost.setAttribute('aria-busy', 'true');
   try {
     const data = await fetchUsers(pager.offset);
+    if (request !== pager.request) return;
     pager.total = data.total;
     renderTable(data.items);
     renderPager();
   } catch (error) {
+    if (request !== pager.request) return;
     listError.textContent = error instanceof ApiError ? errorMessage(error) : t('error.generic');
     listError.hidden = false;
     tableHost.replaceChildren();
   } finally {
-    pager.loading = false;
-    prevButton.disabled = pager.offset <= 0;
-    const maxOffset = Math.max(0, Math.ceil(pager.total / PAGE_SIZE) - 1) * PAGE_SIZE;
-    nextButton.disabled = pager.offset >= maxOffset || pager.total === 0;
+    if (request === pager.request) finishRefresh();
   }
+}
+
+function finishRefresh() {
+  tableHost.removeAttribute('aria-busy');
+  prevButton.disabled = pager.offset <= 0;
+  const maxOffset = Math.max(0, Math.ceil(pager.total / PAGE_SIZE) - 1) * PAGE_SIZE;
+  nextButton.disabled = pager.offset >= maxOffset || pager.total === 0;
 }
 
 function renderPager() {
@@ -129,139 +168,193 @@ function renderPager() {
   pageInfo.textContent = t('admin.pageInfo', { page, pages, total: pager.total });
 }
 
-function actionButton(labelKey, onClick) {
+function actionButton(labelKey, onClick, { iconName, variant = 'secondary' } = {}) {
   return el(
     'button',
     {
-      className: 'button button--secondary',
+      className: `button button--${variant} button--sm admin-action`,
       attrs: { type: 'button' },
       on: { click: onClick },
     },
-    [el('span', { text: t(labelKey) })],
+    [iconName ? icon(iconName, 'icon--sm') : null, el('span', { text: t(labelKey) })],
   );
+}
+
+/** Run an admin action, then refresh the list; show any error above the table. */
+async function runUserAction(action) {
+  try {
+    await action();
+    await refreshUsers();
+  } catch (error) {
+    listError.textContent = error instanceof ApiError ? errorMessage(error) : t('error.generic');
+    listError.hidden = false;
+  }
+}
+
+function userActions(user) {
+  if (user.id === currentUserId) {
+    return [el('span', { className: 'admin-you', text: t('admin.you') })];
+  }
+  const actions = [];
+  if (user.is_active && !isBanned(user)) {
+    actions.push(
+      actionButton(
+        'admin.ban',
+        async () => {
+          const ban = await pickBanDuration(user.display_name);
+          if (ban) await runUserAction(() => banUser(user.id, ban.days));
+        },
+        { iconName: 'block' },
+      ),
+    );
+  } else {
+    actions.push(
+      actionButton(
+        'admin.unban',
+        async () => {
+          const ok = await confirmAction(t('admin.confirmUnban'), {
+            confirmLabel: t('admin.unban'),
+            danger: false,
+          });
+          if (ok) await runUserAction(() => setUserActive(user.id, true));
+        },
+        { iconName: 'check_circle' },
+      ),
+    );
+  }
+  if (user.role === 'admin') {
+    actions.push(
+      actionButton('admin.demoteAdmin', async () => {
+        const ok = await confirmAction(t('admin.confirmDemote'), {
+          confirmLabel: t('admin.demoteAdmin'),
+        });
+        if (ok) await runUserAction(() => setUserRole(user.id, 'user'));
+      }),
+    );
+  } else {
+    actions.push(
+      actionButton('admin.promoteAdmin', async () => {
+        const ok = await confirmAction(t('admin.confirmPromote'), {
+          confirmLabel: t('admin.promoteAdmin'),
+          danger: false,
+        });
+        if (ok) await runUserAction(() => setUserRole(user.id, 'admin'));
+      }),
+    );
+  }
+  actions.push(
+    el(
+      'button',
+      {
+        className: 'admin-delete',
+        attrs: {
+          type: 'button',
+          'aria-label': t('admin.deleteUserNamed', { name: user.display_name }),
+          title: t('admin.deleteUser'),
+        },
+        on: {
+          click: async () => {
+            const ok = await confirmAction(t('admin.confirmDelete'), {
+              confirmLabel: t('common.delete'),
+            });
+            if (!ok) return;
+            await runUserAction(async () => {
+              await deleteUser(user.id);
+              if (pager.offset > 0 && pager.offset >= pager.total - 1) {
+                pager.offset = Math.max(0, pager.offset - PAGE_SIZE);
+              }
+            });
+          },
+        },
+      },
+      [icon('delete', 'icon--sm')],
+    ),
+  );
+  return actions;
 }
 
 function renderTable(users) {
   const head = el('thead', {}, [
     el('tr', {}, [
-      el('th', { attrs: { scope: 'col' }, text: t('admin.colEmail') }),
-      el('th', { attrs: { scope: 'col' }, text: t('admin.colName') }),
+      el('th', { attrs: { scope: 'col' }, text: t('admin.colUser') }),
       el('th', { attrs: { scope: 'col' }, text: t('admin.colRole') }),
       el('th', { attrs: { scope: 'col' }, text: t('admin.colStatus') }),
-      el('th', { attrs: { scope: 'col' }, text: t('admin.colActions') }),
+      el('th', { className: 'admin-table__actions-head', attrs: { scope: 'col' } }, [
+        el('span', { className: 'visually-hidden', text: t('admin.colActions') }),
+      ]),
     ]),
   ]);
 
   const body = el(
     'tbody',
     {},
-    users.map((user) => {
-      const actions = el('div', { className: 'admin-table__actions' }, []);
-
-      if (user.is_active && !isBanned(user)) {
-        actions.append(
-          actionButton('admin.ban', async () => {
-            const ban = await pickBanDuration(user.display_name);
-            if (!ban) return;
-            try {
-              await banUser(user.id, ban.days);
-              await refreshUsers();
-            } catch (error) {
-              listError.textContent =
-                error instanceof ApiError ? errorMessage(error) : t('error.generic');
-              listError.hidden = false;
-            }
-          }),
-        );
-      } else {
-        actions.append(
-          actionButton('admin.unban', async () => {
-            const ok = await confirmAction(t('admin.confirmUnban'), {
-              confirmLabel: t('admin.unban'),
-              danger: false,
-            });
-            if (!ok) return;
-            try {
-              await setUserActive(user.id, true);
-              await refreshUsers();
-            } catch (error) {
-              listError.textContent =
-                error instanceof ApiError ? errorMessage(error) : t('error.generic');
-              listError.hidden = false;
-            }
-          }),
-        );
-      }
-
-      if (user.role === 'admin') {
-        actions.append(
-          actionButton('admin.demoteAdmin', async () => {
-            const ok = await confirmAction(t('admin.confirmDemote'), {
-              confirmLabel: t('admin.demoteAdmin'),
-            });
-            if (!ok) return;
-            try {
-              await setUserRole(user.id, 'user');
-              await refreshUsers();
-            } catch (error) {
-              listError.textContent =
-                error instanceof ApiError ? errorMessage(error) : t('error.generic');
-              listError.hidden = false;
-            }
-          }),
-        );
-      } else {
-        actions.append(
-          actionButton('admin.promoteAdmin', async () => {
-            const ok = await confirmAction(t('admin.confirmPromote'), {
-              confirmLabel: t('admin.promoteAdmin'),
-              danger: false,
-            });
-            if (!ok) return;
-            try {
-              await setUserRole(user.id, 'admin');
-              await refreshUsers();
-            } catch (error) {
-              listError.textContent =
-                error instanceof ApiError ? errorMessage(error) : t('error.generic');
-              listError.hidden = false;
-            }
-          }),
-        );
-      }
-
-      actions.append(
-        actionButton('admin.deleteUser', async () => {
-          if (
-            !(await confirmAction(t('admin.confirmDelete'), { confirmLabel: t('common.delete') }))
-          )
-            return;
-          try {
-            await deleteUser(user.id);
-            if (pager.offset > 0 && pager.offset >= pager.total - 1) {
-              pager.offset = Math.max(0, pager.offset - PAGE_SIZE);
-            }
-            await refreshUsers();
-          } catch (error) {
-            listError.textContent =
-              error instanceof ApiError ? errorMessage(error) : t('error.generic');
-            listError.hidden = false;
-          }
-        }),
-      );
-
-      return el('tr', {}, [
-        el('td', { text: user.email }),
-        el('td', { text: user.display_name }),
-        el('td', { text: roleLabel(user.role) }),
-        el('td', { text: statusLabel(user) }),
-        el('td', {}, [actions]),
-      ]);
-    }),
+    users.map((user) =>
+      el('tr', { className: user.id === currentUserId ? 'is-self' : '' }, [
+        el('td', {}, [
+          el('div', { className: 'admin-user' }, [
+            avatar(user),
+            el('div', { className: 'admin-user__names' }, [
+              el('span', { className: 'admin-user__name', text: user.display_name }),
+              el('span', { className: 'admin-user__email', text: user.email }),
+            ]),
+          ]),
+        ]),
+        el('td', {}, [rolePill(user.role)]),
+        el('td', {}, [statusPill(user)]),
+        el('td', {}, [el('div', { className: 'admin-table__actions' }, userActions(user))]),
+      ]),
+    ),
   );
+
+  if (!users.length) {
+    tableHost.replaceChildren(
+      el('p', { className: 'admin-empty admin-empty--search' }, [
+        el('span', { className: 'admin-empty__icon admin-empty__icon--muted' }, [icon('search')]),
+        el('span', {
+          text: t(pager.query || pager.filter !== 'all' ? 'admin.noMatches' : 'admin.noUsers'),
+        }),
+      ]),
+    );
+    return;
+  }
 
   const table = el('table', { className: 'admin-table' }, [head, body]);
   tableHost.replaceChildren(table);
+}
+
+/** Show the first page for a new search or filter. */
+function applySearch() {
+  pager.offset = 0;
+  refreshUsers();
+}
+
+let searchTimer = 0;
+searchInput.addEventListener('input', () => {
+  window.clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(() => {
+    const query = searchInput.value.trim();
+    if (query === pager.query) return;
+    pager.query = query;
+    applySearch();
+  }, 250);
+});
+
+searchInput.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && searchInput.value) {
+    searchInput.value = '';
+    searchInput.dispatchEvent(new Event('input'));
+  }
+});
+
+for (const button of filterButtons) {
+  button.addEventListener('click', () => {
+    if (button.dataset.userFilter === pager.filter) return;
+    pager.filter = button.dataset.userFilter || 'all';
+    for (const other of filterButtons) {
+      other.setAttribute('aria-pressed', String(other === button));
+    }
+    applySearch();
+  });
 }
 
 prevButton.addEventListener('click', () => {
@@ -295,9 +388,15 @@ function personLabel(user) {
 function renderReports(items) {
   lastReports = items;
   reportsCount.textContent = items.length ? String(items.length) : '';
+  reportsCount.hidden = !items.length;
   if (!items.length) {
     reportsList.replaceChildren(
-      el('li', { className: 'people-list__empty', text: t('admin.reportsEmpty') }),
+      el('li', { className: 'admin-empty' }, [
+        el('span', { className: 'admin-empty__icon', attrs: { 'aria-hidden': 'true' } }, [
+          icon('check_circle'),
+        ]),
+        el('span', { text: t('admin.reportsEmpty') }),
+      ]),
     );
     return;
   }
@@ -320,36 +419,44 @@ function renderReports(items) {
         }
       };
       return el('li', { className: 'report-item' }, [
+        el('div', { className: 'report-item__head' }, [
+          avatar(report.sender),
+          el('div', { className: 'report-item__who' }, [
+            el('span', { className: 'report-item__sender', text: personLabel(report.sender) }),
+            el('span', {
+              className: 'report-item__meta',
+              text: t('admin.reportMetaShort', {
+                reporter: personLabel(report.reporter),
+                count: report.report_count,
+              }),
+            }),
+          ]),
+          el('span', { className: 'report-item__flag', attrs: { 'aria-hidden': 'true' } }, [
+            icon('flag', 'icon--sm'),
+          ]),
+        ]),
         el('blockquote', {
           className: 'report-item__message',
           text: report.message.deleted ? t('messages.deleted') : report.message.body,
         }),
-        el('p', {
-          className: 'text-body-sm text-muted',
-          text: t('admin.reportMeta', {
-            sender: personLabel(report.sender),
-            reporter: personLabel(report.reporter),
-            count: report.report_count,
-          }),
-        }),
         report.reason
           ? el('p', {
-              className: 'text-body-sm',
+              className: 'report-item__reason',
               text: t('admin.reportReason', { reason: report.reason }),
             })
           : null,
-        el('div', { className: 'person__actions report-item__actions' }, [
-          el('button', {
-            className: 'button button--primary button--sm',
-            attrs: { type: 'button' },
-            text: t('admin.reportDelete'),
-            on: { click: resolve('delete_message') },
-          }),
+        el('div', { className: 'report-item__actions' }, [
           el('button', {
             className: 'button button--secondary button--sm',
             attrs: { type: 'button' },
             text: t('admin.reportDismiss'),
             on: { click: resolve('dismiss') },
+          }),
+          el('button', {
+            className: 'button button--secondary button--sm',
+            attrs: { type: 'button' },
+            text: t('admin.reportDelete'),
+            on: { click: resolve('delete_message') },
           }),
           el('button', {
             className: 'button button--danger button--sm',
@@ -395,6 +502,7 @@ document.addEventListener('app:languagechange', () => renderReports(lastReports)
 
 async function init() {
   const user = await requireAuth();
+  currentUserId = user.id;
   mountAppShell({ activeNav: 'admin', titleKey: 'admin.documentTitle', user });
 
   if (user.role !== 'admin') {

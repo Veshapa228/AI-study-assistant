@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.data.models.user import AdminRoleChange, User
 from app.data.repositories.sessions import SessionRepository
-from app.data.repositories.users import UserRepository
+from app.data.repositories.users import UserFilter, UserRepository
 from app.domain.enums import UserRole
 from app.domain.exceptions import NotFoundError, PermissionDeniedError, ValidationError
 
@@ -20,8 +20,17 @@ class AdminService:
         self._users = UserRepository(session)
         self._sessions = SessionRepository(session)
 
-    def list_users(self, *, limit: int, offset: int) -> tuple[list[User], int]:
-        return self._users.list_users(limit=limit, offset=offset)
+    def list_users(
+        self,
+        *,
+        limit: int,
+        offset: int,
+        query: str | None = None,
+        user_filter: UserFilter = "all",
+    ) -> tuple[list[User], int]:
+        return self._users.list_users(
+            limit=limit, offset=offset, query=query, user_filter=user_filter
+        )
 
     def usage_summary(self) -> dict[str, int]:
         return self._users.usage_summary()

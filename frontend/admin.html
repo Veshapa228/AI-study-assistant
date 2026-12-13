@@ -39,24 +39,34 @@
         <main id="main" class="page" tabindex="-1">
           <section class="page-header" aria-labelledby="page-title">
             <h1 id="page-title" data-i18n="admin.title">User administration</h1>
+            <p class="text-body-md text-muted" data-i18n="admin.subtitle">
+              Keep an eye on who uses GiLu, review reported messages and manage accounts.
+            </p>
           </section>
 
           <div id="admin-forbidden" class="alert alert--error" role="alert" hidden>
             <p data-i18n="admin.forbidden">You do not have permission to view this page.</p>
           </div>
 
-          <div id="admin-content" hidden>
-            <section class="card" aria-labelledby="usage-title">
-              <h2 id="usage-title" data-i18n="admin.usageTitle">Usage overview</h2>
-              <div id="usage-grid" class="usage-grid"></div>
+          <div id="admin-content" class="admin-layout" hidden>
+            <section class="admin-section" aria-labelledby="usage-title">
+              <h2 id="usage-title" class="admin-section__title" data-i18n="admin.usageTitle">
+                Usage overview
+              </h2>
+              <div id="usage-grid" class="admin-stats"></div>
             </section>
 
-            <section class="card" aria-labelledby="reports-title">
-              <h2 id="reports-title">
-                <span data-i18n="admin.reportsTitle">Reported messages</span>
-                <span id="reports-count" class="count-pill"></span>
-              </h2>
-              <p class="text-body-sm text-muted" data-i18n="admin.reportsHint">
+            <section class="card admin-card" aria-labelledby="reports-title">
+              <div class="admin-card__head">
+                <h2 id="reports-title" class="admin-card__title">
+                  <span class="admin-card__icon admin-card__icon--danger" aria-hidden="true">
+                    <svg class="icon"><use href="/assets/icons.svg#flag"></use></svg>
+                  </span>
+                  <span data-i18n="admin.reportsTitle">Reported messages</span>
+                  <span id="reports-count" class="count-pill" hidden></span>
+                </h2>
+              </div>
+              <p class="admin-card__hint" data-i18n="admin.reportsHint">
                 Messages people reported. Remove the message, dismiss the report if it is fine, or
                 ban or delete the sender. A ban signs them out and blocks sign-in until it ends.
               </p>
@@ -64,11 +74,68 @@
               <ul id="reports-list" class="report-list"></ul>
             </section>
 
-            <section class="card" aria-labelledby="users-title">
-              <h2 id="users-title" data-i18n="admin.usersTitle">Users</h2>
+            <section class="card admin-card" aria-labelledby="users-title">
+              <div class="admin-card__head">
+                <h2 id="users-title" class="admin-card__title">
+                  <span class="admin-card__icon" aria-hidden="true">
+                    <svg class="icon"><use href="/assets/icons.svg#group"></use></svg>
+                  </span>
+                  <span data-i18n="admin.usersTitle">Users</span>
+                </h2>
+              </div>
+              <div class="admin-toolbar">
+                <label class="admin-search">
+                  <span class="visually-hidden" data-i18n="admin.searchLabel">Search users</span>
+                  <svg class="icon admin-search__icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#search"></use>
+                  </svg>
+                  <input
+                    id="admin-search"
+                    type="search"
+                    maxlength="100"
+                    autocomplete="off"
+                    placeholder="Search by name, username or email"
+                    data-i18n-attr="placeholder:admin.searchPlaceholder"
+                  />
+                </label>
+                <div
+                  class="admin-filters"
+                  role="group"
+                  aria-label="Show"
+                  data-i18n-attr="aria-label:admin.filterLabel"
+                >
+                  <button
+                    type="button"
+                    class="admin-filter"
+                    data-user-filter="all"
+                    aria-pressed="true"
+                    data-i18n="admin.filterAll"
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    class="admin-filter"
+                    data-user-filter="admins"
+                    aria-pressed="false"
+                    data-i18n="admin.filterAdmins"
+                  >
+                    Admins
+                  </button>
+                  <button
+                    type="button"
+                    class="admin-filter"
+                    data-user-filter="banned"
+                    aria-pressed="false"
+                    data-i18n="admin.filterBanned"
+                  >
+                    Banned
+                  </button>
+                </div>
+              </div>
               <p id="admin-list-error" class="form-error" role="alert" hidden></p>
               <div id="users-table-host" class="admin-table-wrap"></div>
-              <div class="form-actions">
+              <div class="admin-pager">
                 <button
                   type="button"
                   id="admin-prev"

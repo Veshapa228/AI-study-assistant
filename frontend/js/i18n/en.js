@@ -139,7 +139,7 @@ export default {
   'admin.confirmDelete': 'Permanently delete this user and all their data?',
   'admin.prevPage': 'Previous',
   'admin.nextPage': 'Next',
-  'admin.pageInfo': 'Page {page} of {pages} ({total} users)',
+  'admin.pageInfo': 'Page {page} of {pages} · {total} found',
 
   'common.loading': 'Loading…',
   'common.cancel': 'Cancel',
@@ -769,4 +769,17 @@ export default {
   'error.reason.web_search_site_daily_limit':
     "Today's web search limit for the whole site is reached. Turn off “Search the web too” or try again tomorrow.",
   'account.usageUnlimited': '{used} used · Unlimited (admin)',
+  'admin.subtitle': 'Keep an eye on who uses GiLu, review reported messages and manage accounts.',
+  'admin.colUser': 'User',
+  'admin.you': 'You',
+  'admin.deleteUserNamed': 'Delete {name}',
+  'admin.reportMetaShort': 'Reported by {reporter} · {count} report(s)',
+  'admin.searchLabel': 'Search users',
+  'admin.searchPlaceholder': 'Search by name, username or email',
+  'admin.filterLabel': 'Show',
+  'admin.filterAll': 'All',
+  'admin.filterAdmins': 'Admins',
+  'admin.filterBanned': 'Banned',
+  'admin.noMatches': 'No users match.',
+  'admin.noUsers': 'No users yet.',
 };

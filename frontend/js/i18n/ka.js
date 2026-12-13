@@ -765,4 +765,17 @@ export default {
   'error.reason.web_search_site_daily_limit':
     'საიტის დღევანდელი ვებ-ძიების ლიმიტი ამოიწურა. გამორთეთ „ვებ-ძიებაც“ ან სცადეთ ხვალ.',
   'account.usageUnlimited': 'გამოყენებულია {used} · ულიმიტო (ადმინი)',
+  'admin.subtitle': 'თვალი ადევნეთ GiLu-ს მომხმარებლებს, განიხილეთ საჩივრები და მართეთ ანგარიშები.',
+  'admin.colUser': 'მომხმარებელი',
+  'admin.you': 'თქვენ',
+  'admin.deleteUserNamed': '{name}-ის წაშლა',
+  'admin.reportMetaShort': 'გაასაჩივრა {reporter} · საჩივრები: {count}',
+  'admin.searchLabel': 'მომხმარებლების ძებნა',
+  'admin.searchPlaceholder': 'ძებნა სახელით, მომხმარებლის სახელით ან ელფოსტით',
+  'admin.filterLabel': 'ჩვენება',
+  'admin.filterAll': 'ყველა',
+  'admin.filterAdmins': 'ადმინები',
+  'admin.filterBanned': 'დაბლოკილები',
+  'admin.noMatches': 'შესაბამისი მომხმარებელი ვერ მოიძებნა.',
+  'admin.noUsers': 'მომხმარებლები ჯერ არ არის.',
 };
