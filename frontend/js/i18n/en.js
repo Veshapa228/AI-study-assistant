@@ -722,4 +722,9 @@ export default {
   'error.reason.google_other_account': 'This account is linked to a different Google account.',
   'error.reason.account_disabled': 'This account is disabled.',
   'error.reason.email_taken': 'An account with this email already exists. Please log in.',
+  'auth.privacyAgreeBetween': 'and have read the',
+  'auth.privacyLink': 'Privacy Policy',
+  'privacy.title': 'Privacy Policy',
+  'privacy.documentTitle': 'Privacy Policy — StudyMint',
+  'privacy.updated': 'Last updated: 13 December 2026',
 };

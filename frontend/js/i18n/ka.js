@@ -719,4 +719,9 @@ export default {
   'error.reason.google_other_account': 'ეს ანგარიში სხვა Google ანგარიშთანაა დაკავშირებული.',
   'error.reason.account_disabled': 'ეს ანგარიში გათიშულია.',
   'error.reason.email_taken': 'ამ ელფოსტით ანგარიში უკვე არსებობს. გთხოვთ, შეხვიდეთ.',
+  'auth.privacyAgreeBetween': 'და გავეცანი',
+  'auth.privacyLink': 'კონფიდენციალურობის პოლიტიკას',
+  'privacy.title': 'კონფიდენციალურობის პოლიტიკა',
+  'privacy.documentTitle': 'კონფიდენციალურობის პოლიტიკა — StudyMint',
+  'privacy.updated': 'ბოლო განახლება: 13 დეკემბერი, 2026',
 };
