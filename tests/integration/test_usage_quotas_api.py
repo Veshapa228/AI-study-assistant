@@ -9,12 +9,14 @@ from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.application.processing import QUOTA_FAILED_CODE, SITE_LIMIT_FAILED_CODE, DocumentProcessor
 from app.config.settings import Settings
 from app.data.models.usage import LlmUsage
+from app.data.models.user import User
+from app.domain.enums import UserRole
 from app.main import create_app
 from app.security.cookies import CSRF_COOKIE, CSRF_HEADER
 from tests.document_samples import build_pdf
@@ -345,3 +347,46 @@ def _used_today_count(app: FastAPI, operation: str) -> int:
             )
             or 0
         )
+
+
+def test_admins_have_no_limits(
+    user_a: UserClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert user_a.user_id is not None
+    with app.state.database.session_factory() as session:
+        session.execute(
+            update(User).where(User.id == user_a.user_id).values(role=UserRole.ADMIN.value)
+        )
+        session.commit()
+    # Over every personal limit, and the site-wide daily caps are already used up.
+    _add_usage(app, user_a.user_id, operation="chat", tokens=5000)
+    _add_usage(app, user_a.user_id, operation="embed", tokens=5000)
+    monkeypatch.setattr(
+        app.state,
+        "settings",
+        app.state.settings.model_copy(
+            update={
+                "web_search_monthly_quota": 0,
+                "web_search_global_daily_limit": 1,
+                "chat_global_daily_token_limit": 1,
+                "embedding_global_daily_token_limit": 1,
+            }
+        ),
+    )
+    _add_usage(app, user_a.user_id, operation="web_search", tokens=0)
+
+    answer = _chat(user_a, web_search=True)
+    assert answer.status_code == 200, answer.text  # type: ignore[attr-defined]
+
+    subject = _create_subject(user_a, f"AdminDoc {uuid.uuid4().hex[:6]}")
+    upload = user_a.post(
+        "/api/v1/documents",
+        data={"subject_id": subject["id"]},
+        files={"file": ("admin.pdf", build_pdf("Admin topic."), "application/pdf")},
+    )
+    assert upload.status_code == 201
+    assert _process(user_a, upload.json()["id"])["status"] == "ready"
+
+    usage = user_a.get("/api/v1/account/usage").json()
+    assert all(usage[k]["unlimited"] for k in ("chat", "embedding", "web_search"))
+    assert usage["chat"]["used"] >= 5000  # still recorded

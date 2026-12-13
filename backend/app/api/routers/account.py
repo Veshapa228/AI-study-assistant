@@ -36,6 +36,7 @@ def get_usage(
     chat = quotas.chat_status(auth.user.id)
     embedding = quotas.embedding_status(auth.user.id)
     web_search = quotas.web_search_status(auth.user.id)
+    unlimited = quotas.is_unlimited(auth.user.id)
     return AccountUsageResponse(
         chat=QuotaBucketOut(
             kind=chat.kind,
@@ -43,6 +44,7 @@ def get_usage(
             limit=chat.limit,
             remaining=chat.remaining,
             period_start=chat.period_start,
+            unlimited=unlimited,
         ),
         embedding=QuotaBucketOut(
             kind=embedding.kind,
@@ -50,6 +52,7 @@ def get_usage(
             limit=embedding.limit,
             remaining=embedding.remaining,
             period_start=embedding.period_start,
+            unlimited=unlimited,
         ),
         web_search=QuotaBucketOut(
             kind=web_search.kind,
@@ -57,6 +60,7 @@ def get_usage(
             limit=web_search.limit,
             remaining=web_search.remaining,
             period_start=web_search.period_start,
+            unlimited=unlimited,
         ),
     )
 

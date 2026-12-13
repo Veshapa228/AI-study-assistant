@@ -768,4 +768,5 @@ export default {
     "You have used this month's web searches. Turn off “Search the web too” to keep chatting.",
   'error.reason.web_search_site_daily_limit':
     "Today's web search limit for the whole site is reached. Turn off “Search the web too” or try again tomorrow.",
+  'account.usageUnlimited': '{used} used · Unlimited (admin)',
 };
