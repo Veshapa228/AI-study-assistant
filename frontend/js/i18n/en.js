@@ -11,9 +11,7 @@ export default {
   'shell.comingSoonHint': 'Available in a later version',
   'shell.themeToDark': 'Switch to dark theme',
   'shell.themeToLight': 'Switch to light theme',
-  'shell.language': 'Interface language',
-  'shell.languageEnglish': 'English',
-  'shell.languageGeorgian': 'Georgian',
+  'shell.switchLanguage': 'Switch language to {language}',
   'shell.logout': 'Log out',
 
   'search.label': 'Search your materials',

@@ -11,9 +11,7 @@ export default {
   'shell.comingSoonHint': 'ხელმისაწვდომი იქნება მომდევნო ვერსიაში',
   'shell.themeToDark': 'მუქ თემაზე გადართვა',
   'shell.themeToLight': 'ღია თემაზე გადართვა',
-  'shell.language': 'ინტერფეისის ენა',
-  'shell.languageEnglish': 'ინგლისური',
-  'shell.languageGeorgian': 'ქართული',
+  'shell.switchLanguage': 'ენის შეცვლა: {language}',
   'shell.logout': 'გასვლა',
 
   'search.label': 'მასალების ძიება',
