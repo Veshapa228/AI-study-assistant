@@ -14,13 +14,16 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
+from app.application.notifications import NotificationService
 from app.application.social import SocialService
+from app.data.models.notification import Notification
 from app.data.models.social import DirectMessage, DirectThread, MessageReport, UserBlock
 from app.data.models.user import User
+from app.domain.enums import NotificationEventType
 from app.domain.exceptions import ConflictError, NotFoundError, RateLimitError, ValidationError
 
 MESSAGE_MAX_LENGTH = 2000
@@ -57,6 +60,7 @@ class MessageService:
     def __init__(self, session: Session) -> None:
         self._session = session
         self._social = SocialService(session)
+        self._notifications = NotificationService(session)
 
     # --- threads -------------------------------------------------------------------------
 
@@ -189,6 +193,7 @@ class MessageService:
         self._session.flush()
         # Your own message counts as read.
         self._mark_read_upto(thread, user.id, message.id)
+        self._notify_recipient(thread, user, other, now)
         return message
 
     def mark_read(self, user: User, thread_id: uuid.UUID) -> None:
@@ -198,6 +203,42 @@ class MessageService:
         )
         if latest:
             self._mark_read_upto(thread, user.id, int(latest))
+        # Reading the conversation also clears its entry in the notifications bell.
+        self._session.execute(
+            update(Notification)
+            .where(
+                Notification.user_id == user.id,
+                Notification.event_type == NotificationEventType.MESSAGE_RECEIVED.value,
+                Notification.resource_id == thread.id,
+                Notification.read_at.is_(None),
+            )
+            .values(read_at=datetime.now(UTC))
+        )
+
+    def _notify_recipient(
+        self, thread: DirectThread, sender: User, recipient_id: uuid.UUID, now: datetime
+    ) -> None:
+        """One bell entry per conversation: a new message refreshes the unread entry."""
+        existing = self._session.scalar(
+            select(Notification).where(
+                Notification.user_id == recipient_id,
+                Notification.event_type == NotificationEventType.MESSAGE_RECEIVED.value,
+                Notification.resource_id == thread.id,
+                Notification.read_at.is_(None),
+            )
+        )
+        if existing is not None:
+            existing.created_at = now
+            existing.resource_title = sender.display_name[:200]
+            return
+        self._notifications.create(
+            recipient_id,
+            NotificationEventType.MESSAGE_RECEIVED,
+            resource_type="direct_thread",
+            resource_id=thread.id,
+            resource_title=sender.display_name,
+            href=f"/messages.html?thread={thread.id}",
+        )
 
     def unread_total(self, user: User) -> int:
         hidden = self._hidden_ids(user.id)

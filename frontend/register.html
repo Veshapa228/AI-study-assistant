@@ -70,6 +70,27 @@
                 />
               </div>
               <div class="form-field">
+                <label for="register-username" data-i18n="auth.usernameLabel">Username</label>
+                <div class="input-row input-row--prefixed">
+                  <span class="input-row__prefix" aria-hidden="true">@</span>
+                  <input
+                    id="register-username"
+                    name="username"
+                    type="text"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    maxlength="30"
+                    pattern="[a-zA-Z][a-zA-Z0-9_]{2,29}"
+                    aria-describedby="register-username-hint"
+                    required
+                  />
+                </div>
+                <p id="register-username-hint" class="form-hint" data-i18n="friends.usernameHint">
+                  3–30 letters, numbers or underscores. Friends find you by this name.
+                </p>
+              </div>
+              <div class="form-field">
                 <label for="register-password" data-i18n="auth.passwordLabel">Password</label>
                 <div class="input-group">
                   <input

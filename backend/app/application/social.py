@@ -34,11 +34,8 @@ from app.domain.enums import (
     UiLanguage,
 )
 from app.domain.exceptions import ConflictError, NotFoundError, RateLimitError, ValidationError
+from app.domain.usernames import normalize_username
 
-USERNAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{2,29}$")
-RESERVED_USERNAMES = frozenset(
-    {"admin", "administrator", "moderator", "root", "studymint", "support", "system", "staff"}
-)
 SEARCH_MIN_LENGTH = 2
 SEARCH_LIMIT = 10
 MAX_FRIENDS = 500
@@ -75,20 +72,6 @@ class SavedCopy:
     item_type: str
     item_id: uuid.UUID
     href: str
-
-
-def normalize_username(raw: str) -> str:
-    """Lowercase, drop a leading @ and check the allowed format."""
-    username = raw.strip().lstrip("@").lower()
-    if not USERNAME_PATTERN.fullmatch(username):
-        raise ValidationError(
-            "Usernames are 3–30 characters: letters, numbers and underscores, "
-            "starting with a letter.",
-            details={"reason": "username_format"},
-        )
-    if username in RESERVED_USERNAMES:
-        raise ValidationError("That username is reserved.", details={"reason": "username_reserved"})
-    return username
 
 
 def _pair(a: uuid.UUID, b: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID]:

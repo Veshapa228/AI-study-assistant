@@ -3,6 +3,7 @@
 // <header id="app-topbar"> landmarks; this module fills them, so navigation is defined once.
 
 import { getUnreadMessageCount } from '../api/messages.js';
+import { notifyNewMessages } from './message-toasts.js';
 import { logout } from '../api/auth.js';
 import { mountGlobalSearch } from './global-search.js';
 import { mountNotificationsPanel } from './notifications-panel.js';
@@ -33,10 +34,14 @@ function navCount(id) {
   return el('span', { className: 'nav-count', attrs: { 'data-nav-count': id, hidden: '' } });
 }
 
-const UNREAD_POLL_MS = 30_000;
+const UNREAD_POLL_MS = 10_000;
 
-/** Keep the Messages counter current; pages may call refresh() after reading a thread. */
-function watchUnreadMessages() {
+/**
+ * Keep the Messages counter current and pop up new messages in the corner.
+ * Pages may dispatch app:unreadchange after reading a thread to refresh at once.
+ */
+function watchUnreadMessages(user) {
+  let previous = null;
   const update = async () => {
     if (document.hidden) return;
     let count;
@@ -50,6 +55,11 @@ function watchUnreadMessages() {
       badge.textContent = count > 99 ? '99+' : String(count);
       badge.setAttribute('aria-label', t('messages.unreadBadge', { count }));
     }
+    if (previous === null || count > previous) {
+      void notifyNewMessages(user, count);
+      if (previous !== null) document.dispatchEvent(new CustomEvent('app:newmessage'));
+    }
+    previous = count;
   };
   void update();
   window.setInterval(update, UNREAD_POLL_MS);
@@ -312,5 +322,5 @@ export function mountAppShell({ activeNav, titleKey, user = null }) {
 
   translatePage();
   followSystemTheme();
-  if (user) watchUnreadMessages();
+  if (user) watchUnreadMessages(user);
 }

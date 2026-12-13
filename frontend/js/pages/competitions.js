@@ -205,14 +205,17 @@ function createCard() {
     ['documents', 'compete.sourceDocuments', 'description'],
     ['quiz', 'compete.sourceQuiz', 'quiz'],
   ];
-  const segmented = el(
+  const picker = el(
     'div',
-    { className: 'segmented', attrs: { role: 'group', 'aria-label': t('compete.sourceLabel') } },
+    {
+      className: 'source-picker',
+      attrs: { role: 'group', 'aria-label': t('compete.sourceLabel') },
+    },
     sources.map(([value, key, iconName]) =>
       el(
         'button',
         {
-          className: `segmented__option${form.source === value ? ' is-selected' : ''}`,
+          className: `source-picker__option${form.source === value ? ' is-selected' : ''}`,
           attrs: { type: 'button', 'aria-pressed': String(form.source === value) },
           on: {
             click: () => {
@@ -221,7 +224,10 @@ function createCard() {
             },
           },
         },
-        [icon(iconName, 'icon--sm'), el('span', { text: t(key) })],
+        [
+          el('span', { className: 'source-picker__icon' }, [icon(iconName)]),
+          el('span', { className: 'source-picker__label', text: t(key) }),
+        ],
       ),
     ),
   );
@@ -262,7 +268,7 @@ function createCard() {
       },
     },
     [
-      segmented,
+      picker,
       ...sourceFields(),
       el('div', { className: 'compete-form__row' }, [
         field(

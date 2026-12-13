@@ -600,7 +600,7 @@ export default {
   'compete.join': 'Join',
   'compete.yourCompetitions': 'Your competitions',
   'compete.noCompetitions': 'No competitions yet. Host one, or ask a friend for their room code.',
-  'compete.listMeta': 'Host: {host} · {players} players · {questions} questions',
+  'compete.listMeta': 'Host: {host} · Players: {players} · Questions: {questions}',
   'compete.you': 'you',
   'compete.statusInvited': 'Invited',
   'compete.statusLobby': 'Waiting',
@@ -665,4 +665,9 @@ export default {
   'compete.newCompetition': 'New competition',
   'compete.cancelledTitle': 'This competition was cancelled',
   'compete.cancelledText': 'The host cancelled it, or nobody started it in time.',
+  'notif.event.message_received': '{title} sent you a message.',
+  'messages.toastRegion': 'New messages',
+  'messages.toastMore': '+{count} more',
+  'messages.toastClose': 'Dismiss',
+  'auth.usernameLabel': 'Username',
 };
