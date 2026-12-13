@@ -2,6 +2,7 @@
 // small chat windows beside it, so people can keep talking while they use other pages.
 // Open windows, which are minimised and unsent drafts survive page changes via sessionStorage.
 // The full Messages page keeps its own two-column view, so the dock is not shown there.
+// The AI Chat page is also skipped: the dock launcher sits over the Send button.
 
 import {
   getThread,
@@ -542,7 +543,8 @@ function applyAvailability() {
  * @param {{ id: string }} user - The signed-in user.
  */
 export function mountChatDock(user) {
-  if (root || window.location.pathname === '/messages.html') return;
+  const path = window.location.pathname;
+  if (root || path === '/messages.html' || path === '/chat.html') return;
   me = user;
   windowsEl = el('div', { className: 'chat-dock__windows' });
   root = el(
