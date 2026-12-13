@@ -5781,3 +5781,26 @@ body.has-chat-dock .toast-region {
   border: 1px solid var(--color-border);
   background: #fff;
 }
+
+/* Terms · Privacy links under the sign-in and sign-up cards, and on Account. */
+.auth-legal {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-lg);
+  margin-top: var(--space-lg);
+  font-size: var(--text-label-md-size);
+}
+
+.auth-legal a {
+  color: var(--color-text-muted);
+}
+
+.auth-legal a:hover {
+  color: var(--color-text);
+}
+
+.legal-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}

@@ -220,6 +220,19 @@ export { setBusy } from '../utils/dom.js';
  * @param {object} options
  * @param {string} [options.titleKey] - Translation key for the document title.
  */
+/** Terms and Privacy links at the foot of the card on the sign-in and sign-up pages. */
+function buildLegalLinks() {
+  const page = document.querySelector('.auth-page .auth-card');
+  if (!page || page.querySelector('.auth-legal')) return;
+  const link = (href, key) => el('a', { attrs: { href, 'data-i18n': key }, text: t(key) });
+  page.append(
+    el('nav', { className: 'auth-legal', attrs: { 'aria-label': 'Legal' } }, [
+      link('/terms.html', 'terms.title'),
+      link('/privacy.html', 'privacy.title'),
+    ]),
+  );
+}
+
 export function mountAuthShell({ titleKey } = {}) {
   const hero = document.getElementById('auth-hero');
   const toolbar = document.getElementById('auth-toolbar');
@@ -227,6 +240,7 @@ export function mountAuthShell({ titleKey } = {}) {
   if (toolbar) buildToolbar(toolbar);
   enhancePasswordFields();
   enhancePasswordRules();
+  buildLegalLinks();
 
   if (titleKey) {
     const renderTitle = () => {
