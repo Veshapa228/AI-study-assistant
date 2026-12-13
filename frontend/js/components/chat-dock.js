@@ -24,6 +24,7 @@ import {
   messageSummary,
   replyQuote,
 } from './message-parts.js';
+import { confirmAction, showNotice } from './confirm-dialog.js';
 
 const STORAGE_KEY = 'studymint.chatDock';
 const POLL_MS = 3000;
@@ -103,7 +104,7 @@ export async function openChat({ threadId, userId }) {
     closePanel();
     addWindow(thread, { minimized: false, focus: true });
   } catch (error) {
-    window.alert(errorMessage(error));
+    void showNotice(errorMessage(error));
   }
 }
 
@@ -130,7 +131,8 @@ function jumpTo(chat, messageId) {
 }
 
 async function removeMessage(chat, message) {
-  if (!window.confirm(t('messages.deleteConfirm'))) return;
+  if (!(await confirmAction(t('messages.deleteConfirm'), { confirmLabel: t('common.delete') })))
+    return;
   try {
     const updated = await deleteMessage(message.id);
     chat.list.querySelector(`[data-id="${message.id}"]`)?.replaceWith(messageBubble(chat, updated));

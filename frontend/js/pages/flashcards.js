@@ -6,6 +6,7 @@ import { createGenerateDialog } from '../components/generate-dialog.js';
 import { t } from '../i18n/index.js';
 import { el, emptyState } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
+import { confirmAction } from '../components/confirm-dialog.js';
 
 const listEl = document.getElementById('decks-list');
 const panelEl = document.getElementById('review-panel');
@@ -85,7 +86,12 @@ async function load() {
               attrs: { type: 'button' },
               on: {
                 click: async () => {
-                  if (!window.confirm(t('flashcards.deleteConfirm'))) return;
+                  if (
+                    !(await confirmAction(t('flashcards.deleteConfirm'), {
+                      confirmLabel: t('common.delete'),
+                    }))
+                  )
+                    return;
                   try {
                     await deleteDeck(deck.id);
                     await load();

@@ -5804,3 +5804,59 @@ body.has-chat-dock .toast-region {
   flex-wrap: wrap;
   gap: var(--space-md);
 }
+
+/* Confirmation box (components/confirm-dialog.js), replacing the browser's own pop-ups */
+.confirm-dialog {
+  width: min(26rem, calc(100vw - 2rem));
+}
+
+.confirm-dialog__panel {
+  gap: var(--space-md);
+}
+
+.confirm-dialog__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.confirm-dialog__head h2 {
+  margin: 0;
+  font-size: var(--text-title-md-size, 1.125rem);
+  line-height: 1.35;
+}
+
+.confirm-dialog__icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  color: var(--color-primary);
+}
+
+.confirm-dialog__icon.is-danger {
+  background: color-mix(in srgb, var(--color-error) 14%, transparent);
+  color: var(--color-error);
+}
+
+.confirm-dialog__message {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.confirm-dialog__actions {
+  justify-content: flex-end;
+}
+
+.confirm-dialog .button--danger {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: var(--color-on-error);
+}
+
+.confirm-dialog .button--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-error) 85%, #000);
+}

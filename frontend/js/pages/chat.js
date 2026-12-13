@@ -11,6 +11,7 @@ import { t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { renderMarkdown } from '../utils/markdown.js';
+import { confirmAction } from '../components/confirm-dialog.js';
 
 const newChatButton = document.getElementById('new-chat');
 const listLoading = document.getElementById('chat-list-loading');
@@ -246,7 +247,7 @@ async function startNewChat() {
 
 async function removeConversation(conversationId) {
   if (sending) return;
-  if (!window.confirm(t('chat.deleteConfirm'))) return;
+  if (!(await confirmAction(t('chat.deleteConfirm'), { confirmLabel: t('common.delete') }))) return;
   try {
     await deleteConversation(conversationId);
     conversations = conversations.filter((item) => item.id !== conversationId);

@@ -727,4 +727,8 @@ export default {
   'privacy.title': 'Privacy Policy',
   'privacy.documentTitle': 'Privacy Policy — StudyMint',
   'privacy.updated': 'Last updated: 13 December 2026',
+  'common.confirm': 'Confirm',
+  'common.ok': 'OK',
+  'common.delete': 'Delete',
+  'messages.reportSubmit': 'Send report',
 };
