@@ -280,3 +280,68 @@ def test_site_wide_daily_document_limit(
     document = _process(user_a, upload.json()["id"])
     assert document["status"] == "failed"
     assert document["error_code"] == SITE_LIMIT_FAILED_CODE
+
+
+def _chat(client: UserClient, *, web_search: bool) -> object:
+    created = client.post("/api/v1/conversations", json={"scope_type": "all"})
+    assert created.status_code == 201
+    return client.post(
+        f"/api/v1/conversations/{created.json()['id']}/messages",
+        json={"content": "What is chlorophyll?", "web_search": web_search},
+    )
+
+
+def test_web_searches_are_counted_and_limited(
+    user_a: UserClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert user_a.user_id is not None
+    monkeypatch.setattr(
+        app.state,
+        "settings",
+        app.state.settings.model_copy(
+            update={"web_search_monthly_quota": 2, "web_search_global_daily_limit": 0}
+        ),
+    )
+    first = _chat(user_a, web_search=True)
+    assert first.status_code == 200, first.text  # type: ignore[attr-defined]
+    usage = user_a.get("/api/v1/account/usage").json()["web_search"]
+    assert (usage["used"], usage["limit"]) == (1, 2)
+
+    _add_usage(app, user_a.user_id, operation="web_search", tokens=0)  # second search
+    refused = _chat(user_a, web_search=True)
+    assert refused.status_code == 429  # type: ignore[attr-defined]
+    details = refused.json()["error"]["details"]  # type: ignore[attr-defined]
+    assert details["reason"] == "web_search_limit"
+
+    # Without web search the same person can keep chatting.
+    assert _chat(user_a, web_search=False).status_code == 200  # type: ignore[attr-defined]
+
+
+def test_site_wide_daily_web_search_limit(
+    user_a: UserClient, user_b: UserClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert user_b.user_id is not None
+    limit = _used_today_count(app, "web_search") + 1
+    monkeypatch.setattr(
+        app.state,
+        "settings",
+        app.state.settings.model_copy(update={"web_search_global_daily_limit": limit}),
+    )
+    _add_usage(app, user_b.user_id, operation="web_search", tokens=0)  # someone else's search
+    refused = _chat(user_a, web_search=True)
+    assert refused.status_code == 429  # type: ignore[attr-defined]
+    details = refused.json()["error"]["details"]  # type: ignore[attr-defined]
+    assert details["reason"] == "web_search_site_daily_limit"
+
+
+def _used_today_count(app: FastAPI, operation: str) -> int:
+    day = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    with app.state.database.session_factory() as session:
+        return int(
+            session.scalar(
+                select(func.count())
+                .select_from(LlmUsage)
+                .where(LlmUsage.operation == operation, LlmUsage.created_at >= day)
+            )
+            or 0
+        )

@@ -14,6 +14,7 @@ const passwordMessage = document.getElementById('password-message');
 const deleteMessage = document.getElementById('delete-message');
 const usageChat = document.getElementById('usage-chat');
 const usageEmbedding = document.getElementById('usage-embedding');
+const usageWebSearch = document.getElementById('usage-web-search');
 const usageMessage = document.getElementById('usage-message');
 const logoutButton = document.getElementById('account-logout');
 
@@ -74,6 +75,12 @@ async function loadUsage() {
     const data = await apiRequest('/account/usage');
     fillUsageBucket(usageChat, data.chat);
     fillUsageBucket(usageEmbedding, data.embedding);
+    if (data.web_search) {
+      usageWebSearch.textContent = t('account.usageSearchesOf', {
+        used: formatTokens(data.web_search.used),
+        limit: formatTokens(data.web_search.limit),
+      });
+    }
     usageMessage.hidden = true;
   } catch (error) {
     usageMessage.hidden = false;

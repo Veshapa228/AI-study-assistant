@@ -22,7 +22,7 @@ from app.ai.prompts import (
 )
 from app.ai.web_search import WebSearchClient
 from app.application.retrieval import RetrievalService
-from app.application.usage_quotas import UsageQuotaService
+from app.application.usage_quotas import WEB_SEARCH_OPERATION, UsageQuotaService
 from app.config.settings import Settings
 from app.data.models.conversation import Conversation, Message, MessageSource
 from app.data.models.document import Document
@@ -184,6 +184,8 @@ class ChatService:
         quotas = UsageQuotaService(self._session, self._settings)
         quotas.ensure_chat_quota(user_id)
         quotas.ensure_embedding_quota(user_id)
+        if web_search:
+            quotas.ensure_web_search_quota(user_id)
 
         user_message = Message(
             conversation_id=conversation.id,
@@ -238,6 +240,15 @@ class ChatService:
                     question,
                     allowlist=allowlist,
                     max_results=self._settings.web_search_max_results,
+                )
+                # One row per paid search call; the web search limits count these rows.
+                self._session.add(
+                    LlmUsage(
+                        user_id=user_id,
+                        operation=WEB_SEARCH_OPERATION,
+                        provider=self._settings.web_search_provider,
+                        model="search",
+                    )
                 )
                 next_rank = len(citations) + 1
                 for index, web_hit in enumerate(web_hits, start=1):

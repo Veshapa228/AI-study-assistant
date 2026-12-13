@@ -762,4 +762,10 @@ export default {
     "Today's AI limit for the whole site is reached. Please try again tomorrow.",
   'error.SITE_DAILY_LIMIT':
     "Today's limit for processing documents is reached. Retry this document tomorrow.",
+  'account.usageWebSearch': 'Web searches this month',
+  'account.usageSearchesOf': '{used} / {limit}',
+  'error.reason.web_search_limit':
+    "You have used this month's web searches. Turn off “Search the web too” to keep chatting.",
+  'error.reason.web_search_site_daily_limit':
+    "Today's web search limit for the whole site is reached. Turn off “Search the web too” or try again tomorrow.",
 };

@@ -18,3 +18,4 @@ class QuotaBucketOut(BaseModel):
 class AccountUsageResponse(BaseModel):
     chat: QuotaBucketOut
     embedding: QuotaBucketOut
+    web_search: QuotaBucketOut

@@ -193,6 +193,10 @@ class Settings(BaseSettings):
     tavily_api_key: SecretStr | None = None
     web_search_timeout_seconds: float = Field(default=30.0, ge=1.0, le=120.0)
     web_search_max_results: int = Field(default=5, ge=1, le=10)
+    # Each web search is a paid API call (about $0.008 on Tavily); count them, not tokens.
+    web_search_monthly_quota: int = Field(default=30, ge=0)
+    # Safety net across all users (UTC day). 0 disables.
+    web_search_global_daily_limit: int = Field(default=40, ge=0)
     # Comma-separated hostnames; empty disables live search even when the toggle is on.
     web_search_allowlist: str = _DEFAULT_WEB_SEARCH_ALLOWLIST
 
