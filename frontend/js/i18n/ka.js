@@ -1,6 +1,6 @@
 // Georgian interface strings. Must contain exactly the same keys as en.js (checked by tests).
 export default {
-  'app.name': 'AI Study Assistant',
+  'app.name': 'StudyMint',
 
   'shell.skipToContent': 'მთავარ შინაარსზე გადასვლა',
   'shell.primaryNavigation': 'მთავარი ნავიგაცია',
@@ -49,14 +49,14 @@ export default {
   'nav.account': 'ანგარიში',
   'nav.admin': 'ადმინისტრირება',
 
-  'auth.loginDocumentTitle': 'შესვლა — AI Study Assistant',
+  'auth.loginDocumentTitle': 'შესვლა — StudyMint',
   'auth.loginTitle': 'შესვლა',
   'auth.emailLabel': 'ელფოსტა',
   'auth.passwordLabel': 'პაროლი',
   'auth.loginSubmit': 'შესვლა',
   'auth.registerLink': 'ანგარიშის შექმნა',
   'auth.forgotPasswordLink': 'დაგავიწყდათ პაროლი?',
-  'auth.registerDocumentTitle': 'რეგისტრაცია — AI Study Assistant',
+  'auth.registerDocumentTitle': 'რეგისტრაცია — StudyMint',
   'auth.registerTitle': 'ანგარიშის შექმნა',
   'auth.displayNameLabel': 'სახელი',
   'auth.languageLabel': 'ინტერფეისის ენა',
@@ -64,14 +64,14 @@ export default {
   'auth.loginLink': 'უკვე გაქვთ ანგარიში? შედით',
   'auth.registerSuccess':
     'ანგარიში შეიქმნა. შესვლამდე დაადასტურეთ ელფოსტა ბმულით, რომელიც გამოგიგზავნით.',
-  'auth.forgotDocumentTitle': 'პაროლის აღდგენა — AI Study Assistant',
+  'auth.forgotDocumentTitle': 'პაროლის აღდგენა — StudyMint',
   'auth.forgotTitle': 'პაროლის აღდგენა',
   'auth.forgotDescription':
     'შეიყვანეთ ელფოსტა და თუ ანგარიში არსებობს, გამოგიგზავნით აღდგენის ინსტრუქციას.',
   'auth.forgotSubmit': 'აღდგენის ბმულის გაგზავნა',
   'auth.forgotSuccess':
     'თუ ამ ელფოსტაზე ანგარიში არსებობს, გამოგიგზავნით პაროლის აღდგენის ინსტრუქციას.',
-  'auth.resetDocumentTitle': 'ახალი პაროლი — AI Study Assistant',
+  'auth.resetDocumentTitle': 'ახალი პაროლი — StudyMint',
   'auth.resetTitle': 'აირჩიეთ ახალი პაროლი',
   'auth.newPasswordLabel': 'ახალი პაროლი',
   'auth.confirmPasswordLabel': 'გაიმეორეთ ახალი პაროლი',
@@ -81,7 +81,7 @@ export default {
   'auth.missingResetToken': 'ამ გვერდს სჭირდება აღდგენის ბმული თქვენი ელფოსტიდან.',
   'auth.backToLogin': 'შესვლის გვერდზე დაბრუნება',
 
-  'account.documentTitle': 'ანგარიში — AI Study Assistant',
+  'account.documentTitle': 'ანგარიში — StudyMint',
   'account.title': 'ანგარიშის პარამეტრები',
   'account.profileTitle': 'პროფილი',
   'account.displayNameLabel': 'სახელი',
@@ -106,7 +106,7 @@ export default {
   'account.usageEmbedding': 'დოკუმენტების ინდექსაცია',
   'account.usageUsedOf': '{used} / {limit} ტოკენი',
 
-  'admin.documentTitle': 'ადმინისტრირება — AI Study Assistant',
+  'admin.documentTitle': 'ადმინისტრირება — StudyMint',
   'admin.title': 'მომხმარებელთა ადმინისტრირება',
   'admin.forbidden': 'ამ გვერდის სანახავად უფლება არ გაქვთ.',
   'admin.usageTitle': 'გამოყენების მიმოხილვა',
@@ -164,7 +164,7 @@ export default {
   'generate.submit': 'შექმნა',
   'generate.working': 'იქმნება… ამას შეიძლება ერთ წუთამდე დასჭირდეს.',
 
-  'subjects.documentTitle': 'საგნები — AI Study Assistant',
+  'subjects.documentTitle': 'საგნები — StudyMint',
   'subjects.title': 'ჩემი საგნები',
   'subjects.subtitle': 'დააჯგუფეთ სასწავლო მასალები კურსის ან თემის მიხედვით.',
   'subjects.createTitle': 'ახალი საგანი',
@@ -179,7 +179,7 @@ export default {
   'subjects.nameRequired': 'შეიყვანეთ საგნის სახელი.',
   'subjects.duplicateName': 'ამ სახელით საგანი უკვე გაქვთ.',
 
-  'chat.documentTitle': 'ჩატი — AI Study Assistant',
+  'chat.documentTitle': 'ჩატი — StudyMint',
   'chat.title': 'ჩატი',
   'chat.historyTitle': 'საუბრები',
   'chat.newChat': 'ახალი ჩატი',
@@ -207,7 +207,7 @@ export default {
   'chat.role.user': 'თქვენ',
   'chat.role.assistant': 'ასისტენტი',
 
-  'notes.documentTitle': 'ჩანაწერები — AI Study Assistant',
+  'notes.documentTitle': 'ჩანაწერები — StudyMint',
   'notes.title': 'ჩანაწერები',
   'notes.subtitle': 'შექმენით შეჯამებები საგნებიდან ან დოკუმენტებიდან.',
   'notes.generate': 'ჩანაწერების გენერაცია',
@@ -219,7 +219,7 @@ export default {
   'notes.deleteConfirm': 'წავშალოთ ეს ჩანაწერი?',
   'notes.needSubject': 'ჯერ შექმენით საგანი და ატვირთეთ მზა დოკუმენტი.',
 
-  'quizzes.documentTitle': 'ქვიზები — AI Study Assistant',
+  'quizzes.documentTitle': 'ქვიზები — StudyMint',
   'quizzes.title': 'ქვიზები',
   'quizzes.subtitle': 'ივარჯიშეთ არჩევანიანი და სწორი/არასწორი კითხვებით.',
   'quizzes.generate': 'ქვიზის გენერაცია',
@@ -235,7 +235,7 @@ export default {
   'quizzes.resultTitle': 'შედეგები',
   'quizzes.score': 'ქულა: {score} / {max}',
 
-  'flashcards.documentTitle': 'ბარათები — AI Study Assistant',
+  'flashcards.documentTitle': 'ბარათები — StudyMint',
   'flashcards.title': 'ბარათები',
   'flashcards.subtitle': 'Leitner სივრცითი გამეორება თქვენი მასალებიდან.',
   'flashcards.generate': 'დეკის გენერაცია',
@@ -254,7 +254,7 @@ export default {
   'flashcards.known': 'ვიცი',
   'flashcards.learning': 'ჯერ ვსწავლობ',
 
-  'subject.documentTitle': 'საგანი — AI Study Assistant',
+  'subject.documentTitle': 'საგანი — StudyMint',
   'subject.loadingTitle': 'საგანი',
   'subject.notFound': 'ეს საგანი არ არსებობს ან წაშლილია.',
   'subject.breadcrumb': 'ნავიგაციის გზა',
@@ -322,7 +322,7 @@ export default {
   'document.deleteNamed': '{name}-ის წაშლა',
   'document.confirmDelete': 'წავშალოთ „{name}“? ეს ვერ გაუქმდება.',
 
-  'home.documentTitle': 'მთავარი — AI Study Assistant',
+  'home.documentTitle': 'მთავარი — StudyMint',
   'home.title': 'თქვენი სწავლის პროგრესი',
   'home.subtitle':
     'სერიები, ქვიზის ქულები, ფლეშბარათები და სწრაფი დაბრუნება ბოლოს შესწავლილ მასალაზე.',
@@ -439,5 +439,5 @@ export default {
   'auth.strengthStrong': 'ძლიერი',
   'auth.passwordTooShort': 'პაროლი უნდა შეიცავდეს მინიმუმ {min} სიმბოლოს.',
   'auth.passwordTooLong': 'პაროლი უნდა შეიცავდეს მაქსიმუმ {max} სიმბოლოს.',
-  'verify.documentTitle': 'ელფოსტის დადასტურება — AI Study Assistant',
+  'verify.documentTitle': 'ელფოსტის დადასტურება — StudyMint',
 };

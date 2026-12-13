@@ -36,7 +36,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "AI Study Assistant"
+    app_name: str = "StudyMint"
     app_env: Environment = "development"
     log_level: LogLevel = "INFO"
     log_format: LogFormat = "text"
@@ -77,7 +77,7 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     smtp_use_tls: bool = False
     smtp_timeout_seconds: int = Field(default=10, ge=1, le=60)
-    email_from: str = "AI Study Assistant <noreply@study-assistant.local>"
+    email_from: str = "StudyMint <noreply@study-assistant.local>"
 
     document_max_upload_bytes: int = Field(
         default=20 * 1024 * 1024,

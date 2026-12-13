@@ -1,6 +1,6 @@
 // English interface strings. Every key must also exist in ka.js (checked by tests).
 export default {
-  'app.name': 'AI Study Assistant',
+  'app.name': 'StudyMint',
 
   'shell.skipToContent': 'Skip to main content',
   'shell.primaryNavigation': 'Primary navigation',
@@ -49,14 +49,14 @@ export default {
   'nav.account': 'Account',
   'nav.admin': 'Administration',
 
-  'auth.loginDocumentTitle': 'Log in — AI Study Assistant',
+  'auth.loginDocumentTitle': 'Log in — StudyMint',
   'auth.loginTitle': 'Log in',
   'auth.emailLabel': 'Email',
   'auth.passwordLabel': 'Password',
   'auth.loginSubmit': 'Log in',
   'auth.registerLink': 'Create an account',
   'auth.forgotPasswordLink': 'Forgot your password?',
-  'auth.registerDocumentTitle': 'Register — AI Study Assistant',
+  'auth.registerDocumentTitle': 'Register — StudyMint',
   'auth.registerTitle': 'Create your account',
   'auth.displayNameLabel': 'Display name',
   'auth.languageLabel': 'Interface language',
@@ -64,13 +64,13 @@ export default {
   'auth.loginLink': 'Already have an account? Log in',
   'auth.registerSuccess':
     'Account created. Check your email for a verification link before logging in.',
-  'auth.forgotDocumentTitle': 'Forgot password — AI Study Assistant',
+  'auth.forgotDocumentTitle': 'Forgot password — StudyMint',
   'auth.forgotTitle': 'Reset your password',
   'auth.forgotDescription':
     'Enter your email and we will send reset instructions if an account exists.',
   'auth.forgotSubmit': 'Send reset link',
   'auth.forgotSuccess': 'If an account exists for that email, we sent password-reset instructions.',
-  'auth.resetDocumentTitle': 'New password — AI Study Assistant',
+  'auth.resetDocumentTitle': 'New password — StudyMint',
   'auth.resetTitle': 'Choose a new password',
   'auth.newPasswordLabel': 'New password',
   'auth.confirmPasswordLabel': 'Confirm new password',
@@ -80,7 +80,7 @@ export default {
   'auth.missingResetToken': 'This page needs a reset link from your email.',
   'auth.backToLogin': 'Back to log in',
 
-  'account.documentTitle': 'Account — AI Study Assistant',
+  'account.documentTitle': 'Account — StudyMint',
   'account.title': 'Account settings',
   'account.profileTitle': 'Profile',
   'account.displayNameLabel': 'Display name',
@@ -106,7 +106,7 @@ export default {
   'account.usageEmbedding': 'Document indexing',
   'account.usageUsedOf': '{used} / {limit} tokens',
 
-  'admin.documentTitle': 'Administration — AI Study Assistant',
+  'admin.documentTitle': 'Administration — StudyMint',
   'admin.title': 'User administration',
   'admin.forbidden': 'You do not have permission to view this page.',
   'admin.usageTitle': 'Usage overview',
@@ -163,7 +163,7 @@ export default {
   'generate.submit': 'Generate',
   'generate.working': 'Generating… This can take up to a minute.',
 
-  'subjects.documentTitle': 'Subjects — AI Study Assistant',
+  'subjects.documentTitle': 'Subjects — StudyMint',
   'subjects.title': 'My subjects',
   'subjects.subtitle': 'Group your study materials by course or topic.',
   'subjects.createTitle': 'New subject',
@@ -178,7 +178,7 @@ export default {
   'subjects.nameRequired': 'Enter a subject name.',
   'subjects.duplicateName': 'You already have a subject with this name.',
 
-  'chat.documentTitle': 'Chat — AI Study Assistant',
+  'chat.documentTitle': 'Chat — StudyMint',
   'chat.title': 'Chat',
   'chat.historyTitle': 'Conversations',
   'chat.newChat': 'New chat',
@@ -206,7 +206,7 @@ export default {
   'chat.role.user': 'You',
   'chat.role.assistant': 'Assistant',
 
-  'notes.documentTitle': 'Notes — AI Study Assistant',
+  'notes.documentTitle': 'Notes — StudyMint',
   'notes.title': 'Notes',
   'notes.subtitle': 'Generate summaries from your subjects or documents.',
   'notes.generate': 'Generate notes',
@@ -218,7 +218,7 @@ export default {
   'notes.deleteConfirm': 'Delete this note?',
   'notes.needSubject': 'Create a subject and upload a ready document first.',
 
-  'quizzes.documentTitle': 'Quizzes — AI Study Assistant',
+  'quizzes.documentTitle': 'Quizzes — StudyMint',
   'quizzes.title': 'Quizzes',
   'quizzes.subtitle': 'Practice with multiple-choice and true/false questions.',
   'quizzes.generate': 'Generate quiz',
@@ -234,7 +234,7 @@ export default {
   'quizzes.resultTitle': 'Results',
   'quizzes.score': 'Score: {score} / {max}',
 
-  'flashcards.documentTitle': 'Flashcards — AI Study Assistant',
+  'flashcards.documentTitle': 'Flashcards — StudyMint',
   'flashcards.title': 'Flashcards',
   'flashcards.subtitle': 'Leitner spaced repetition from your materials.',
   'flashcards.generate': 'Generate deck',
@@ -253,7 +253,7 @@ export default {
   'flashcards.known': 'Known',
   'flashcards.learning': 'Still learning',
 
-  'subject.documentTitle': 'Subject — AI Study Assistant',
+  'subject.documentTitle': 'Subject — StudyMint',
   'subject.loadingTitle': 'Subject',
   'subject.notFound': 'This subject does not exist or was deleted.',
   'subject.breadcrumb': 'Breadcrumb',
@@ -322,7 +322,7 @@ export default {
   'document.deleteNamed': 'Delete {name}',
   'document.confirmDelete': 'Delete "{name}"? This cannot be undone.',
 
-  'home.documentTitle': 'Dashboard — AI Study Assistant',
+  'home.documentTitle': 'Dashboard — StudyMint',
   'home.title': 'Your study progress',
   'home.subtitle':
     'Streaks, quiz scores, flashcards and a quick way back to what you last studied.',
@@ -437,5 +437,5 @@ export default {
   'auth.strengthStrong': 'strong',
   'auth.passwordTooShort': 'Password must be at least {min} characters.',
   'auth.passwordTooLong': 'Password must be at most {max} characters.',
-  'verify.documentTitle': 'Verify email — AI Study Assistant',
+  'verify.documentTitle': 'Verify email — StudyMint',
 };

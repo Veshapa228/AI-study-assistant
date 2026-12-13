@@ -1,1 +1,1 @@
-"""AI Study Assistant backend application."""
+"""StudyMint backend application."""

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from app.domain.enums import UiLanguage
 
-APP_NAME = "AI Study Assistant"
+APP_NAME = "StudyMint"
 
 # Fresh Mint palette, matching the web app.
 _BRAND = "#047857"
@@ -181,7 +181,7 @@ overflow:hidden;font-family:{_FONT};">
 <tr><td style="background:{_BRAND};padding:20px 32px;">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 <td style="width:32px;height:32px;background:{_BRAND_DARK};border-radius:8px;text-align:center;\
-vertical-align:middle;color:#ffffff;font-size:16px;font-weight:700;font-family:{_FONT};">AI</td>
+vertical-align:middle;color:#ffffff;font-size:16px;font-weight:700;font-family:{_FONT};">S</td>
 <td style="padding-left:12px;color:#ffffff;font-size:17px;font-weight:600;\
 font-family:{_FONT};">{e(APP_NAME)}</td>
 </tr></table>

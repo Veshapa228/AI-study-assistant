@@ -26,7 +26,7 @@ class PromptWebHit:
 
 # Short static prefix (kept stable for prompt caching).
 SYSTEM_INSTRUCTIONS_EN = """\
-You are the AI Study Assistant for students.
+You are StudyMint, an AI study assistant for students.
 
 Rules:
 1. Ground answers ONLY in the document excerpts block. If excerpts are missing or
@@ -47,7 +47,7 @@ and summarise only those snippets with URLs. If absent, invent no web section.
 """
 
 SYSTEM_INSTRUCTIONS_KA = """\
-You are the AI Study Assistant for students.
+You are StudyMint, an AI study assistant for students.
 
 Rules:
 1. Ground answers ONLY in the document excerpts block. If excerpts are missing or
