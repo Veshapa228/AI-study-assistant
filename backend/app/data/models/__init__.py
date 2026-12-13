@@ -8,7 +8,14 @@ from app.data.models.base import Base
 from app.data.models.conversation import Conversation, Message, MessageSource
 from app.data.models.document import Document, DocumentChunk, ProcessingJob, Subject
 from app.data.models.notification import Notification
-from app.data.models.social import Friendship, SharedItem, UserBlock
+from app.data.models.social import (
+    DirectMessage,
+    DirectThread,
+    Friendship,
+    MessageReport,
+    SharedItem,
+    UserBlock,
+)
 from app.data.models.study import (
     Flashcard,
     FlashcardDeck,
@@ -32,6 +39,8 @@ __all__ = [
     "AdminRoleChange",
     "Base",
     "Conversation",
+    "DirectMessage",
+    "DirectThread",
     "Document",
     "DocumentChunk",
     "Flashcard",
@@ -40,6 +49,7 @@ __all__ = [
     "LlmUsage",
     "LoginAttempt",
     "Message",
+    "MessageReport",
     "MessageSource",
     "Note",
     "Notification",

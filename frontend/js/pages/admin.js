@@ -1,8 +1,9 @@
 import { requireAuth } from '../api/auth.js';
 import { apiRequest, ApiError } from '../api/client.js';
+import { listMessageReports, resolveMessageReport } from '../api/messages.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { t } from '../i18n/index.js';
-import { el } from '../utils/dom.js';
+import { el, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 
 const PAGE_SIZE = 20;
@@ -231,6 +232,88 @@ document.addEventListener('app:languagechange', () => {
   }
 });
 
+const reportsList = document.getElementById('reports-list');
+const reportsCount = document.getElementById('reports-count');
+const reportsError = document.getElementById('reports-error');
+let lastReports = [];
+
+function personLabel(user) {
+  return user.username ? `${user.display_name} (@${user.username})` : user.display_name;
+}
+
+function renderReports(items) {
+  lastReports = items;
+  reportsCount.textContent = items.length ? String(items.length) : '';
+  if (!items.length) {
+    reportsList.replaceChildren(
+      el('li', { className: 'people-list__empty', text: t('admin.reportsEmpty') }),
+    );
+    return;
+  }
+  reportsList.replaceChildren(
+    ...items.map((report) => {
+      const resolve = (action) => async (event) => {
+        const button = event.currentTarget;
+        reportsError.hidden = true;
+        setBusy(button, true);
+        try {
+          await resolveMessageReport(report.id, action);
+          await refreshReports();
+        } catch (error) {
+          reportsError.textContent = errorMessage(error);
+          reportsError.hidden = false;
+          setBusy(button, false);
+        }
+      };
+      return el('li', { className: 'report-item' }, [
+        el('blockquote', {
+          className: 'report-item__message',
+          text: report.message.deleted ? t('messages.deleted') : report.message.body,
+        }),
+        el('p', {
+          className: 'text-body-sm text-muted',
+          text: t('admin.reportMeta', {
+            sender: personLabel(report.sender),
+            reporter: personLabel(report.reporter),
+            count: report.report_count,
+          }),
+        }),
+        report.reason
+          ? el('p', {
+              className: 'text-body-sm',
+              text: t('admin.reportReason', { reason: report.reason }),
+            })
+          : null,
+        el('div', { className: 'person__actions report-item__actions' }, [
+          el('button', {
+            className: 'button button--primary button--sm',
+            attrs: { type: 'button' },
+            text: t('admin.reportDelete'),
+            on: { click: resolve('delete_message') },
+          }),
+          el('button', {
+            className: 'button button--secondary button--sm',
+            attrs: { type: 'button' },
+            text: t('admin.reportDismiss'),
+            on: { click: resolve('dismiss') },
+          }),
+        ]),
+      ]);
+    }),
+  );
+}
+
+async function refreshReports() {
+  try {
+    renderReports((await listMessageReports()).items);
+  } catch (error) {
+    reportsError.textContent = errorMessage(error);
+    reportsError.hidden = false;
+  }
+}
+
+document.addEventListener('app:languagechange', () => renderReports(lastReports));
+
 async function init() {
   const user = await requireAuth();
   mountAppShell({ activeNav: 'admin', titleKey: 'admin.documentTitle', user });
@@ -247,7 +330,7 @@ async function init() {
     listError.textContent = error instanceof ApiError ? errorMessage(error) : t('error.generic');
     listError.hidden = false;
   }
-  await refreshUsers();
+  await Promise.all([refreshUsers(), refreshReports()]);
 }
 
 init();

@@ -300,6 +300,14 @@ function renderFriends() {
   friendsList.replaceChildren(
     ...state.friends.map(({ friendship_id: id, user }) =>
       personRow(user, [
+        el(
+          'a',
+          {
+            className: 'button button--primary button--sm',
+            attrs: { href: `/messages.html?user=${encodeURIComponent(user.id)}` },
+          },
+          [icon('chat', 'icon--sm'), el('span', { text: t('friends.message') })],
+        ),
         smallButton(t('friends.remove'), 'secondary', (button) => {
           if (!window.confirm(t('friends.removeConfirm', { name: user.display_name }))) return;
           return act(button, () => removeFriendship(id));

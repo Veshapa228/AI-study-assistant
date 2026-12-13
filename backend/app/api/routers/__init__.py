@@ -11,6 +11,7 @@ from app.api.routers import (
     documents,
     flashcards,
     health,
+    messages,
     notes,
     notifications,
     progress,
@@ -36,3 +37,4 @@ api_router.include_router(progress.router)
 api_router.include_router(search.router)
 api_router.include_router(notifications.router)
 api_router.include_router(social.router)
+api_router.include_router(messages.router)

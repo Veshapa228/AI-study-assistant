@@ -8,6 +8,8 @@ from fastapi import APIRouter, Query, status
 
 from app.api.auth_http import user_response
 from app.api.dependencies import AdminAuthDep, AdminServiceDep, DbSessionDep, StorageDep
+from app.api.routers.messages import message_out, public_user
+from app.application.messages import MessageModerationService
 from app.domain.enums import UserRole
 from app.schemas.auth import (
     AdminSetActiveRequest,
@@ -16,6 +18,7 @@ from app.schemas.auth import (
     AdminUserListResponse,
     UserResponse,
 )
+from app.schemas.social import MessageReportListOut, MessageReportOut, ResolveReportIn
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -82,3 +85,31 @@ def delete_user(
     admin_service.delete_user(actor=auth.user, target_id=user_id)
     session.commit()
     storage.delete_all_for_user(user_id)
+
+
+@router.get("/message-reports", response_model=MessageReportListOut)
+def list_message_reports(_auth: AdminAuthDep, session: DbSessionDep) -> MessageReportListOut:
+    return MessageReportListOut(
+        items=[
+            MessageReportOut(
+                id=item.report.id,
+                message=message_out(item.message),
+                sender=public_user(item.sender),
+                reporter=public_user(item.reporter),
+                reason=item.report.reason,
+                report_count=item.report_count,
+                created_at=item.report.created_at,
+            )
+            for item in MessageModerationService(session).open_reports()
+        ]
+    )
+
+
+@router.post("/message-reports/{report_id}/resolve", status_code=status.HTTP_204_NO_CONTENT)
+def resolve_message_report(
+    report_id: UUID, body: ResolveReportIn, _auth: AdminAuthDep, session: DbSessionDep
+) -> None:
+    MessageModerationService(session).resolve(
+        report_id, delete_message=body.action == "delete_message"
+    )
+    session.commit()

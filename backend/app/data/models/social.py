@@ -7,13 +7,17 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Identity,
     Index,
     String,
+    Text,
     UniqueConstraint,
     Uuid,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -93,3 +97,68 @@ class SharedItem(CreatedAtMixin, Base):
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     message: Mapped[str | None] = mapped_column(String(500))
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+
+
+class DirectThread(CreatedAtMixin, Base):
+    """A private one-to-one conversation between two users (pair stored ordered, once)."""
+
+    __tablename__ = "direct_threads"
+    __table_args__ = (
+        UniqueConstraint("user_low_id", "user_high_id", name="uq_direct_threads_pair"),
+        CheckConstraint("user_low_id < user_high_id", name="direct_thread_pair_ordered"),
+        Index("ix_direct_threads_user_high_id", "user_high_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_low_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    user_high_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    last_message_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Highest message id each side has read; unread = newer messages from the other side.
+    low_read_message_id: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    high_read_message_id: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+
+
+class DirectMessage(CreatedAtMixin, Base):
+    """One message. The increasing integer id is the polling cursor."""
+
+    __tablename__ = "direct_messages"
+    __table_args__ = (Index("ix_direct_messages_thread_id_id", "thread_id", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    thread_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("direct_threads.id", ondelete="CASCADE"), nullable=False
+    )
+    sender_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MessageReport(CreatedAtMixin, Base):
+    """A user's report of a message, for an administrator to review."""
+
+    __tablename__ = "message_reports"
+    __table_args__ = (
+        UniqueConstraint("message_id", "reporter_id", name="uq_message_reports_message_reporter"),
+        Index(
+            "ix_message_reports_open",
+            "created_at",
+            postgresql_where=text("resolved_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    message_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("direct_messages.id", ondelete="CASCADE"), nullable=False
+    )
+    reporter_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    reason: Mapped[str | None] = mapped_column(String(500))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolution: Mapped[str | None] = mapped_column(String(20))

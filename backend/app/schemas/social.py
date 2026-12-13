@@ -90,3 +90,61 @@ class SavedCopyOut(BaseModel):
     item_type: SharedItemType
     item_id: uuid.UUID
     href: str
+
+
+class MessageOut(BaseModel):
+    id: int
+    sender_id: uuid.UUID
+    body: str
+    deleted: bool
+    created_at: datetime
+
+
+class ThreadOut(BaseModel):
+    id: uuid.UUID
+    user: PublicUserOut
+    last_message: MessageOut | None
+    unread_count: int
+    can_send: bool
+
+
+class ThreadListOut(BaseModel):
+    items: list[ThreadOut]
+
+
+class OpenThreadIn(BaseModel):
+    user_id: uuid.UUID
+
+
+class MessageListOut(BaseModel):
+    items: list[MessageOut]
+
+
+class SendMessageIn(BaseModel):
+    body: str = Field(min_length=1, max_length=4000)
+
+
+class ReportMessageIn(BaseModel):
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class UnreadMessagesOut(BaseModel):
+    unread_count: int
+
+
+class MessageReportOut(BaseModel):
+    id: uuid.UUID
+    message: MessageOut
+    sender: PublicUserOut
+    reporter: PublicUserOut
+    reason: str | None
+    report_count: int
+    created_at: datetime
+
+
+class MessageReportListOut(BaseModel):
+    items: list[MessageReportOut]
+
+
+class ResolveReportIn(BaseModel):
+    action: Literal["dismiss", "delete_message"]
