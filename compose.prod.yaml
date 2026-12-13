@@ -35,6 +35,7 @@ services:
       - "443:443"
     environment:
       DOMAIN: ${DOMAIN:?Set DOMAIN in .env (e.g. study.example.com)}
+      OLD_DOMAINS: ${OLD_DOMAINS:-}
     volumes:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

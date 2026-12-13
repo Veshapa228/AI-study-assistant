@@ -1,4 +1,4 @@
-// StudyMint-styled replacements for window.confirm, window.prompt and window.alert.
+// GiLu-styled replacements for window.confirm, window.prompt and window.alert.
 // One <dialog> is shared by all three; each call returns a promise with the person's answer.
 // Escape, the Cancel button and a click on the dimmed background all mean "no".
 

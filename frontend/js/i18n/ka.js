@@ -1,6 +1,6 @@
 // Georgian interface strings. Must contain exactly the same keys as en.js (checked by tests).
 export default {
-  'app.name': 'StudyMint',
+  'app.name': 'GiLu',
 
   'shell.skipToContent': 'მთავარ შინაარსზე გადასვლა',
   'shell.primaryNavigation': 'მთავარი ნავიგაცია',
@@ -52,14 +52,14 @@ export default {
   'nav.account': 'ანგარიში',
   'nav.admin': 'ადმინისტრირება',
 
-  'auth.loginDocumentTitle': 'შესვლა — StudyMint',
+  'auth.loginDocumentTitle': 'შესვლა — GiLu',
   'auth.loginTitle': 'შესვლა',
   'auth.emailLabel': 'ელფოსტა',
   'auth.passwordLabel': 'პაროლი',
   'auth.loginSubmit': 'შესვლა',
   'auth.registerLink': 'ანგარიშის შექმნა',
   'auth.forgotPasswordLink': 'დაგავიწყდათ პაროლი?',
-  'auth.registerDocumentTitle': 'რეგისტრაცია — StudyMint',
+  'auth.registerDocumentTitle': 'რეგისტრაცია — GiLu',
   'auth.registerTitle': 'ანგარიშის შექმნა',
   'auth.displayNameLabel': 'სახელი',
   'auth.languageLabel': 'ინტერფეისის ენა',
@@ -67,14 +67,14 @@ export default {
   'auth.loginLink': 'უკვე გაქვთ ანგარიში? შედით',
   'auth.registerSuccess':
     'ანგარიში შეიქმნა. შესვლამდე დაადასტურეთ ელფოსტა ბმულით, რომელიც გამოგიგზავნით.',
-  'auth.forgotDocumentTitle': 'პაროლის აღდგენა — StudyMint',
+  'auth.forgotDocumentTitle': 'პაროლის აღდგენა — GiLu',
   'auth.forgotTitle': 'პაროლის აღდგენა',
   'auth.forgotDescription':
     'შეიყვანეთ ელფოსტა და თუ ანგარიში არსებობს, გამოგიგზავნით აღდგენის ინსტრუქციას.',
   'auth.forgotSubmit': 'აღდგენის ბმულის გაგზავნა',
   'auth.forgotSuccess':
     'თუ ამ ელფოსტაზე ანგარიში არსებობს, გამოგიგზავნით პაროლის აღდგენის ინსტრუქციას.',
-  'auth.resetDocumentTitle': 'ახალი პაროლი — StudyMint',
+  'auth.resetDocumentTitle': 'ახალი პაროლი — GiLu',
   'auth.resetTitle': 'აირჩიეთ ახალი პაროლი',
   'auth.newPasswordLabel': 'ახალი პაროლი',
   'auth.confirmPasswordLabel': 'გაიმეორეთ ახალი პაროლი',
@@ -84,7 +84,7 @@ export default {
   'auth.missingResetToken': 'ამ გვერდს სჭირდება აღდგენის ბმული თქვენი ელფოსტიდან.',
   'auth.backToLogin': 'შესვლის გვერდზე დაბრუნება',
 
-  'account.documentTitle': 'ანგარიში — StudyMint',
+  'account.documentTitle': 'ანგარიში — GiLu',
   'account.title': 'ანგარიშის პარამეტრები',
   'account.profileTitle': 'პროფილი',
   'account.displayNameLabel': 'სახელი',
@@ -109,7 +109,7 @@ export default {
   'account.usageEmbedding': 'დოკუმენტების ინდექსაცია',
   'account.usageUsedOf': '{used} / {limit} ტოკენი',
 
-  'admin.documentTitle': 'ადმინისტრირება — StudyMint',
+  'admin.documentTitle': 'ადმინისტრირება — GiLu',
   'admin.title': 'მომხმარებელთა ადმინისტრირება',
   'admin.forbidden': 'ამ გვერდის სანახავად უფლება არ გაქვთ.',
   'admin.usageTitle': 'გამოყენების მიმოხილვა',
@@ -163,7 +163,7 @@ export default {
   'generate.count.quiz': 'კითხვების რაოდენობა',
   'generate.count.deck': 'ბარათების რაოდენობა',
   'generate.countHint': '{min}-დან {max}-მდე.',
-  'friends.documentTitle': 'მეგობრები — StudyMint',
+  'friends.documentTitle': 'მეგობრები — GiLu',
   'friends.title': 'მეგობრები',
   'friends.subtitle':
     'დაამატეთ მეგობრები და გაუგზავნეთ კონსპექტების, ქვიზებისა და ბარათების ასლები.',
@@ -207,7 +207,7 @@ export default {
   'friends.savedCopy': '„{title}“ შენახულია საგანში „გაზიარებული“.',
   'friends.open': 'გახსნა',
   'friends.dismiss': 'დამალვა',
-  'friends.inviteFrom': '{name} გეპატიჟებათ მეგობრად StudyMint-ზე.',
+  'friends.inviteFrom': '{name} გეპატიჟებათ მეგობრად GiLu-ზე.',
   'friends.invitePending': '{name} გეპატიჟებათ მეგობრად.',
   'friends.inviteAlready': 'თქვენ და {name} უკვე მეგობრები ხართ.',
   'friends.inviteOwn': 'ეს თქვენი მოწვევის ბმულია. დააკოპირეთ ქვემოთ და გაუგზავნეთ მეგობრებს.',
@@ -225,7 +225,7 @@ export default {
   'share.send': 'გაგზავნა',
   'share.sent': 'გაეგზავნა {count} მეგობარს.',
   'friends.message': 'მიწერა',
-  'messages.documentTitle': 'მიმოწერა — StudyMint',
+  'messages.documentTitle': 'მიმოწერა — GiLu',
   'messages.title': 'მიმოწერა',
   'messages.unreadBadge': '{count} წაუკითხავი შეტყობინება',
   'messages.youPrefix': 'თქვენ: {text}',
@@ -258,7 +258,7 @@ export default {
   'generate.submit': 'შექმნა',
   'generate.working': 'იქმნება… ამას შეიძლება ერთ წუთამდე დასჭირდეს.',
 
-  'subjects.documentTitle': 'საგნები — StudyMint',
+  'subjects.documentTitle': 'საგნები — GiLu',
   'subjects.title': 'ჩემი საგნები',
   'subjects.subtitle': 'დააჯგუფეთ სასწავლო მასალები კურსის ან თემის მიხედვით.',
   'subjects.createTitle': 'ახალი საგანი',
@@ -273,7 +273,7 @@ export default {
   'subjects.nameRequired': 'შეიყვანეთ საგნის სახელი.',
   'subjects.duplicateName': 'ამ სახელით საგანი უკვე გაქვთ.',
 
-  'chat.documentTitle': 'ჩატი — StudyMint',
+  'chat.documentTitle': 'ჩატი — GiLu',
   'chat.title': 'ჩატი',
   'chat.historyTitle': 'საუბრები',
   'chat.newChat': 'ახალი ჩატი',
@@ -301,7 +301,7 @@ export default {
   'chat.role.user': 'თქვენ',
   'chat.role.assistant': 'ასისტენტი',
 
-  'notes.documentTitle': 'ჩანაწერები — StudyMint',
+  'notes.documentTitle': 'ჩანაწერები — GiLu',
   'notes.title': 'ჩანაწერები',
   'notes.subtitle': 'შექმენით შეჯამებები საგნებიდან ან დოკუმენტებიდან.',
   'notes.generate': 'ჩანაწერების გენერაცია',
@@ -313,7 +313,7 @@ export default {
   'notes.deleteConfirm': 'წავშალოთ ეს ჩანაწერი?',
   'notes.needSubject': 'ჯერ შექმენით საგანი და ატვირთეთ მზა დოკუმენტი.',
 
-  'quizzes.documentTitle': 'ქვიზები — StudyMint',
+  'quizzes.documentTitle': 'ქვიზები — GiLu',
   'quizzes.title': 'ქვიზები',
   'quizzes.subtitle': 'ივარჯიშეთ არჩევანიანი და სწორი/არასწორი კითხვებით.',
   'quizzes.generate': 'ქვიზის გენერაცია',
@@ -329,7 +329,7 @@ export default {
   'quizzes.resultTitle': 'შედეგები',
   'quizzes.score': 'ქულა: {score} / {max}',
 
-  'flashcards.documentTitle': 'ბარათები — StudyMint',
+  'flashcards.documentTitle': 'ბარათები — GiLu',
   'flashcards.title': 'ბარათები',
   'flashcards.subtitle': 'Leitner სივრცითი გამეორება თქვენი მასალებიდან.',
   'flashcards.generate': 'დეკის გენერაცია',
@@ -348,7 +348,7 @@ export default {
   'flashcards.known': 'ვიცი',
   'flashcards.learning': 'ჯერ ვსწავლობ',
 
-  'subject.documentTitle': 'საგანი — StudyMint',
+  'subject.documentTitle': 'საგანი — GiLu',
   'subject.loadingTitle': 'საგანი',
   'subject.notFound': 'ეს საგანი არ არსებობს ან წაშლილია.',
   'subject.breadcrumb': 'ნავიგაციის გზა',
@@ -416,7 +416,7 @@ export default {
   'document.deleteNamed': '{name}-ის წაშლა',
   'document.confirmDelete': 'წავშალოთ „{name}“? ეს ვერ გაუქმდება.',
 
-  'home.documentTitle': 'მთავარი — StudyMint',
+  'home.documentTitle': 'მთავარი — GiLu',
   'home.title': 'თქვენი სწავლის პროგრესი',
   'home.subtitle':
     'სერიები, ქვიზის ქულები, ფლეშბარათები და სწრაფი დაბრუნება ბოლოს შესწავლილ მასალაზე.',
@@ -550,7 +550,7 @@ export default {
   'auth.strengthStrong': 'ძლიერი',
   'auth.passwordTooShort': 'პაროლი უნდა შეიცავდეს მინიმუმ {min} სიმბოლოს.',
   'auth.passwordTooLong': 'პაროლი უნდა შეიცავდეს მაქსიმუმ {max} სიმბოლოს.',
-  'verify.documentTitle': 'ელფოსტის დადასტურება — StudyMint',
+  'verify.documentTitle': 'ელფოსტის დადასტურება — GiLu',
   'nav.competitions': 'შეჯიბრი',
   'notif.event.competition_invite': '{title} გიწვევთ ქვიზის შეჯიბრში.',
   'error.reason.too_many_rooms': 'უკვე გაქვთ 3 ღია შეჯიბრი. ჯერ დაასრულეთ ან გააუქმეთ ერთ-ერთი.',
@@ -564,7 +564,7 @@ export default {
   'error.reason.not_host': 'ამის გაკეთება მხოლოდ მასპინძელს შეუძლია.',
   'error.reason.last_question': 'შეჯიბრს ერთი კითხვა მაინც სჭირდება.',
   'error.reason.quiz_unplayable': 'ამ ქვიზში სათამაშო არჩევითი კითხვები არ არის.',
-  'compete.documentTitle': 'შეჯიბრები — StudyMint',
+  'compete.documentTitle': 'შეჯიბრები — GiLu',
   'compete.title': 'შეჯიბრები',
   'compete.subtitle':
     'შექმენით ქვიზი AI-ით, მოიწვიეთ მეგობრები და ერთსა და იმავე კითხვებს ერთდროულად უპასუხეთ.',
@@ -673,9 +673,9 @@ export default {
   'error.reason.terms_required': 'ანგარიშის შესაქმნელად დაეთანხმეთ მომსახურების პირობებს.',
   'account.usernameHint': 'მეგობრები ამ სახელით გიპოვიან. ის რეგისტრაციისას აირჩიეთ.',
   'account.signOutTitle': 'გასვლა',
-  'account.signOutDescription': 'StudyMint-იდან გასვლა ამ მოწყობილობაზე.',
+  'account.signOutDescription': 'GiLu-დან გასვლა ამ მოწყობილობაზე.',
   'terms.title': 'მომსახურების პირობები',
-  'terms.documentTitle': 'მომსახურების პირობები — StudyMint',
+  'terms.documentTitle': 'მომსახურების პირობები — GiLu',
   'terms.updated': 'ბოლო განახლება: 13 დეკემბერი, 2026',
   'dock.title': 'ჩატები',
   'dock.region': 'ჩატები',
@@ -703,9 +703,9 @@ export default {
   'error.reason.attachment_quota': 'დღეს ბევრი ფაილი გააგზავნეთ. სცადეთ ხვალ.',
   'auth.continueWithGoogle': 'Google-ით შესვლა',
   'auth.orDivider': 'ან',
-  'googleSignup.documentTitle': 'რეგისტრაციის დასრულება — StudyMint',
+  'googleSignup.documentTitle': 'რეგისტრაციის დასრულება — GiLu',
   'googleSignup.title': 'თითქმის მზადაა',
-  'googleSignup.subtitle': 'StudyMint-ის ანგარიშის შესაქმნელად აირჩიეთ მომხმარებლის სახელი.',
+  'googleSignup.subtitle': 'GiLu-ს ანგარიშის შესაქმნელად აირჩიეთ მომხმარებლის სახელი.',
   'googleSignup.submit': 'ანგარიშის შექმნა',
   'account.googleNoPassword':
     'თქვენ Google-ით შედიხართ. დააყენეთ პაროლი, თუ ელფოსტითაც გსურთ შესვლა.',
@@ -722,7 +722,7 @@ export default {
   'auth.privacyAgreeBetween': 'და გავეცანი',
   'auth.privacyLink': 'კონფიდენციალურობის პოლიტიკას',
   'privacy.title': 'კონფიდენციალურობის პოლიტიკა',
-  'privacy.documentTitle': 'კონფიდენციალურობის პოლიტიკა — StudyMint',
+  'privacy.documentTitle': 'კონფიდენციალურობის პოლიტიკა — GiLu',
   'privacy.updated': 'ბოლო განახლება: 13 დეკემბერი, 2026',
   'common.confirm': 'დადასტურება',
   'common.ok': 'კარგი',

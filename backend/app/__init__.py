@@ -1,1 +1,1 @@
-"""StudyMint backend application."""
+"""GiLu backend application."""

@@ -1,4 +1,4 @@
-Alembic migrations for the StudyMint. See alembic.ini for common commands and
+Alembic migrations for the GiLu. See alembic.ini for common commands and
 docs/DATABASE_DESIGN.md for the schema and migration history.
 
 Rules: one developer creates a migration at a time; every migration is reviewed in a pull

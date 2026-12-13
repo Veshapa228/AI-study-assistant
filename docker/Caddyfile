@@ -1,5 +1,7 @@
 # Production reverse proxy (ADR 0012).
 # DOMAIN comes from the compose environment (e.g. study.example.com).
+# OLD_DOMAINS (optional, space separated) are former addresses: they redirect to DOMAIN,
+# keeping the path, so old bookmarks and emailed links keep working.
 #
 # X-Forwarded-For is overwritten with the real remote address so auth rate limits
 # cannot be spoofed by clients. request_body caps upload size at the edge.
@@ -8,7 +10,10 @@
 # Stock caddy:alpine does not ship a rate_limit module; add xcaddy + caddy-ratelimit
 # (or an upstream WAF) when running more than one app replica — see docs/BACKLOG.md.
 
-{$DOMAIN} {
+{$DOMAIN} {$OLD_DOMAINS} {
+	@old_domain not host {$DOMAIN}
+	redir @old_domain https://{$DOMAIN}{uri} permanent
+
 	encode gzip
 	request_body {
 		max_size 21MB

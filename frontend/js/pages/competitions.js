@@ -1003,7 +1003,7 @@ function renderRoom() {
   else if (state.phase === 'finished') body = finishedView();
   else body = cancelledView();
   root.replaceChildren(el('div', { className: 'compete-room' }, [roomHeader(), body]));
-  document.title = `${state.title} — StudyMint`;
+  document.title = `${state.title} — GiLu`;
   updateClock();
 }
 
