@@ -18,6 +18,7 @@ from app.ai.study_prompts import (
     build_flashcards_prompt,
     build_notes_prompt,
     build_quiz_prompt,
+    build_topic_quiz_prompt,
 )
 from app.application.notifications import NotificationService
 from app.application.progress import ProgressService
@@ -265,6 +266,48 @@ class StudyToolsService:
             href=f"/quizzes.html?id={quiz.id}",
         )
         return quiz, questions
+
+    def generate_competition_questions(
+        self,
+        user_id: uuid.UUID,
+        *,
+        subject_id: uuid.UUID | None,
+        document_id: uuid.UUID | None,
+        topic: str | None,
+        question_count: int,
+        language_hint: str,
+    ) -> list[dict[str, Any]]:
+        """Validated questions for a live competition: from the user's documents or a topic.
+
+        Nothing is saved to the user's quizzes; only the AI usage is recorded.
+        """
+        self._quotas.ensure_chat_quota(user_id)
+        if subject_id is not None:
+            self._quotas.ensure_embedding_quota(user_id)
+            subject, document = self._resolve_scope(user_id, subject_id, document_id)
+            excerpts, chunk_ids = self._gather_excerpts(
+                user_id, subject_id=subject.id, document_id=document.id if document else None
+            )
+            if not excerpts:
+                raise ValidationError(
+                    "No ready document text was found to build a quiz.",
+                    details={"field": "subject_id", "reason": "no_document_text"},
+                )
+            prompt = build_quiz_prompt(
+                excerpts, question_count=question_count, language_hint=language_hint
+            )
+        else:
+            clean_topic = re.sub(r"<<<|>>>", "", topic or "").strip()
+            if not clean_topic:
+                raise ValidationError("Describe a topic for the quiz.", details={"field": "topic"})
+            chunk_ids = []
+            prompt = build_topic_quiz_prompt(
+                clean_topic, question_count=question_count, language_hint=language_hint
+            )
+        raw, usage = self._complete(prompt, operation="competition", user_id=user_id)
+        items = self._validate_quiz_items(self._parse_json_array(raw), chunk_ids, question_count)
+        self._session.add(usage)
+        return items
 
     def start_attempt(self, user_id: uuid.UUID, quiz_id: uuid.UUID) -> QuizAttempt:
         self.get_quiz(user_id, quiz_id)

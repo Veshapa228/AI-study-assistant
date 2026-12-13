@@ -6,6 +6,7 @@ from app.api.routers import (
     account,
     admin,
     auth,
+    competitions,
     conversations,
     decks,
     documents,
@@ -38,3 +39,4 @@ api_router.include_router(search.router)
 api_router.include_router(notifications.router)
 api_router.include_router(social.router)
 api_router.include_router(messages.router)
+api_router.include_router(competitions.router)

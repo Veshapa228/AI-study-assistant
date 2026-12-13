@@ -107,6 +107,7 @@ class NotificationEventType(StrEnum):
     FRIEND_REQUEST = "friend_request"
     FRIEND_ACCEPTED = "friend_accepted"
     ITEM_SHARED = "item_shared"
+    COMPETITION_INVITE = "competition_invite"
 
 
 class FriendshipStatus(StrEnum):
@@ -122,3 +123,28 @@ class SharedItemType(StrEnum):
     NOTE = "note"
     QUIZ = "quiz"
     DECK = "deck"
+
+
+class CompetitionStatus(StrEnum):
+    """Lifecycle of a live quiz competition room."""
+
+    LOBBY = "lobby"
+    RUNNING = "running"
+    FINISHED = "finished"
+    CANCELLED = "cancelled"
+
+
+class CompetitionSource(StrEnum):
+    """Where a competition's questions came from."""
+
+    DOCUMENTS = "documents"
+    TOPIC = "topic"
+    QUIZ = "quiz"
+
+
+class CompetitionPlayerStatus(StrEnum):
+    """A person's place in a competition room."""
+
+    INVITED = "invited"
+    JOINED = "joined"
+    LEFT = "left"

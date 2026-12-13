@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Competitions — StudyMint</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/competitions.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+    <div class="app">
+      <aside
+        id="app-sidebar"
+        class="sidebar"
+        data-i18n-attr="aria-label:shell.primaryNavigation"
+      ></aside>
+      <div class="app__column">
+        <header id="app-topbar" class="topbar"></header>
+        <main id="main" class="page page--compete" tabindex="-1">
+          <section class="page-header">
+            <h1 id="compete-title" data-i18n="compete.title">Competitions</h1>
+            <p class="text-body-sm text-muted" data-i18n="compete.subtitle">
+              Make a quiz with AI, invite friends and answer the same questions at the same time.
+            </p>
+          </section>
+          <p id="compete-error" class="form-error" role="alert" hidden></p>
+          <div id="compete-root"></div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

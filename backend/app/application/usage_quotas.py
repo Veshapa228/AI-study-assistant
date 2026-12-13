@@ -19,7 +19,7 @@ from app.config.settings import Settings
 from app.data.models.usage import LlmUsage
 from app.domain.exceptions import UsageQuotaExceededError
 
-CHAT_OPERATIONS = frozenset({"chat", "notes", "quiz", "flashcards"})
+CHAT_OPERATIONS = frozenset({"chat", "notes", "quiz", "flashcards", "competition"})
 EMBED_OPERATIONS = frozenset({"embed"})
 
 
