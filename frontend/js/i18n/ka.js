@@ -765,8 +765,7 @@ export default {
   'error.reason.web_search_site_daily_limit':
     'საიტის დღევანდელი ვებ-ძიების ლიმიტი ამოიწურა. გამორთეთ „ვებ-ძიებაც“ ან სცადეთ ხვალ.',
   'account.usageUnlimited': 'გამოყენებულია {used} · ულიმიტო (ადმინი)',
-  'admin.subtitle':
-    'თვალი ადევნეთ StudyMint-ის მომხმარებლებს, განიხილეთ საჩივრები და მართეთ ანგარიშები.',
+  'admin.subtitle': 'თვალი ადევნეთ GiLu-ს მომხმარებლებს, განიხილეთ საჩივრები და მართეთ ანგარიშები.',
   'admin.colUser': 'მომხმარებელი',
   'admin.you': 'თქვენ',
   'admin.deleteUserNamed': '{name}-ის წაშლა',
