@@ -45,6 +45,7 @@ logger = logging.getLogger(__name__)
 
 # How long a new Google user has to pick a username and accept the Terms.
 PENDING_SIGNUP_SECONDS = 15 * 60
+SESSION_TOUCH_INTERVAL = timedelta(seconds=60)
 GENERIC_LOGIN_FAILURE = "Invalid email or password."
 GENERIC_REGISTER_CONFLICT = "Unable to create an account with that email."
 INVALID_VERIFICATION_LINK = "This verification link is invalid or has expired."
@@ -376,12 +377,15 @@ class AuthService:
         absolute_deadline = user_session.created_at + timedelta(
             seconds=self._settings.session_absolute_timeout_seconds
         )
-        idle_expiry = now + timedelta(seconds=self._settings.session_idle_timeout_seconds)
-        self._sessions.touch(
-            user_session,
-            when=now,
-            expires_at=min(idle_expiry, absolute_deadline),
-        )
+        # Slide the idle timeout forward at most once a minute: polling endpoints call this
+        # every few seconds, and writing the session row each time buys nothing.
+        if now - user_session.last_seen_at >= SESSION_TOUCH_INTERVAL:
+            idle_expiry = now + timedelta(seconds=self._settings.session_idle_timeout_seconds)
+            self._sessions.touch(
+                user_session,
+                when=now,
+                expires_at=min(idle_expiry, absolute_deadline),
+            )
         return AuthenticatedSession(user=user_session.user, session=user_session)
 
     def _enforce_login_lockout(self, email: str, *, now: datetime) -> None:
