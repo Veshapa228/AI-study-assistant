@@ -3,7 +3,7 @@
 Use these with a real `OPENAI_API_KEY` locally (never in CI). Prefer UI language = Georgian.
 Record: truncated? (finish_reason length), language OK?, grounded?, check-question present?
 
-Model under test: `CHAT_MODEL` (default `gpt-5.6-luna`)
+Model under test: `CHAT_MODEL` (default `gpt-6-luna`)
 Effort: `CHAT_REASONING_EFFORT=low`
 Cap: `CHAT_MAX_COMPLETION_TOKENS` (raise if many truncations)
 

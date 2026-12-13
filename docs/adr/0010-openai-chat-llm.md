@@ -13,7 +13,9 @@ Embeddings remain Cohere `embed-multilingual-v3.0` (ADR 0009).
 
 - Use **OpenAI Chat Completions** (`POST https://api.openai.com/v1/chat/completions`) with
   **`stream: true`** for token streaming (FR-CHAT-6).
-- Default model: **`gpt-5.6-luna`** (cost-sensitive multilingual Chat Completions model).
+- Default model: **`gpt-6-luna`** (cost-sensitive multilingual Chat Completions model).
+  Switched from `gpt-5.6-luna` in December 2026: half the price ($0.10 / $0.50 per million
+  input / output tokens) and newer; checked on production with English and Georgian answers.
 - Default `reasoning_effort: "low"` (env `CHAT_REASONING_EFFORT`); `none` remains available for
   cheapest/lowest-latency runs.
 - Cap generation with **`max_completion_tokens`** (env `CHAT_MAX_COMPLETION_TOKENS`, default 1200).
