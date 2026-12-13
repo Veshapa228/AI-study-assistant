@@ -177,6 +177,7 @@ def test_full_game_scoring_and_rematch(app: FastAPI, alice: UserClient, bob: Use
     assert final["status"] == "finished" and final["phase"] == "finished"
     assert len(final["questions"]) == 3  # everyone can review the answers at the end
     assert final["players"][0]["correct_count"] == 2
+    assert final["champion_ids"] == [str(alice.user_id)]  # alice won: she gets the bird
 
     # A rematch reuses the questions and invites the people who played.
     rematch = alice.post(f"{API}/{room}/rematch")
@@ -188,6 +189,11 @@ def test_full_game_scoring_and_rematch(app: FastAPI, alice: UserClient, bob: Use
         i["id"] == new_room and i["my_status"] == "invited" for i in bob.get(API).json()["items"]
     )
     assert len(_state(alice, new_room)["questions"]) == 3
+    # ...and keeps it in the next round's lobby until that round starts.
+    assert _state(bob, new_room)["champion_ids"] == [str(alice.user_id)]
+    assert bob.post(f"{API}/{new_room}/join").status_code == 204
+    assert alice.post(f"{API}/{new_room}/start").status_code == 204
+    assert _state(alice, new_room)["champion_ids"] == []
 
 
 def test_host_controls_and_quiz_source(alice: UserClient, bob: UserClient) -> None:

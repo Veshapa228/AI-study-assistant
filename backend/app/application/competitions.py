@@ -94,6 +94,8 @@ class CompetitionView:
     reveal: bool = False
     questions: list[CompetitionQuestion] = field(default_factory=list)
     rematch_id: uuid.UUID | None = None
+    # Who won: shown on their name plate in the finished room and in the next round's lobby.
+    champion_ids: list[uuid.UUID] = field(default_factory=list)
 
     @property
     def is_host(self) -> bool:
@@ -522,6 +524,10 @@ class CompetitionService:
         ):
             view.questions = questions
         if competition.status == CompetitionStatus.FINISHED.value:
+            view.champion_ids = self._winner_ids(competition.id)
+        elif competition.status == CompetitionStatus.LOBBY.value and competition.rematch_of_id:
+            view.champion_ids = self._winner_ids(competition.rematch_of_id)
+        if competition.status == CompetitionStatus.FINISHED.value:
             rematch = self._rematch_of(competition.id)
             if rematch is not None and (
                 rematch.host_id == user.id or self._player(rematch.id, user.id) is not None
@@ -855,6 +861,21 @@ class CompetitionService:
         if question is None:
             raise NotFoundError("Question not found.")
         return question
+
+    def _winner_ids(self, competition_id: uuid.UUID) -> list[uuid.UUID]:
+        """Everyone on the top score (a tie has several winners); none if nobody scored."""
+        rows = list(
+            self._session.execute(
+                select(CompetitionPlayer.user_id, CompetitionPlayer.score).where(
+                    CompetitionPlayer.competition_id == competition_id,
+                    CompetitionPlayer.status != CompetitionPlayerStatus.INVITED.value,
+                )
+            )
+        )
+        top = max((score for _, score in rows), default=0)
+        if top <= 0:
+            return []
+        return [user_id for user_id, score in rows if score == top]
 
     def _rematch_of(self, competition_id: uuid.UUID) -> Competition | None:
         return self._session.scalar(

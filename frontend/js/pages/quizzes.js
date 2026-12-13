@@ -11,7 +11,7 @@ import { mountAppShell } from '../components/app-shell.js';
 import { shareButton } from '../components/share-dialog.js';
 import { createGenerateDialog } from '../components/generate-dialog.js';
 import { t } from '../i18n/index.js';
-import { el, emptyState } from '../utils/dom.js';
+import { el, emptyState, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { confirmAction } from '../components/confirm-dialog.js';
 
@@ -103,71 +103,271 @@ async function load() {
   );
 }
 
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+function closeQuiz() {
+  panelEl.hidden = true;
+  panelEl.replaceChildren();
+}
+
+function progressBar(done, total) {
+  const percent = total ? Math.round((done / total) * 100) : 0;
+  return el(
+    'div',
+    {
+      className: 'study-progress',
+      attrs: {
+        role: 'progressbar',
+        'aria-valuemin': '0',
+        'aria-valuemax': String(total),
+        'aria-valuenow': String(done),
+      },
+    },
+    [el('span', { className: 'study-progress__bar', style: { width: `${percent}%` } })],
+  );
+}
+
+function runnerHeader(title, subtitle) {
+  return el('div', { className: 'quiz-runner__top' }, [
+    el('div', { className: 'quiz-runner__titles' }, [
+      el('h2', { className: 'quiz-runner__title', text: title }),
+      subtitle ? el('span', { className: 'quiz-runner__count', text: subtitle }) : null,
+    ]),
+    el(
+      'button',
+      {
+        className: 'icon-button',
+        attrs: { type: 'button', 'aria-label': t('quizzes.close') },
+        on: { click: closeQuiz },
+      },
+      [icon('close')],
+    ),
+  ]);
+}
+
 async function takeQuiz(quizId) {
   showError('');
   const quiz = await getQuiz(quizId);
   const attempt = await startAttempt(quizId);
+  const questions = quiz.questions;
   const answers = new Map();
+  let index = 0;
+  let submitting = false;
   panelEl.hidden = false;
-  panelEl.replaceChildren(
-    el('h2', { text: quiz.title }),
-    ...quiz.questions.map((question) => {
-      const options = question.options || [];
-      return el('fieldset', { className: 'study-card' }, [
-        el('legend', { text: question.question_text }),
-        ...options.map((option) =>
-          el('label', { className: 'chat-composer__web' }, [
-            el('input', {
-              attrs: { type: 'radio', name: question.id, value: option },
-              on: {
-                change: () => answers.set(question.id, option),
-              },
-            }),
-            el('span', { text: option }),
-          ]),
-        ),
-      ]);
-    }),
-    el(
+
+  const render = () => {
+    const question = questions[index];
+    const total = questions.length;
+    const last = index === total - 1;
+    const chosen = answers.get(question.id);
+    const options = question.options || [];
+
+    const next = el(
       'button',
       {
         className: 'button button--primary',
-        attrs: { type: 'button' },
-        on: {
-          click: async () => {
-            try {
-              const payload = quiz.questions.map((question) => ({
-                question_id: question.id,
-                given_answer: answers.get(question.id) || '',
-              }));
-              if (payload.some((item) => !item.given_answer)) {
-                showError(t('quizzes.answerAll'));
-                return;
-              }
-              const result = await submitAttempt(quizId, attempt.id, payload);
-              panelEl.replaceChildren(
-                el('h2', { text: t('quizzes.resultTitle') }),
-                el('p', {
-                  text: t('quizzes.score', {
-                    score: result.attempt.score,
-                    max: result.attempt.max_score,
-                  }),
-                }),
-                ...result.answers.map((answer) =>
-                  el('p', {
-                    className: 'text-body-sm',
-                    text: `${answer.is_correct ? '✓' : '✗'} ${answer.given_answer} → ${answer.correct_answer}. ${answer.explanation}`,
-                  }),
-                ),
-              );
-            } catch (error) {
-              showError(errorMessage(error));
-            }
-          },
-        },
+        attrs: { type: 'button', ...(chosen ? {} : { disabled: '' }) },
+        on: { click: () => (last ? void submit() : go(index + 1)) },
       },
-      [t('quizzes.submit')],
-    ),
+      last
+        ? [el('span', { text: t('quizzes.submit') }), icon('check', 'icon--sm')]
+        : [el('span', { text: t('quizzes.next') }), icon('arrow_forward', 'icon--sm')],
+    );
+
+    const optionList = el(
+      'div',
+      {
+        className: 'quiz-options',
+        attrs: { role: 'radiogroup', 'aria-labelledby': 'quiz-question' },
+      },
+      options.map((option, optionIndex) =>
+        el('label', { className: `quiz-option${chosen === option ? ' is-selected' : ''}` }, [
+          el('input', {
+            attrs: {
+              type: 'radio',
+              name: `q-${question.id}`,
+              value: option,
+              ...(chosen === option ? { checked: '' } : {}),
+            },
+            on: {
+              change: () => {
+                answers.set(question.id, option);
+                for (const tile of optionList.querySelectorAll('.quiz-option')) {
+                  tile.classList.toggle('is-selected', tile.querySelector('input').checked);
+                }
+                next.disabled = false;
+                const bar = panelEl.querySelector('.study-progress__bar');
+                if (bar) bar.style.width = `${Math.round((answers.size / total) * 100)}%`;
+                panelEl.querySelectorAll('.quiz-dot')[index]?.classList.add('is-answered');
+              },
+            },
+          }),
+          el('span', { className: 'quiz-option__letter', text: LETTERS[optionIndex] || '•' }),
+          el('span', { className: 'quiz-option__text', text: String(option) }),
+          el('span', { className: 'quiz-option__check' }, [icon('check_circle', 'icon--sm')]),
+        ]),
+      ),
+    );
+
+    panelEl.replaceChildren(
+      el('section', { className: 'quiz-runner' }, [
+        runnerHeader(quiz.title, t('quizzes.questionOf', { current: index + 1, total })),
+        progressBar(answers.size, total),
+        el('div', { className: 'quiz-question' }, [
+          question.topic
+            ? el('span', { className: 'quiz-question__topic', text: question.topic })
+            : null,
+          el('h3', {
+            className: 'quiz-question__text',
+            attrs: { id: 'quiz-question' },
+            text: question.question_text,
+          }),
+          optionList,
+        ]),
+        el('div', { className: 'quiz-nav' }, [
+          el(
+            'button',
+            {
+              className: 'button button--secondary',
+              attrs: { type: 'button', ...(index === 0 ? { disabled: '' } : {}) },
+              on: { click: () => go(index - 1) },
+            },
+            [icon('arrow_back', 'icon--sm'), el('span', { text: t('quizzes.previous') })],
+          ),
+          el(
+            'div',
+            { className: 'quiz-dots', attrs: { 'aria-hidden': 'true' } },
+            questions.map((q, i) =>
+              el('span', {
+                className: `quiz-dot${i === index ? ' is-current' : ''}${answers.has(q.id) ? ' is-answered' : ''}`,
+              }),
+            ),
+          ),
+          next,
+        ]),
+      ]),
+    );
+  };
+
+  const go = (target) => {
+    index = Math.max(0, Math.min(questions.length - 1, target));
+    render();
+    panelEl.querySelector('.quiz-option input')?.focus({ preventScroll: true });
+  };
+
+  const submit = async () => {
+    if (submitting) return;
+    const payload = questions.map((question) => ({
+      question_id: question.id,
+      given_answer: answers.get(question.id) || '',
+    }));
+    const firstMissing = payload.findIndex((item) => !item.given_answer);
+    if (firstMissing !== -1) {
+      showError(t('quizzes.answerAll'));
+      go(firstMissing);
+      return;
+    }
+    submitting = true;
+    try {
+      const result = await submitAttempt(quizId, attempt.id, payload);
+      showError('');
+      renderResults(quiz, result);
+    } catch (error) {
+      showError(errorMessage(error));
+    } finally {
+      submitting = false;
+    }
+  };
+
+  render();
+  panelEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderResults(quiz, result) {
+  const { score, max_score: max } = result.attempt;
+  const percent = max ? Math.round((score / max) * 100) : 0;
+  const tone = percent >= 80 ? 'great' : percent >= 50 ? 'good' : 'low';
+  const byId = new Map(quiz.questions.map((q) => [q.id, q]));
+
+  panelEl.replaceChildren(
+    el('section', { className: 'quiz-runner' }, [
+      runnerHeader(quiz.title, t('quizzes.resultTitle')),
+      el('div', { className: `quiz-score quiz-score--${tone}` }, [
+        el(
+          'div',
+          {
+            className: 'quiz-score__ring',
+            style: { '--score': String(percent) },
+          },
+          [el('span', { className: 'quiz-score__percent', text: `${percent}%` })],
+        ),
+        el('div', { className: 'quiz-score__text' }, [
+          el('strong', { text: t(`quizzes.verdict.${tone}`) }),
+          el('span', { className: 'text-muted', text: t('quizzes.score', { score, max }) }),
+        ]),
+      ]),
+      el(
+        'ol',
+        { className: 'quiz-review' },
+        result.answers.map((answer) => {
+          const question = byId.get(answer.question_id);
+          return el(
+            'li',
+            { className: `quiz-review__item ${answer.is_correct ? 'is-correct' : 'is-wrong'}` },
+            [
+              el('span', { className: 'quiz-review__icon' }, [
+                icon(answer.is_correct ? 'check_circle' : 'error', 'icon--sm'),
+              ]),
+              el('div', { className: 'quiz-review__body' }, [
+                el('p', {
+                  className: 'quiz-review__question',
+                  text: question?.question_text || '',
+                }),
+                el('p', { className: 'quiz-review__line' }, [
+                  el('span', { className: 'text-muted', text: `${t('quizzes.yourAnswer')} ` }),
+                  el('span', { className: 'quiz-review__given', text: answer.given_answer }),
+                ]),
+                answer.is_correct
+                  ? null
+                  : el('p', { className: 'quiz-review__line' }, [
+                      el('span', {
+                        className: 'text-muted',
+                        text: `${t('quizzes.correctAnswer')} `,
+                      }),
+                      el('span', {
+                        className: 'quiz-review__correct',
+                        text: answer.correct_answer,
+                      }),
+                    ]),
+                answer.explanation
+                  ? el('p', { className: 'quiz-review__explanation', text: answer.explanation })
+                  : null,
+              ]),
+            ],
+          );
+        }),
+      ),
+      el('div', { className: 'quiz-nav quiz-nav--end' }, [
+        el(
+          'button',
+          {
+            className: 'button button--secondary',
+            attrs: { type: 'button' },
+            on: { click: closeQuiz },
+          },
+          [t('quizzes.backToList')],
+        ),
+        el(
+          'button',
+          {
+            className: 'button button--primary',
+            attrs: { type: 'button' },
+            on: { click: () => void takeQuiz(quiz.id).catch((e) => showError(errorMessage(e))) },
+          },
+          [icon('refresh', 'icon--sm'), el('span', { text: t('quizzes.tryAgain') })],
+        ),
+      ]),
+    ]),
   );
 }
 

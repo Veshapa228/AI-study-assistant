@@ -90,6 +90,7 @@ class CompetitionStateOut(BaseModel):
     explanation: str | None = None
     questions: list[CompetitionQuestionReviewOut] = Field(default_factory=list)
     rematch_id: uuid.UUID | None = None
+    champion_ids: list[uuid.UUID] = Field(default_factory=list)
 
 
 class CompetitionCreatedOut(BaseModel):

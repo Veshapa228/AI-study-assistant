@@ -347,18 +347,20 @@ function joinCard() {
 
 function statusPill(item) {
   if (item.my_status === 'invited' && item.status === 'lobby') {
-    return el('span', {
-      className: 'status-pill status-pill--accent',
-      text: t('compete.statusInvited'),
-    });
+    return el('span', { className: 'compete-tag compete-tag--invited' }, [
+      el('span', { className: 'compete-tag__dot' }),
+      el('span', { text: t('compete.statusInvited') }),
+    ]);
   }
   const key = {
     lobby: 'compete.statusLobby',
     running: 'compete.statusLive',
     finished: 'compete.statusFinished',
   }[item.status];
-  const tone = item.status === 'running' ? ' status-pill--live' : '';
-  return el('span', { className: `status-pill${tone}`, text: t(key) });
+  return el('span', { className: `compete-tag compete-tag--${item.status}` }, [
+    el('span', { className: 'compete-tag__dot' }),
+    el('span', { text: t(key) }),
+  ]);
 }
 
 function listCard() {
@@ -366,37 +368,49 @@ function listCard() {
   const list = items.length
     ? el(
         'ul',
-        { className: 'people-list' },
-        items.map((item) =>
-          el('li', { className: 'person' }, [
-            el('span', { className: 'compete-list__icon' }, [icon('emoji_events')]),
-            el('span', { className: 'person__names' }, [
-              el('span', { className: 'person__name', text: item.title }),
-              el('span', {
-                className: 'person__username',
-                text: t('compete.listMeta', {
-                  host: item.is_host ? t('compete.you') : item.host.display_name,
-                  players: item.player_count,
-                  questions: item.question_count,
-                }),
-              }),
-            ]),
-            el('span', { className: 'person__actions' }, [
-              statusPill(item),
-              el('a', {
-                className: 'button button--secondary button--sm',
-                attrs: { href: `/competitions.html?room=${encodeURIComponent(item.id)}` },
-                text: t(item.status === 'finished' ? 'compete.results' : 'compete.open'),
+        { className: 'compete-history' },
+        items.map((item) => {
+          const href = `/competitions.html?room=${encodeURIComponent(item.id)}`;
+          const finished = item.status === 'finished';
+          return el('li', {}, [
+            el(
+              'a',
+              {
+                className: `compete-history__item compete-history__item--${item.status}`,
+                attrs: { href },
                 on: {
                   click: (event) => {
                     event.preventDefault();
-                    go(`/competitions.html?room=${encodeURIComponent(item.id)}`);
+                    go(href);
                   },
                 },
-              }),
-            ]),
-          ]),
-        ),
+              },
+              [
+                el('span', { className: 'compete-history__icon' }, [icon('emoji_events')]),
+                el('span', { className: 'compete-history__body' }, [
+                  el('span', { className: 'compete-history__title', text: item.title }),
+                  el('span', { className: 'compete-history__meta' }, [
+                    statusPill(item),
+                    el('span', {
+                      text: t('compete.listMetaShort', {
+                        host: item.is_host ? t('compete.you') : item.host.display_name,
+                        players: item.player_count,
+                        questions: item.question_count,
+                      }),
+                    }),
+                  ]),
+                ]),
+                el('span', { className: 'compete-history__go' }, [
+                  el('span', {
+                    className: 'compete-history__go-label',
+                    text: t(finished ? 'compete.results' : 'compete.open'),
+                  }),
+                  icon('chevron_right', 'icon--sm'),
+                ]),
+              ],
+            ),
+          ]);
+        }),
       )
     : el('p', { className: 'people-list__empty', text: t('compete.noCompetitions') });
   return el('section', { className: 'card', attrs: { 'aria-labelledby': 'list-heading' } }, [
@@ -506,6 +520,24 @@ function roomHeader() {
   ]);
 }
 
+function isChampion(player) {
+  return (state.champion_ids || []).includes(player.user.id);
+}
+
+/** The player's avatar; a winner gets the GiLu bird perched on it. */
+function playerAvatar(player, extraClass = '') {
+  const champion = isChampion(player);
+  return el('span', { className: `compete-avatar${champion ? ' is-champion' : ''}` }, [
+    avatar(player.user, extraClass),
+    champion
+      ? el('img', {
+          className: 'compete-avatar__bird',
+          attrs: { src: '/assets/logo-mark.png', alt: '', width: '28', height: '28' },
+        })
+      : null,
+  ]);
+}
+
 function playerRow(player, { showScore = false, rank = null } = {}) {
   const isMe = player.user.id === me.id;
   const badges = [];
@@ -529,28 +561,41 @@ function playerRow(player, { showScore = false, rank = null } = {}) {
       }),
     );
   }
-  return el('li', { className: `person compete-player${isMe ? ' is-me' : ''}` }, [
-    (rank ?? null) !== null ? el('span', { className: 'compete-rank', text: String(rank) }) : null,
-    avatar(player.user),
-    el('span', { className: 'person__names' }, [
-      el('span', {
-        className: 'person__name',
-        text: isMe
-          ? t('compete.youName', { name: player.user.display_name })
-          : player.user.display_name,
-      }),
-      showScore
-        ? el('span', {
-            className: 'person__username',
-            text: t('compete.correctCount', { count: player.correct_count }),
-          })
+  if (isChampion(player)) {
+    badges.unshift(
+      el('span', { className: 'compete-champion-tag', text: t('compete.championBadge') }),
+    );
+  }
+  return el(
+    'li',
+    {
+      className: `person compete-player${isMe ? ' is-me' : ''}${isChampion(player) ? ' is-champion' : ''}`,
+    },
+    [
+      (rank ?? null) !== null
+        ? el('span', { className: 'compete-rank', text: String(rank) })
         : null,
-    ]),
-    el('span', { className: 'person__actions' }, [
-      ...badges,
-      showScore ? el('strong', { className: 'compete-score', text: String(player.score) }) : null,
-    ]),
-  ]);
+      playerAvatar(player),
+      el('span', { className: 'person__names' }, [
+        el('span', {
+          className: 'person__name',
+          text: isMe
+            ? t('compete.youName', { name: player.user.display_name })
+            : player.user.display_name,
+        }),
+        showScore
+          ? el('span', {
+              className: 'person__username',
+              text: t('compete.correctCount', { count: player.correct_count }),
+            })
+          : null,
+      ]),
+      el('span', { className: 'person__actions' }, [
+        ...badges,
+        showScore ? el('strong', { className: 'compete-score', text: String(player.score) }) : null,
+      ]),
+    ],
+  );
 }
 
 function leaderboard({ limit = 0 } = {}) {
@@ -780,7 +825,30 @@ function lobbyView() {
   ]);
   const side = el('div', { className: 'friends-layout__column' });
   if (state.is_host) side.append(invitePanel(), questionPreview());
-  return el('div', { className: 'friends-layout' }, [main, side]);
+  else side.append(howToPlayCard());
+  return el('div', { className: 'friends-layout compete-lobby' }, [main, side]);
+}
+
+function howToPlayCard() {
+  const tips = [
+    ['quiz', t('compete.howQuestions', { count: state.question_count })],
+    ['timer', t('compete.howTime', { seconds: state.question_seconds })],
+    ['auto_awesome', t('compete.howPoints')],
+    ['emoji_events', t('compete.howWinner')],
+  ];
+  return el('section', { className: 'card compete-how' }, [
+    el('h2', { text: t('compete.howTitle') }),
+    el(
+      'ul',
+      { className: 'compete-how__list' },
+      tips.map(([name, text]) =>
+        el('li', { className: 'compete-how__item' }, [
+          el('span', { className: 'compete-how__icon' }, [icon(name, 'icon--sm')]),
+          el('span', { text }),
+        ]),
+      ),
+    ),
+  ]);
 }
 
 function countdownView() {
@@ -935,7 +1003,7 @@ function finishedView() {
     );
   }
   actions.append(button(t('compete.newCompetition'), { onClick: () => go('/competitions.html') }));
-  const review = el('details', { className: 'card compete-preview' }, [
+  const review = el('details', { className: 'card compete-preview', attrs: { open: '' } }, [
     el('summary', { text: t('compete.reviewTitle') }),
     el(
       'ol',
@@ -958,10 +1026,8 @@ function finishedView() {
     ),
   ]);
   return el('div', { className: 'compete-finished' }, [
-    el('section', { className: 'card compete-hero' }, [
-      el('span', { className: 'compete-hero__icon compete-hero__icon--gold' }, [
-        icon('emoji_events'),
-      ]),
+    el('section', { className: 'card compete-hero compete-hero--finished' }, [
+      players.length ? podium(players) : null,
       el('h2', {
         text: winner
           ? winner.user.id === me.id
@@ -972,12 +1038,36 @@ function finishedView() {
       el('p', { className: 'text-body-sm text-muted', text: t('compete.finalHint') }),
       actions,
     ]),
-    el('section', { className: 'card' }, [
-      el('h2', { text: t('compete.finalScores') }),
-      leaderboard(),
+    el('div', { className: 'compete-finished__grid' }, [
+      el('section', { className: 'card' }, [
+        el('h2', { text: t('compete.finalScores') }),
+        leaderboard(),
+      ]),
+      state.questions.length ? review : null,
     ]),
-    state.questions.length ? review : null,
   ]);
+}
+
+/** Top three on steps: second, first, third. */
+function podium(players) {
+  const top = players.slice(0, 3);
+  const order = [top[1], top[0], top[2]];
+  const steps = order.map((player, slot) => {
+    if (!player) return el('span', { className: 'compete-podium__slot is-empty' });
+    const place = [2, 1, 3][slot];
+    return el('div', { className: `compete-podium__slot compete-podium__slot--${place}` }, [
+      playerAvatar(player, 'avatar--lg'),
+      el('span', {
+        className: 'compete-podium__name',
+        text: player.user.id === me.id ? t('compete.you') : player.user.display_name,
+      }),
+      el('span', { className: 'compete-podium__score', text: String(player.score) }),
+      el('span', { className: 'compete-podium__step' }, [
+        el('span', { className: 'compete-podium__place', text: String(place) }),
+      ]),
+    ]);
+  });
+  return el('div', { className: 'compete-podium', attrs: { 'aria-hidden': 'true' } }, steps);
 }
 
 function cancelledView() {
