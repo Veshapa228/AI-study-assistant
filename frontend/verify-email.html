@@ -3,27 +3,67 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Verify email — AI Study Assistant</title>
+    <meta name="color-scheme" content="light dark" />
+    <title>Verify email — StudyMint</title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/assets/fonts/noto-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/assets/fonts/fonts.css" />
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/components.css" />
     <script src="/js/boot.js"></script>
-  </head>
-  <body>
-    <main class="page" style="max-width: 32rem; margin: var(--space-section) auto">
-      <h1 class="text-headline-md" data-i18n="verify.title">Verify your email</h1>
-      <p id="verify-status" class="text-body-md" data-state="pending" data-i18n="verify.working">
-        Confirming your email…
-      </p>
-      <p id="verify-detail" class="text-body-sm text-muted" hidden></p>
-      <p id="verify-home" hidden>
-        <a class="button button--primary" href="/login.html" data-i18n="verify.goLogin"
-          >Go to log in</a
-        >
-      </p>
-    </main>
     <script type="module" src="/js/pages/verify-email.js"></script>
+  </head>
+  <body class="auth-body">
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+    <div class="auth-layout">
+      <aside
+        id="auth-hero"
+        class="auth-hero"
+        aria-label="About StudyMint"
+        data-i18n-attr="aria-label:app.name"
+      ></aside>
+      <div class="auth-layout__main">
+        <div id="auth-toolbar" class="auth-toolbar"></div>
+        <main id="main" class="auth-page" tabindex="-1">
+          <div class="card auth-card">
+            <div class="auth-card__header">
+              <span
+                id="verify-icon"
+                class="auth-card__mark"
+                data-state="pending"
+                aria-hidden="true"
+              >
+                <span class="spinner spinner--lg"></span>
+              </span>
+              <h1 class="auth-card__title" data-i18n="verify.title">Verify your email</h1>
+              <p
+                id="verify-status"
+                class="text-body-lg"
+                data-state="pending"
+                data-i18n="verify.working"
+              >
+                Confirming your email…
+              </p>
+              <p id="verify-detail" class="text-body-sm text-muted" hidden></p>
+            </div>
+            <p id="verify-home" hidden>
+              <a
+                class="button button--primary button--block"
+                href="/login.html"
+                data-i18n="verify.goLogin"
+                >Go to log in</a
+              >
+            </p>
+          </div>
+        </main>
+      </div>
+    </div>
   </body>
 </html>

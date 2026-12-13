@@ -97,7 +97,7 @@ def test_register_sends_verification_email_and_login_after_verify(auth_client: T
     mailer = _mailer(auth_client)
     assert len(mailer.messages) == 1
     assert mailer.messages[0].to_address == email
-    assert "Verify your email" in mailer.messages[0].subject
+    assert "Confirm your email address" in mailer.messages[0].subject
     assert "verify-email.html?token=" in mailer.messages[0].text_body
 
     blocked = auth_client.post(
@@ -201,3 +201,41 @@ def test_short_password_rejected_on_register(auth_client: TestClient) -> None:
         },
     )
     assert response.status_code == 422
+
+
+class _RejectingMailer:
+    """Mimics a provider that refuses the recipient (Resend's testing sender, for example)."""
+
+    def send(self, message: object) -> None:
+        import smtplib
+
+        raise smtplib.SMTPDataError(
+            450, b"You can only send testing emails to your own email address."
+        )
+
+
+def test_register_when_email_is_refused_explains_and_creates_no_account(
+    auth_client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    app = auth_client.app
+    assert isinstance(app, FastAPI)
+    original = app.state.mailer
+    app.state.mailer = _RejectingMailer()
+    try:
+        response = auth_client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "refused@example.com",
+                "password": PASSWORD,
+                "display_name": "Refused",
+                "ui_language": "en",
+            },
+        )
+    finally:
+        app.state.mailer = original
+    assert response.status_code == 503, response.text
+    assert response.json()["error"]["details"]["reason"] == "email_send_failed"
+    # The provider's reason reaches the log, not just the exception type.
+    assert "own email address" in caplog.text
+    # Nothing was kept, so the same address can register once email works.
+    _register(auth_client, "refused@example.com")

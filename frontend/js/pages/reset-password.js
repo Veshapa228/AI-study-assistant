@@ -1,13 +1,11 @@
 import { confirmPasswordReset, redirectIfAuthenticated } from '../api/auth.js';
 import { ApiError } from '../api/client.js';
-import { detectLanguage, setLanguage, t, translatePage } from '../i18n/index.js';
-import { followSystemTheme } from '../theme.js';
-import { errorMessage } from '../utils/errors.js';
+import { detectLanguage, setLanguage, t } from '../i18n/index.js';
+import { mountAuthShell, passwordProblem, setBusy } from '../components/auth-shell.js';
+import { linkErrorMessage, serverPasswordMessage } from '../utils/errors.js';
 
 setLanguage(detectLanguage());
-document.title = t('auth.resetDocumentTitle');
-translatePage();
-followSystemTheme();
+mountAuthShell({ titleKey: 'auth.resetDocumentTitle' });
 
 const token = new URLSearchParams(window.location.search).get('token');
 const form = document.getElementById('reset-form');
@@ -46,18 +44,27 @@ form.addEventListener('submit', async (event) => {
   const new_password = form.new_password.value;
   const confirm_password = form.confirm_password.value;
   if (!new_password) return;
+  const problem = passwordProblem(new_password);
+  if (problem) {
+    showError(problem);
+    form.new_password.focus();
+    return;
+  }
   if (new_password !== confirm_password) {
     showError(t('auth.passwordMismatch'));
     return;
   }
 
-  submitButton.disabled = true;
+  setBusy(submitButton, true);
   try {
     await confirmPasswordReset(token, new_password);
     showSuccess();
   } catch (error) {
-    showError(error instanceof ApiError ? errorMessage(error) : t('error.generic'));
-    submitButton.disabled = false;
+    showError(
+      serverPasswordMessage(error) ??
+        (error instanceof ApiError ? linkErrorMessage(error) : t('error.generic')),
+    );
+    setBusy(submitButton, false);
   }
 });
 

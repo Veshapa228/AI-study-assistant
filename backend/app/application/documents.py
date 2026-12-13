@@ -138,6 +138,7 @@ class DocumentService:
         job.status = JobStatus.PENDING.value
         job.attempts = 0
         job.locked_at = None
+        job.run_after = None
         job.last_error = None
         document.status = DocumentStatus.PENDING.value
         document.error_code = None

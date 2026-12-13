@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import uuid
 from collections.abc import Iterator
 from typing import Annotated
@@ -26,6 +27,8 @@ from app.schemas.chat import (
     MessageOut,
     MessageSourceOut,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
@@ -251,6 +254,20 @@ def post_message(
             yield _sse(
                 "error",
                 {"code": exc.code, "message": exc.message, "details": exc.details},
+            )
+        except Exception:
+            # The HTTP status (200) is already sent, so the exception handlers cannot answer;
+            # e.g. the final commit failed because the database went away. Without this the
+            # stream is cut mid-response and the browser shows a spinner that never ends.
+            logger.exception("Chat stream failed for conversation %s", conversation_id)
+            session.rollback()
+            yield _sse(
+                "error",
+                {
+                    "code": "INTERNAL_ERROR",
+                    "message": "An unexpected error occurred. Please try again later.",
+                    "details": {},
+                },
             )
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")

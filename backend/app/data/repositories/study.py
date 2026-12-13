@@ -111,13 +111,26 @@ class QuizRepository:
         self._session.flush()
         return attempt
 
-    def get_attempt_for_user(self, user_id: uuid.UUID, attempt_id: uuid.UUID) -> QuizAttempt | None:
-        return self._session.scalars(
-            select(QuizAttempt).where(
-                QuizAttempt.id == attempt_id,
-                QuizAttempt.user_id == user_id,
-            )
-        ).one_or_none()
+    def question_counts(self, quiz_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
+        if not quiz_ids:
+            return {}
+        rows = self._session.execute(
+            select(QuizQuestion.quiz_id, func.count())
+            .where(QuizQuestion.quiz_id.in_(quiz_ids))
+            .group_by(QuizQuestion.quiz_id)
+        ).all()
+        return {quiz_id: int(count) for quiz_id, count in rows}
+
+    def get_attempt_for_user(
+        self, user_id: uuid.UUID, attempt_id: uuid.UUID, *, for_update: bool = False
+    ) -> QuizAttempt | None:
+        statement = select(QuizAttempt).where(
+            QuizAttempt.id == attempt_id,
+            QuizAttempt.user_id == user_id,
+        )
+        if for_update:
+            statement = statement.with_for_update()
+        return self._session.scalars(statement).one_or_none()
 
     def add_answers(self, answers: Sequence[QuizAnswer]) -> None:
         self._session.add_all(answers)
@@ -193,12 +206,34 @@ class FlashcardRepository:
             self._session.scalars(query.order_by(Flashcard.due_at, Flashcard.id).limit(limit))
         )
 
-    def get_card_for_user(self, user_id: uuid.UUID, card_id: uuid.UUID) -> Flashcard | None:
-        return self._session.scalars(
+    def get_card_for_user(
+        self, user_id: uuid.UUID, card_id: uuid.UUID, *, for_update: bool = False
+    ) -> Flashcard | None:
+        statement = (
             select(Flashcard)
             .join(FlashcardDeck, Flashcard.deck_id == FlashcardDeck.id)
             .where(Flashcard.id == card_id, FlashcardDeck.user_id == user_id)
-        ).one_or_none()
+        )
+        if for_update:
+            statement = statement.with_for_update(of=Flashcard)
+        return self._session.scalars(statement).one_or_none()
+
+    def card_counts(
+        self, deck_ids: Sequence[uuid.UUID], *, now: datetime
+    ) -> dict[uuid.UUID, tuple[int, int]]:
+        """``(cards, due cards)`` per deck; decks without cards are missing from the result."""
+        if not deck_ids:
+            return {}
+        rows = self._session.execute(
+            select(
+                Flashcard.deck_id,
+                func.count(),
+                func.count().filter(Flashcard.due_at <= now),
+            )
+            .where(Flashcard.deck_id.in_(deck_ids))
+            .group_by(Flashcard.deck_id)
+        ).all()
+        return {deck_id: (int(total), int(due)) for deck_id, total, due in rows}
 
     def count_due(self, deck_id: uuid.UUID, *, now: datetime) -> int:
         return int(

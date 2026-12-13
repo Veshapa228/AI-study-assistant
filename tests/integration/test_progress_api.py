@@ -204,3 +204,152 @@ def test_progress_summary_continue_and_isolation(user_a: UserClient, user_b: Use
     )
 
     assert user_b.get("/api/v1/progress/weak-topics").json()["items"] == []
+
+
+def test_streak_counts_consecutive_utc_days_from_the_database(
+    app: FastAPI, user_a: UserClient
+) -> None:
+    """Runs the real SQL: distinct UTC days, independent of the connection's time zone."""
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import text
+
+    from app.application.progress import ProgressService
+    from app.data.models.study import StudyEvent
+    from app.data.models.user import User
+
+    me = user_a.get("/api/v1/auth/me").json()
+    user_id = uuid.UUID(me["user"]["id"])
+    now = datetime.now(UTC)
+    # 23:30 UTC yesterday is already "today" in Tbilisi (UTC+4): it must still count as
+    # yesterday, because streak days are UTC days whatever the session time zone is.
+    late_yesterday = datetime(now.year, now.month, now.day, tzinfo=UTC) - timedelta(minutes=30)
+    timestamps = [
+        now,
+        now - timedelta(minutes=5),  # same day twice: counted once
+        late_yesterday,
+        now - timedelta(days=2),
+        now - timedelta(days=4),  # gap on day 3: not part of the streak
+    ]
+
+    with app.state.database.session_factory() as session:
+        assert session.get(User, user_id) is not None
+        for created_at in timestamps:
+            session.add(
+                StudyEvent(user_id=user_id, event_type="note_opened", created_at=created_at)
+            )
+        session.commit()
+
+        session.execute(text("SET TIME ZONE 'Asia/Tbilisi'"))
+        assert ProgressService(session)._streak_days(user_id) == 3
+
+    assert user_a.get("/api/v1/progress/summary").json()["streak_days"] == 3
+
+
+def test_deleting_a_subject_keeps_its_study_history(app: FastAPI, user_a: UserClient) -> None:
+    """study_events.subject_id is cleared, but the event (and its user_id) must survive."""
+    from sqlalchemy import select
+
+    from app.data.models.study import StudyEvent
+
+    subject = _create_subject(user_a, "History to keep")
+    user_id = uuid.UUID(user_a.get("/api/v1/auth/me").json()["user"]["id"])
+    with app.state.database.session_factory() as session:
+        session.add(
+            StudyEvent(
+                user_id=user_id,
+                event_type="note_opened",
+                subject_id=uuid.UUID(subject["id"]),
+                resource_title="Lecture notes",
+            )
+        )
+        session.commit()
+
+    response = user_a.delete(f"/api/v1/subjects/{subject['id']}")
+    assert response.status_code == 204, response.text
+
+    with app.state.database.session_factory() as session:
+        events = list(
+            session.scalars(
+                select(StudyEvent).where(
+                    StudyEvent.user_id == user_id, StudyEvent.resource_title == "Lecture notes"
+                )
+            )
+        )
+    assert len(events) == 1
+    assert events[0].user_id == user_id
+    assert events[0].subject_id is None
+
+
+def test_continue_studying_skips_deleted_items(user_a: UserClient) -> None:
+    subject_id, document_id = _ready_subject_document(user_a)
+    deck = user_a.post(
+        "/api/v1/decks",
+        json={"subject_id": subject_id, "document_id": document_id, "card_count": 4},
+    )
+    assert deck.status_code == 201, deck.text
+    deck_id = deck.json()["id"]
+    assert user_a.get(f"/api/v1/decks/{deck_id}").status_code == 200
+    note = user_a.post("/api/v1/notes", json={"subject_id": subject_id, "document_id": document_id})
+    assert note.status_code == 201, note.text
+    note_id = note.json()["id"]
+    assert user_a.get(f"/api/v1/notes/{note_id}").status_code == 200
+
+    before = user_a.get("/api/v1/progress/summary").json()["continue_studying"]
+    assert before["resource_type"] == "note"
+
+    assert user_a.delete(f"/api/v1/notes/{note_id}").status_code == 204
+    after = user_a.get("/api/v1/progress/summary").json()["continue_studying"]
+    # The newest event points at the deleted note; the next live item (the deck) is offered.
+    assert after is not None
+    assert after["resource_id"] != note_id
+    assert after["resource_type"] == "deck"
+    assert after["resource_id"] == deck_id
+
+
+def test_list_endpoints_report_question_and_card_counts(user_a: UserClient) -> None:
+    subject_id, document_id = _ready_subject_document(user_a)
+    quiz = user_a.post(
+        "/api/v1/quizzes",
+        json={"subject_id": subject_id, "document_id": document_id, "question_count": 3},
+    )
+    assert quiz.status_code == 201, quiz.text
+    deck = user_a.post(
+        "/api/v1/decks",
+        json={"subject_id": subject_id, "document_id": document_id, "card_count": 4},
+    )
+    assert deck.status_code == 201, deck.text
+
+    quizzes = {item["id"]: item for item in user_a.get("/api/v1/quizzes").json()["items"]}
+    assert quizzes[quiz.json()["id"]]["question_count"] == len(quiz.json()["questions"])
+    decks = {item["id"]: item for item in user_a.get("/api/v1/decks").json()["items"]}
+    listed = decks[deck.json()["id"]]
+    assert listed["card_count"] == len(deck.json()["cards"])
+    assert listed["due_count"] == len(deck.json()["cards"])  # new cards are due immediately
+
+
+def test_submitting_a_completed_attempt_again_is_rejected(user_a: UserClient) -> None:
+    subject_id, document_id = _ready_subject_document(user_a)
+    quiz = user_a.post(
+        "/api/v1/quizzes",
+        json={"subject_id": subject_id, "document_id": document_id, "question_count": 3},
+    ).json()
+    attempt_id = user_a.post(f"/api/v1/quizzes/{quiz['id']}/attempts").json()["id"]
+    body = {
+        "answers": [
+            {"question_id": q["id"], "given_answer": (q["options"] or ["True"])[0]}
+            for q in quiz["questions"]
+        ]
+    }
+    url = f"/api/v1/quizzes/{quiz['id']}/attempts/{attempt_id}/submit"
+    assert user_a.post(url, json=body).status_code == 200
+    again = user_a.post(url, json=body)
+    assert again.status_code == 422, again.text
+    assert again.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_notes_need_document_text(user_a: UserClient) -> None:
+    empty_subject = _create_subject(user_a, f"Empty {uuid.uuid4().hex[:6]}")
+    response = user_a.post("/api/v1/notes", json={"subject_id": empty_subject["id"]})
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["details"]["field"] == "subject_id"

@@ -264,7 +264,9 @@ class StudyEvent(CreatedAtMixin, Base):
         ForeignKeyConstraint(
             ["subject_id", "user_id"],
             ["subjects.id", "subjects.user_id"],
-            ondelete="SET NULL",
+            # Only subject_id: a plain SET NULL would also null user_id (NOT NULL) and make
+            # deleting a studied subject fail.
+            ondelete="SET NULL (subject_id)",
             name="fk_study_events_subject_user",
         ),
     )

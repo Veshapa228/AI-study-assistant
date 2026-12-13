@@ -52,6 +52,9 @@ def app(migrated_database: str, uploads_root: Path) -> FastAPI:
             uploads_root=uploads_root,
             document_max_upload_bytes=MAX_UPLOAD_BYTES,
             document_max_per_user=MAX_DOCUMENTS,
+            # Retries run immediately so _process() can drive the worker loop without waiting;
+            # test_transient_failures_wait_before_the_next_attempt covers the backoff itself.
+            processing_retry_backoff_seconds=0,
         )
     )
 
@@ -373,6 +376,39 @@ def test_unexpected_errors_are_retried_then_reported(user_a: UserClient, tmp_pat
         ).one()
     assert job.attempts == _app(user_a).state.settings.processing_max_attempts
     assert job.status == JobStatus.FAILED.value
+
+
+def test_transient_failures_wait_before_the_next_attempt(
+    user_a: UserClient, tmp_path: Path
+) -> None:
+    """A requeued job is not claimed again until its backoff passes (no burst of retries)."""
+    subject = _create_subject(user_a)
+    document_id = _uploaded(user_a, subject["id"], build_pdf("Flaky disk"))
+    app = _app(user_a)
+    settings = app.state.settings.model_copy(update={"processing_retry_backoff_seconds": 60})
+    processor = DocumentProcessor(
+        app.state.database.session_factory,
+        settings,
+        _BrokenStorage(tmp_path),
+        app.state.embeddings,
+    )
+
+    assert processor.process_next() is True  # first attempt fails and is requeued
+    assert processor.process_next() is False  # backoff: nothing runnable yet
+
+    with _db(user_a) as session:
+        job = session.scalars(
+            select(ProcessingJob).where(ProcessingJob.document_id == uuid.UUID(document_id))
+        ).one()
+        assert job.status == JobStatus.PENDING.value
+        assert job.attempts == 1
+        assert job.run_after is not None
+        assert job.run_after > datetime.now(UTC) + timedelta(seconds=30)
+        # Time passes: the job becomes runnable again and succeeds with working storage.
+        job.run_after = datetime.now(UTC) - timedelta(seconds=1)
+        session.commit()
+
+    assert _process(user_a, document_id)["status"] == "ready"
 
 
 def test_deleting_a_subject_removes_its_documents_and_files(

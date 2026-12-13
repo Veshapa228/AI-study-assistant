@@ -1,118 +1,125 @@
-// Safe Markdown → DOM (ADR 0008). Builds nodes with createElement/textContent only.
-// Supported: headings (# ## ###), paragraphs, unordered lists, bold, italic, inline code,
-// fenced code blocks, and [n] citation markers.
+// Safe Markdown → DOM (ADR 0008) for AI-written notes and chat answers. Nodes are built with
+// createElement/textContent only (never innerHTML), so model output can never inject HTML.
+// Supported: headings, paragraphs, bullet and numbered lists, fenced code blocks, and inline
+// **bold**, *italic* / _italic_, `code` and [n] citation markers.
+
+import { el } from './dom.js';
+
+const INLINE = /(\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\*[^*\s][^*\n]*\*|_[^_\s][^_\n]*_|\[\d+\])/g;
+const BULLET = /^[-*+]\s+(.*)$/;
+const NUMBERED = /^\d+[.)]\s+(.*)$/;
+const HEADING = /^(#{1,6})\s+(.*)$/;
 
 /**
- * @param {string} source
- * @returns {DocumentFragment}
+ * Split a line into text and inline-formatted nodes.
+ * @param {string} text
+ * @returns {Array<Node|string>}
  */
-export function renderMarkdown(source) {
-  const root = document.createDocumentFragment();
-  const text = String(source ?? '').replace(/\r\n/g, '\n');
-  const lines = text.split('\n');
-  let i = 0;
-
-  while (i < lines.length) {
-    const line = lines[i];
-    if (!line.trim()) {
-      i += 1;
-      continue;
+function inline(text) {
+  const nodes = [];
+  let last = 0;
+  for (const match of text.matchAll(INLINE)) {
+    if (match.index > last) nodes.push(text.slice(last, match.index));
+    const token = match[0];
+    if (token.startsWith('**') || token.startsWith('__')) {
+      nodes.push(el('strong', { text: token.slice(2, -2) }));
+    } else if (token.startsWith('`')) {
+      nodes.push(el('code', { text: token.slice(1, -1) }));
+    } else if (token.startsWith('[')) {
+      nodes.push(el('span', { className: 'md-cite', text: token }));
+    } else {
+      nodes.push(el('em', { text: token.slice(1, -1) }));
     }
-    if (line.startsWith('```')) {
-      const lang = line.slice(3).trim();
-      const body = [];
-      i += 1;
-      while (i < lines.length && !lines[i].startsWith('```')) {
-        body.push(lines[i]);
-        i += 1;
-      }
-      i += 1; // closing fence
-      const pre = document.createElement('pre');
-      pre.className = 'md-code';
-      if (lang) pre.dataset.lang = lang;
-      const code = document.createElement('code');
-      code.textContent = body.join('\n');
-      pre.append(code);
-      root.append(pre);
-      continue;
-    }
-    const heading = /^(#{1,3})\s+(.*)$/.exec(line);
-    if (heading) {
-      const level = heading[1].length;
-      const el = document.createElement(`h${level}`);
-      el.className = 'md-heading';
-      appendInline(el, heading[2]);
-      root.append(el);
-      i += 1;
-      continue;
-    }
-    if (/^[-*]\s+/.test(line)) {
-      const ul = document.createElement('ul');
-      ul.className = 'md-list';
-      while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
-        const li = document.createElement('li');
-        appendInline(li, lines[i].replace(/^[-*]\s+/, ''));
-        ul.append(li);
-        i += 1;
-      }
-      root.append(ul);
-      continue;
-    }
-    const paraLines = [line];
-    i += 1;
-    while (
-      i < lines.length &&
-      lines[i].trim() &&
-      !lines[i].startsWith('#') &&
-      !lines[i].startsWith('```') &&
-      !/^[-*]\s+/.test(lines[i])
-    ) {
-      paraLines.push(lines[i]);
-      i += 1;
-    }
-    const p = document.createElement('p');
-    p.className = 'md-p';
-    appendInline(p, paraLines.join(' '));
-    root.append(p);
+    last = match.index + token.length;
   }
-  return root;
+  if (last < text.length) nodes.push(text.slice(last));
+  return nodes;
 }
 
 /**
- * @param {HTMLElement} parent
- * @param {string} text
+ * Render Markdown into a document fragment.
+ * @param {string} source
+ * @param {object} [options]
+ * @param {string} [options.skipTitle] - Drop a leading heading with this text (a note card
+ *   already shows the title).
+ * @returns {DocumentFragment}
  */
-function appendInline(parent, text) {
-  const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[\d+\])/g;
-  let last = 0;
-  let match = pattern.exec(text);
-  while (match) {
-    if (match.index > last) {
-      parent.append(document.createTextNode(text.slice(last, match.index)));
+export function renderMarkdown(source, { skipTitle } = {}) {
+  const root = document.createDocumentFragment();
+  let paragraph = [];
+  let list = null;
+  let first = true;
+
+  const flushParagraph = () => {
+    if (paragraph.length) root.append(el('p', { className: 'md-p' }, inline(paragraph.join(' '))));
+    paragraph = [];
+  };
+  const flushList = () => {
+    if (list) root.append(list);
+    list = null;
+  };
+
+  const lines = String(source ?? '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i].trim();
+    if (!line) {
+      flushParagraph();
+      flushList();
+      continue;
     }
-    const token = match[0];
-    if (token.startsWith('**')) {
-      const strong = document.createElement('strong');
-      strong.textContent = token.slice(2, -2);
-      parent.append(strong);
-    } else if (token.startsWith('*')) {
-      const em = document.createElement('em');
-      em.textContent = token.slice(1, -1);
-      parent.append(em);
-    } else if (token.startsWith('`')) {
-      const code = document.createElement('code');
-      code.textContent = token.slice(1, -1);
-      parent.append(code);
-    } else {
-      const cite = document.createElement('span');
-      cite.className = 'md-cite';
-      cite.textContent = token;
-      parent.append(cite);
+
+    if (line.startsWith('```')) {
+      flushParagraph();
+      flushList();
+      const lang = line.slice(3).trim();
+      const body = [];
+      i += 1;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        body.push(lines[i]);
+        i += 1;
+      }
+      const pre = el('pre', { className: 'md-code' }, [el('code', { text: body.join('\n') })]);
+      if (lang) pre.dataset.lang = lang;
+      root.append(pre);
+      first = false;
+      continue;
     }
-    last = match.index + token.length;
-    match = pattern.exec(text);
+
+    const heading = HEADING.exec(line);
+    if (heading) {
+      flushParagraph();
+      flushList();
+      const text = heading[2].replace(/\s*#+$/, '');
+      if (first && skipTitle && text.trim() === skipTitle.trim()) {
+        first = false;
+        continue;
+      }
+      // Pages and cards own h1/h2, so Markdown headings start at h3.
+      const level = Math.min(6, heading[1].length + 2);
+      root.append(el(`h${level}`, { className: 'md-heading' }, inline(text)));
+      first = false;
+      continue;
+    }
+    first = false;
+
+    const bullet = BULLET.exec(line);
+    const numbered = bullet ? null : NUMBERED.exec(line);
+    if (bullet || numbered) {
+      flushParagraph();
+      const tag = bullet ? 'ul' : 'ol';
+      if (!list || list.tagName.toLowerCase() !== tag) {
+        flushList();
+        list = el(tag, { className: 'md-list' });
+      }
+      list.append(el('li', {}, inline((bullet || numbered)[1])));
+      continue;
+    }
+    flushList();
+    paragraph.push(line);
   }
-  if (last < text.length) {
-    parent.append(document.createTextNode(text.slice(last)));
-  }
+  flushParagraph();
+  flushList();
+  return root;
 }

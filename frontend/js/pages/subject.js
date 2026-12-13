@@ -252,9 +252,7 @@ function renderQueueItem(item) {
 
   const processingBar = el('div', {
     className: `progress-bar__fill${processingIndeterminate ? ' progress-bar__fill--indeterminate' : ''}`,
-    attrs: {
-      style: processingDone ? 'width: 100%' : processingIndeterminate ? '' : 'width: 0%',
-    },
+    style: processingIndeterminate ? {} : { width: processingDone ? '100%' : '0%' },
   });
 
   return el('article', { className: 'upload-item' }, [
@@ -292,7 +290,7 @@ function renderQueueItem(item) {
           [
             el('div', {
               className: 'progress-bar__fill progress-bar__fill--upload',
-              attrs: { style: `width: ${uploadPercent}%` },
+              style: { width: `${uploadPercent}%` },
             }),
           ],
         ),

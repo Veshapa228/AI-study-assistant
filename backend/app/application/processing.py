@@ -177,7 +177,7 @@ class DocumentProcessor:
         now = datetime.now(UTC)
         stale_before = now - timedelta(seconds=self._settings.processing_stale_after_seconds)
         with self._session_factory() as session:
-            job = ProcessingJobRepository(session).claim_next(stale_before=stale_before)
+            job = ProcessingJobRepository(session).claim_next(stale_before=stale_before, now=now)
             if job is None:
                 return None
             document = DocumentRepository(session).get_for_update(job.document_id, skip_locked=True)
@@ -185,6 +185,7 @@ class DocumentProcessor:
                 return None
             job.status = JobStatus.RUNNING.value
             job.locked_at = now
+            job.run_after = None
             job.attempts += 1
             document.status = DocumentStatus.PROCESSING.value
             claimed = _ClaimedJob(
@@ -286,6 +287,11 @@ class DocumentProcessor:
                 return
             document.status = DocumentStatus.PENDING.value
             _finish_job(job, JobStatus.PENDING, last_error=error_type)
+            # Exponential backoff: base, 2x base, 4x base ... so transient outages can recover.
+            delay = self._settings.processing_retry_backoff_seconds * 2 ** max(
+                0, claimed.attempts - 1
+            )
+            job.run_after = datetime.now(UTC) + timedelta(seconds=delay) if delay > 0 else None
             session.commit()
 
 

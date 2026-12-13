@@ -1,13 +1,11 @@
 import { login, redirectIfAuthenticated } from '../api/auth.js';
 import { ApiError } from '../api/client.js';
-import { detectLanguage, setLanguage, t, translatePage } from '../i18n/index.js';
-import { followSystemTheme } from '../theme.js';
+import { detectLanguage, setLanguage, t } from '../i18n/index.js';
+import { mountAuthShell, setBusy } from '../components/auth-shell.js';
 import { errorMessage } from '../utils/errors.js';
 
 setLanguage(detectLanguage());
-document.title = t('auth.loginDocumentTitle');
-translatePage();
-followSystemTheme();
+mountAuthShell({ titleKey: 'auth.loginDocumentTitle' });
 
 const form = document.getElementById('login-form');
 const messageEl = document.getElementById('login-message');
@@ -36,7 +34,7 @@ form.addEventListener('submit', async (event) => {
   const password = form.password.value;
   if (!email || !password) return;
 
-  submitButton.disabled = true;
+  setBusy(submitButton, true);
   try {
     await login(email, password);
     const params = new URLSearchParams(window.location.search);
@@ -44,8 +42,13 @@ form.addEventListener('submit', async (event) => {
     const target = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
     window.location.assign(target);
   } catch (error) {
-    showError(error instanceof ApiError ? errorMessage(error) : t('error.generic'));
-    submitButton.disabled = false;
+    // On this form a 401 means wrong credentials, not an expired session (shared error code).
+    if (error instanceof ApiError && error.code === 'NOT_AUTHENTICATED') {
+      showError(t('auth.invalidCredentials'));
+    } else {
+      showError(error instanceof ApiError ? errorMessage(error) : t('error.generic'));
+    }
+    setBusy(submitButton, false);
   }
 });
 

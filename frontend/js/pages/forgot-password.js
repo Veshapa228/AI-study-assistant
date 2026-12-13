@@ -1,13 +1,11 @@
 import { redirectIfAuthenticated, requestPasswordReset } from '../api/auth.js';
 import { ApiError } from '../api/client.js';
-import { detectLanguage, setLanguage, t, translatePage } from '../i18n/index.js';
-import { followSystemTheme } from '../theme.js';
+import { detectLanguage, setLanguage, t } from '../i18n/index.js';
+import { mountAuthShell, setBusy } from '../components/auth-shell.js';
 import { errorMessage } from '../utils/errors.js';
 
 setLanguage(detectLanguage());
-document.title = t('auth.forgotDocumentTitle');
-translatePage();
-followSystemTheme();
+mountAuthShell({ titleKey: 'auth.forgotDocumentTitle' });
 
 const form = document.getElementById('forgot-form');
 const messageEl = document.getElementById('forgot-message');
@@ -30,14 +28,14 @@ form.addEventListener('submit', async (event) => {
   const email = form.email.value.trim();
   if (!email) return;
 
-  submitButton.disabled = true;
+  setBusy(submitButton, true);
   try {
     await requestPasswordReset(email);
     showMessage(t('auth.forgotSuccess'), 'success');
     form.hidden = true;
   } catch (error) {
     showMessage(error instanceof ApiError ? errorMessage(error) : t('error.generic'), 'error');
-    submitButton.disabled = false;
+    setBusy(submitButton, false);
   }
 });
 

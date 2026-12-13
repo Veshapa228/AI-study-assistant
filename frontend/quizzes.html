@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Quizzes — AI Study Assistant</title>
+    <title>Quizzes — StudyMint</title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/assets/fonts/fonts.css" />
     <link rel="stylesheet" href="/css/tokens.css" />
@@ -32,20 +32,14 @@
                 Practice with multiple-choice and true/false questions.
               </p>
             </div>
-            <div class="study-generate">
-              <label class="visually-hidden" for="quiz-subject" data-i18n="study.subjectLabel"
-                >Subject</label
-              >
-              <select id="quiz-subject" class="study-generate__select"></select>
-              <button
-                type="button"
-                id="generate-quiz"
-                class="button button--primary"
-                data-i18n="quizzes.generate"
-              >
-                Generate quiz
-              </button>
-            </div>
+            <button
+              type="button"
+              id="generate-quiz"
+              class="button button--primary"
+              data-i18n="quizzes.generate"
+            >
+              Generate quiz
+            </button>
           </section>
           <p id="quizzes-error" class="form-error" role="alert" hidden></p>
           <div id="quiz-panel" class="study-panel" hidden></div>

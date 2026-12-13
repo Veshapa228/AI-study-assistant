@@ -68,6 +68,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         logger.info("Starting %s (environment: %s)", settings.app_name, settings.app_env)
+        if settings.app_env == "production" and "@resend.dev" in settings.email_from.lower():
+            # Resend's testing sender only delivers to the Resend account owner's address, so
+            # every other user would fail to register.
+            logger.warning(
+                "EMAIL_FROM uses Resend's testing sender (resend.dev): verification emails "
+                "reach only the Resend account owner. Verify a domain in Resend and use it."
+            )
         yield
         database.dispose()
         logger.info("Shutdown complete")

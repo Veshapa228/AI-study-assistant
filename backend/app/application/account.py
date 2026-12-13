@@ -8,8 +8,8 @@ from app.config.settings import Settings
 from app.data.models.user import User
 from app.data.repositories.sessions import SessionRepository
 from app.data.repositories.users import UserRepository
-from app.domain.enums import UiLanguage
-from app.domain.exceptions import InvalidCurrentPasswordError, ValidationError
+from app.domain.enums import UiLanguage, UserRole
+from app.domain.exceptions import ConflictError, InvalidCurrentPasswordError, ValidationError
 from app.security.passwords import hash_password, validate_password_strength, verify_password
 
 
@@ -57,5 +57,13 @@ class AccountService:
     def delete_account(self, user: User, *, password: str) -> None:
         if not verify_password(user.password_hash, password):
             raise InvalidCurrentPasswordError("Current password is incorrect.")
+        # The admin panel refuses to delete the last administrator; self-deletion must too,
+        # or the installation is left without anyone who can manage it.
+        if user.role == UserRole.ADMIN.value and self._users.count_admins() <= 1:
+            raise ConflictError(
+                "You are the only administrator. Make another user an administrator "
+                "before deleting your account.",
+                details={"reason": "last_admin"},
+            )
         # Cascades remove sessions, tokens, and (later) user-owned content.
         self._users.delete(user)

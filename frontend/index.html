@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Dashboard — AI Study Assistant</title>
+    <title>Dashboard — StudyMint</title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link
       rel="preload"
@@ -50,23 +50,71 @@
             hidden
           >
             <div class="continue-card__body">
-              <div>
-                <p class="text-label-md text-muted" data-i18n="progress.continueLabel">
-                  Continue studying
-                </p>
-                <h2 id="continue-title" class="continue-card__title"></h2>
-                <p id="continue-action" class="text-body-sm text-muted"></p>
+              <span class="continue-card__chip" data-i18n="progress.continueLabel">
+                Continue studying
+              </span>
+              <h2 id="continue-title" class="continue-card__title"></h2>
+              <p id="continue-action" class="continue-card__action"></p>
+              <div class="continue-card__buttons">
+                <a id="continue-link" class="button button--bright" href="#"></a>
+                <a class="button button--ghost" href="/chat.html" data-i18n="progress.askTutor"
+                  >Ask the AI tutor</a
+                >
               </div>
-              <a id="continue-link" class="button button--primary" href="#"></a>
+            </div>
+            <div class="continue-card__art" aria-hidden="true">
+              <span class="hero-card hero-card--amber"></span>
+              <span class="hero-card hero-card--mint"></span>
+              <span class="hero-card hero-card--front">
+                <svg class="icon"><use href="/assets/icons.svg#style"></use></svg>
+                <span class="hero-card__line"></span>
+                <span class="hero-card__line hero-card__line--short"></span>
+              </span>
             </div>
           </section>
 
           <div id="progress-error" class="alert alert--error" role="alert" hidden></div>
 
           <div class="stat-grid" id="progress-stats" aria-busy="true">
-            <div class="stat-card">
-              <span class="stat-card__label" data-i18n="progress.streak">Study streak</span>
-              <span id="stat-streak" class="stat-card__value tabular-nums">—</span>
+            <div id="streak-card" class="stat-card stat-card--streak" data-tier="0">
+              <div class="streak-flame" aria-hidden="true">
+                <svg class="streak-flame__svg" viewBox="0 0 64 80" focusable="false">
+                  <defs>
+                    <linearGradient id="flame-outer" x1="0" y1="1" x2="0" y2="0">
+                      <stop offset="0" class="streak-flame__stop-base" />
+                      <stop offset="1" class="streak-flame__stop-tip" />
+                    </linearGradient>
+                    <linearGradient id="flame-inner" x1="0" y1="1" x2="0" y2="0">
+                      <stop offset="0" class="streak-flame__stop-core" />
+                      <stop offset="1" class="streak-flame__stop-mid" />
+                    </linearGradient>
+                  </defs>
+                  <g class="streak-flame__body">
+                    <path
+                      class="streak-flame__outer"
+                      fill="url(#flame-outer)"
+                      d="M32 4C36 18 50 26 50 46C50 62 42 74 32 76C22 74 14 62 14 46C14 36 20 30 24 22C25 30 28 34 31 35C29 24 30 14 32 4Z"
+                    />
+                    <path
+                      class="streak-flame__inner"
+                      fill="url(#flame-inner)"
+                      d="M32 34C35 42 42 47 42 57C42 66 37 72 32 72C27 72 22 66 22 57C22 51 25 47 28 43C28 49 30 52 32 52C31 46 31 40 32 34Z"
+                    />
+                    <ellipse class="streak-flame__core" cx="32" cy="64" rx="5" ry="6" />
+                  </g>
+                </svg>
+                <span class="streak-flame__ember"></span>
+                <span class="streak-flame__ember"></span>
+                <span class="streak-flame__ember"></span>
+              </div>
+              <div class="stat-card--streak__text">
+                <span class="stat-card__label" data-i18n="progress.streak">Study streak</span>
+                <span class="stat-card__value tabular-nums">
+                  <span id="stat-streak">—</span>
+                  <span id="stat-streak-unit" class="stat-card__unit"></span>
+                </span>
+                <span id="stat-streak-hint" class="stat-card__hint"></span>
+              </div>
             </div>
             <div class="stat-card">
               <span class="stat-card__label" data-i18n="progress.flashcardsDue"

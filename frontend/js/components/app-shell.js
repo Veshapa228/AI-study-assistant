@@ -1,11 +1,12 @@
-// Application shell shared by every signed-in page: sidebar navigation, top bar, mobile drawer,
-// language picker and theme toggle. Pages contain empty <aside id="app-sidebar"> and
+// Application shell shared by every signed-in page: top bar with pill navigation (desktop),
+// navigation drawer (smaller screens), language picker and theme toggle. Pages contain empty <aside id="app-sidebar"> and
 // <header id="app-topbar"> landmarks; this module fills them, so navigation is defined once.
 
 import { logout } from '../api/auth.js';
 import { mountGlobalSearch } from './global-search.js';
 import { mountNotificationsPanel } from './notifications-panel.js';
-import { getLanguage, LANGUAGES, setLanguage, t, translatePage } from '../i18n/index.js';
+import { createLanguageMenu } from './language-menu.js';
+import { t, translatePage } from '../i18n/index.js';
 import { followSystemTheme, getTheme, toggleTheme } from '../theme.js';
 import { el, icon } from '../utils/dom.js';
 
@@ -20,8 +21,8 @@ const NAV_ITEMS = [
 const ACCOUNT_ITEM = { id: 'account', href: '/account.html', icon: 'account_circle' };
 const ADMIN_ITEM = { id: 'admin', href: '/admin.html', icon: 'dns' };
 
-// Matches the CSS breakpoint where the drawer becomes a permanent sidebar.
-const wideScreen = window.matchMedia('(min-width: 768px)');
+// Matches the CSS breakpoint where navigation moves from the drawer to the top bar.
+const wideScreen = window.matchMedia('(min-width: 1024px)');
 
 function navItem(item, activeId) {
   const label = el('span', {
@@ -53,6 +54,20 @@ function navItem(item, activeId) {
     label,
   ]);
   return el('li', {}, [link]);
+}
+
+/** One pill tab in the desktop navigation row. */
+function topNavItem(item, activeId) {
+  const attrs = { href: item.href, 'data-i18n': `nav.${item.id}` };
+  if (item.id === activeId) attrs['aria-current'] = 'page';
+  return el('li', {}, [el('a', { className: 'topnav__link', attrs })]);
+}
+
+function createBrand() {
+  return el('a', { className: 'brand', attrs: { href: '/' } }, [
+    el('span', { className: 'brand__mark' }, [icon('auto_stories')]),
+    el('span', { className: 'brand__name', attrs: { 'data-i18n': 'app.name' } }),
+  ]);
 }
 
 function createDrawer({ sidebar, column, backdrop }) {
@@ -112,10 +127,7 @@ function buildSidebar(sidebar, activeNav, drawer, user) {
     [icon('close')],
   );
 
-  const brand = el('a', { className: 'brand', attrs: { href: '/' } }, [
-    el('span', { className: 'brand__mark' }, [icon('auto_stories')]),
-    el('span', { className: 'brand__name', attrs: { 'data-i18n': 'app.name' } }),
-  ]);
+  const brand = createBrand();
 
   const mainNav = el('nav', { attrs: { 'data-i18n-attr': 'aria-label:shell.mainMenu' } }, [
     el(
@@ -145,7 +157,7 @@ async function handleLogout() {
   window.location.assign('/login.html');
 }
 
-function buildTopbar(header, drawer) {
+function buildTopbar(header, drawer, activeNav, user) {
   const menuButton = el(
     'button',
     {
@@ -162,27 +174,7 @@ function buildTopbar(header, drawer) {
   );
   drawer.setMenuButton(menuButton);
 
-  const languageSelect = el(
-    'select',
-    {
-      className: 'select',
-      attrs: { id: 'language-select' },
-      on: { change: (event) => setLanguage(event.target.value) },
-    },
-    LANGUAGES.map(({ code, name }) =>
-      el('option', { text: name, attrs: { value: code, lang: code } }),
-    ),
-  );
-  languageSelect.value = getLanguage();
-
-  const languagePicker = el('div', { className: 'language-picker' }, [
-    el('label', {
-      className: 'visually-hidden',
-      attrs: { for: 'language-select', 'data-i18n': 'shell.language' },
-    }),
-    icon('translate'),
-    languageSelect,
-  ]);
+  const languagePicker = createLanguageMenu({ id: 'language' });
 
   const themeButton = el('button', {
     className: 'icon-button',
@@ -215,17 +207,43 @@ function buildTopbar(header, drawer) {
   const notifMount = el('div', { className: 'topbar__notifications' });
   mountNotificationsPanel(notifMount);
 
+  const accountAttrs = {
+    href: ACCOUNT_ITEM.href,
+    'data-i18n-attr': 'aria-label:nav.account;title:nav.account',
+  };
+  if (activeNav === ACCOUNT_ITEM.id) accountAttrs['aria-current'] = 'page';
+  const accountLink = el('a', { className: 'topbar__account', attrs: accountAttrs }, [
+    icon('account_circle'),
+  ]);
+
+  const topNav = el(
+    'nav',
+    { className: 'topbar__nav', attrs: { 'data-i18n-attr': 'aria-label:shell.mainMenu' } },
+    [
+      el('div', { className: 'topbar__nav-inner' }, [
+        el(
+          'ul',
+          { className: 'topnav' },
+          sidebarNavItems(user).map((item) => topNavItem(item, activeNav)),
+        ),
+      ]),
+    ],
+  );
+
   header.replaceChildren(
     el('div', { className: 'topbar__inner' }, [
       menuButton,
+      el('div', { className: 'topbar__brand' }, [createBrand()]),
       searchMount,
       el('div', { className: 'topbar__actions' }, [
         notifMount,
         languagePicker,
         themeButton,
+        accountLink,
         logoutButton,
       ]),
     ]),
+    topNav,
   );
 }
 
@@ -245,7 +263,7 @@ export function mountAppShell({ activeNav, titleKey, user = null }) {
 
   const drawer = createDrawer({ sidebar, column, backdrop });
   buildSidebar(sidebar, activeNav, drawer, user);
-  buildTopbar(header, drawer);
+  buildTopbar(header, drawer, activeNav, user);
 
   const renderTitle = () => {
     document.title = t(titleKey);

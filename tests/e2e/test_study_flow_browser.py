@@ -111,8 +111,13 @@ def test_upload_chat_and_quiz_generate(
     expect(page.locator(".chat-message--assistant .chat-message__body")).not_to_have_text("")
 
     page.goto(f"{e2e_base_url}/quizzes.html", wait_until="networkidle")
-    page.locator("#quiz-subject").select_option(subject_id)
+    page.locator("#generate-quiz").click()
+    dialog = page.locator("dialog.generate-dialog[open]")
+    dialog.locator("#generate-quiz-subject").select_option(subject_id)
+    submit = dialog.locator('button[type="submit"]')
+    expect(submit).to_be_enabled()  # enabled once the subject's ready documents have loaded
     with page.expect_response(re.compile(r"/api/v1/quizzes$")) as quiz_wait:
-        page.locator("#generate-quiz").click()
+        submit.click()
     assert quiz_wait.value.ok
+    expect(dialog).to_be_hidden()
     expect(page.locator("#quizzes-list .study-card").first).to_be_visible(timeout=60_000)

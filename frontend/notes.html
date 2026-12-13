@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Notes — AI Study Assistant</title>
+    <title>Notes — StudyMint</title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/assets/fonts/fonts.css" />
     <link rel="stylesheet" href="/css/tokens.css" />
@@ -32,20 +32,14 @@
                 Generate summaries from your subjects or documents.
               </p>
             </div>
-            <div class="study-generate">
-              <label class="visually-hidden" for="note-subject" data-i18n="study.subjectLabel"
-                >Subject</label
-              >
-              <select id="note-subject" class="study-generate__select"></select>
-              <button
-                type="button"
-                id="generate-note"
-                class="button button--primary"
-                data-i18n="notes.generate"
-              >
-                Generate notes
-              </button>
-            </div>
+            <button
+              type="button"
+              id="generate-note"
+              class="button button--primary"
+              data-i18n="notes.generate"
+            >
+              Generate notes
+            </button>
           </section>
           <p id="notes-error" class="form-error" role="alert" hidden></p>
           <div id="notes-list" class="stack-list"></div>

@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import Date, cast, func, select, union
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.data.models.document import Document, Subject
 from app.data.models.study import (
@@ -118,42 +121,33 @@ class ProgressService:
         ]
 
     def _streak_days(self, user_id: uuid.UUID) -> int:
-        days = {
-            row.date()
-            for row in self._session.scalars(
-                select(StudyEvent.created_at).where(StudyEvent.user_id == user_id)
-            )
-        }
-        # Also count completed quiz attempts and flashcard reviews as activity days.
-        for value in self._session.scalars(
-            select(QuizAttempt.completed_at).where(
+        """Consecutive UTC days with any study activity, ending today (or yesterday).
+
+        The database returns only the distinct activity days, newest first, so the work is
+        proportional to the number of days the user studied, not to how many events they
+        created, and counting stops at the first gap. All sources are normalised to UTC.
+        Completed quizzes and flashcard reviews are also recorded as study events; their own
+        timestamps are included for activity recorded before study events existed.
+        """
+        days_query = union(
+            select(_utc_day(StudyEvent.created_at).label("day")).where(
+                StudyEvent.user_id == user_id
+            ),
+            select(_utc_day(QuizAttempt.completed_at).label("day")).where(
                 QuizAttempt.user_id == user_id,
                 QuizAttempt.completed_at.is_not(None),
-            )
-        ):
-            if value is not None:
-                days.add(value.astimezone(UTC).date())
-        for value in self._session.scalars(
-            select(Flashcard.last_reviewed_at)
+            ),
+            select(_utc_day(Flashcard.last_reviewed_at).label("day"))
             .join(FlashcardDeck, Flashcard.deck_id == FlashcardDeck.id)
             .where(
                 FlashcardDeck.user_id == user_id,
                 Flashcard.last_reviewed_at.is_not(None),
-            )
-        ):
-            if value is not None:
-                days.add(value.astimezone(UTC).date())
-        if not days:
-            return 0
-        today = datetime.now(UTC).date()
-        cursor = today if today in days else today - timedelta(days=1)
-        if cursor not in days:
-            return 0
-        streak = 0
-        while cursor in days:
-            streak += 1
-            cursor -= timedelta(days=1)
-        return streak
+            ),
+        ).subquery()
+        active_days = self._session.scalars(
+            select(days_query.c.day).order_by(days_query.c.day.desc())
+        )
+        return count_streak(active_days, today=datetime.now(UTC).date())
 
     def _quiz_scores(self, user_id: uuid.UUID) -> list[dict[str, object]]:
         rows = self._session.execute(
@@ -256,7 +250,9 @@ class ProgressService:
         ]
 
     def _continue_studying(self, user_id: uuid.UUID) -> ContinueStudying | None:
-        latest_event = self._session.scalars(
+        # The newest event can point at something deleted since (a note, a whole subject).
+        # Skip those, or the dashboard offers a "Continue" link to a page that says not found.
+        recent_events = self._session.scalars(
             select(StudyEvent)
             .where(
                 StudyEvent.user_id == user_id,
@@ -264,10 +260,16 @@ class ProgressService:
                 StudyEvent.resource_type.is_not(None),
             )
             .order_by(StudyEvent.created_at.desc())
-            .limit(1)
-        ).first()
-        if latest_event is not None and latest_event.resource_id and latest_event.resource_type:
-            return self._continue_from_event(latest_event)
+            .limit(CONTINUE_EVENT_LOOKBACK)
+        )
+        for event in recent_events:
+            if event.resource_id is None or event.resource_type is None:
+                continue
+            if not self._resource_exists(user_id, event.resource_type, event.resource_id):
+                continue
+            item = self._continue_from_event(event)
+            if item is not None:
+                return item
 
         candidates: list[tuple[datetime, ContinueStudying]] = []
 
@@ -325,6 +327,19 @@ class ProgressService:
         candidates.sort(key=lambda row: row[0], reverse=True)
         return candidates[0][1]
 
+    def _resource_exists(
+        self, user_id: uuid.UUID, resource_type: str, resource_id: uuid.UUID
+    ) -> bool:
+        model = _RESOURCE_MODELS.get(resource_type)
+        if model is None:
+            return False
+        return (
+            self._session.scalar(
+                select(model.id).where(model.id == resource_id, model.user_id == user_id)
+            )
+            is not None
+        )
+
     def _continue_from_event(self, event: StudyEvent) -> ContinueStudying | None:
         resource_id = event.resource_id
         resource_type = event.resource_type
@@ -372,3 +387,43 @@ class ProgressService:
             suggested_action=action_map[resource_type],
             subject_id=subject_id,
         )
+
+
+# How many recent events to try before falling back to the newest notes, quizzes, etc.
+CONTINUE_EVENT_LOOKBACK = 25
+
+_RESOURCE_MODELS: dict[str, Any] = {
+    "note": Note,
+    "quiz": Quiz,
+    "deck": FlashcardDeck,
+    "subject": Subject,
+    "document": Document,
+}
+
+
+def _utc_day(column: Any) -> ColumnElement[date]:
+    """Calendar day of a ``timestamptz`` column in UTC, independent of the session time zone."""
+    return cast(func.timezone("UTC", column), Date)
+
+
+def count_streak(days_newest_first: Iterable[date], *, today: date) -> int:
+    """Length of the run of consecutive days ending today, or yesterday if today has no activity
+    yet (the streak is still alive until the day is over).
+
+    ``days_newest_first`` must be distinct and sorted newest first; iteration stops at the first
+    gap, so only the days in the current streak are read.
+    """
+    expected: date | None = None
+    streak = 0
+    for day in days_newest_first:
+        if day > today:
+            continue  # clock skew: ignore activity "in the future"
+        if expected is None:
+            if day < today - timedelta(days=1):
+                return 0
+            expected = day
+        if day != expected:
+            break
+        streak += 1
+        expected = day - timedelta(days=1)
+    return streak

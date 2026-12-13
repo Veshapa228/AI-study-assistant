@@ -28,7 +28,9 @@ class AdminService:
     def set_active(self, *, actor: User, target_id: uuid.UUID, is_active: bool) -> User:
         target = self._require_target(target_id)
         if target.id == actor.id and not is_active:
-            raise ValidationError("You cannot disable your own account.")
+            raise ValidationError(
+                "You cannot disable your own account.", details={"reason": "own_account"}
+            )
         target.is_active = is_active
         if not is_active:
             self._sessions.delete_all_for_user(target.id)
@@ -37,9 +39,15 @@ class AdminService:
     def delete_user(self, *, actor: User, target_id: uuid.UUID) -> None:
         target = self._require_target(target_id)
         if target.id == actor.id:
-            raise ValidationError("You cannot delete your own account from the admin panel.")
+            raise ValidationError(
+                "You cannot delete your own account from the admin panel.",
+                details={"reason": "own_account"},
+            )
         if target.role == UserRole.ADMIN.value and self._users.count_admins() <= 1:
-            raise ValidationError("Cannot delete the last remaining administrator.")
+            raise ValidationError(
+                "Cannot delete the last remaining administrator.",
+                details={"reason": "last_admin_target"},
+            )
         self._users.delete(target)
 
     def set_role(
@@ -51,12 +59,17 @@ class AdminService:
     ) -> User:
         target = self._require_target(target_id)
         if target.id == actor.id:
-            raise ValidationError("You cannot change your own role.")
+            raise ValidationError(
+                "You cannot change your own role.", details={"reason": "own_account"}
+            )
         old_role = UserRole(target.role)
         if old_role is role:
             return target
         if old_role is UserRole.ADMIN and role is UserRole.USER and self._users.count_admins() <= 1:
-            raise ValidationError("Cannot demote the last remaining administrator.")
+            raise ValidationError(
+                "Cannot demote the last remaining administrator.",
+                details={"reason": "last_admin_target"},
+            )
         self._users.set_role(target, role=role)
         self._session.add(
             AdminRoleChange(

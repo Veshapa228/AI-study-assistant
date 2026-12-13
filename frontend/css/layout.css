@@ -1,11 +1,13 @@
 /*
- * Application shell: sidebar + top bar + page content.
- *   Desktop (>= 1024px): full sidebar with labels
- *   Tablet  (768–1023px): icon rail; labels hidden visually but kept for screen readers
- *   Mobile  (< 768px):    sidebar becomes a slide-out drawer opened from the top bar
+ * Application shell: top bar + page content.
+ *   Desktop (>= 1024px): brand, search and actions on top, navigation as a row of pill tabs
+ *   Smaller screens:      navigation lives in a slide-out drawer opened from the top bar
  */
 
 .app {
+  /* Height of everything above the page, used by full-height pages such as chat */
+  --shell-offset: calc(var(--topbar-height) + 1px);
+
   min-height: 100vh;
 }
 
@@ -69,6 +71,8 @@
   inset: 0;
   z-index: 30;
   background: var(--color-backdrop);
+  backdrop-filter: blur(2px);
+  animation: fade-in var(--duration-enter) var(--ease-enter);
 }
 
 /* Top bar */
@@ -76,8 +80,9 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--color-surface);
+  background: var(--color-topbar);
   border-bottom: 1px solid var(--color-border);
+  backdrop-filter: saturate(1.6) blur(12px);
 }
 
 .topbar__inner {
@@ -89,6 +94,18 @@
   height: var(--topbar-height);
   margin: 0 auto;
   padding: 0 var(--space-md);
+}
+
+.topbar__brand {
+  display: none;
+}
+
+.topbar__nav {
+  display: none;
+}
+
+.topbar__account {
+  display: none;
 }
 
 .topbar__search {
@@ -126,30 +143,46 @@
   gap: var(--space-xs);
 }
 
+.page-header h1 {
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--space-lg);
 }
 
-/* Tablet: icon rail */
+/* Phones: search moves to its own full-width row under the buttons */
+@media (max-width: 639px) {
+  .app {
+    /* Two 44px rows, 8px between them, 10px padding above and below, and the border */
+    --shell-offset: calc(2 * var(--tap-target) + 28px + 1px);
+  }
+
+  .topbar__inner {
+    flex-wrap: wrap;
+    row-gap: var(--space-sm);
+    height: auto;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  /* Both rows are exactly one tap target tall, so --shell-offset above stays exact */
+  .topbar__actions {
+    min-height: var(--tap-target);
+  }
+
+  .topbar__search {
+    order: 10;
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
+/* Tablet and up: roomier spacing */
 @media (min-width: 768px) {
-  .sidebar {
-    width: var(--rail-width);
-    transform: none;
-    visibility: visible;
-    box-shadow: none;
-    transition: none;
-  }
-
-  .sidebar__brand {
-    justify-content: center;
-  }
-
-  .app__column {
-    padding-left: var(--rail-width);
-  }
-
   .topbar__inner,
   .page {
     padding-left: var(--space-lg);
@@ -161,29 +194,43 @@
     padding-bottom: var(--space-xl);
   }
 
-  .drawer-backdrop,
-  .topbar__menu-button,
-  .sidebar__close {
-    display: none !important;
-  }
-
   .grid--two {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* Desktop: full sidebar */
+/* Desktop: navigation moves out of the drawer into a row of pill tabs under the top bar */
 @media (min-width: 1024px) {
-  .sidebar {
-    width: var(--sidebar-width);
+  .app {
+    --shell-offset: calc(var(--topbar-height) + var(--topnav-height) + 1px);
   }
 
-  .sidebar__brand {
-    justify-content: space-between;
+  .sidebar,
+  .drawer-backdrop,
+  .topbar__menu-button {
+    display: none !important;
   }
 
-  .app__column {
-    padding-left: var(--sidebar-width);
+  .topbar__brand {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .topbar__account {
+    display: inline-flex;
+  }
+
+  .topbar__nav {
+    display: block;
+  }
+
+  .topbar__nav-inner {
+    display: flex;
+    align-items: center;
+    max-width: var(--content-max-width);
+    height: var(--topnav-height);
+    margin: 0 auto;
+    padding: 0 var(--space-lg);
   }
 
   .grid--main-aside {

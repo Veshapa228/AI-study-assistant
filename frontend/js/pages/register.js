@@ -1,13 +1,11 @@
 import { register, redirectIfAuthenticated } from '../api/auth.js';
 import { ApiError } from '../api/client.js';
-import { detectLanguage, getLanguage, setLanguage, t, translatePage } from '../i18n/index.js';
-import { followSystemTheme } from '../theme.js';
-import { errorMessage } from '../utils/errors.js';
+import { detectLanguage, getLanguage, setLanguage, t } from '../i18n/index.js';
+import { mountAuthShell, passwordProblem, setBusy } from '../components/auth-shell.js';
+import { errorMessage, serverPasswordMessage } from '../utils/errors.js';
 
 setLanguage(detectLanguage());
-document.title = t('auth.registerDocumentTitle');
-translatePage();
-followSystemTheme();
+mountAuthShell({ titleKey: 'auth.registerDocumentTitle' });
 
 const form = document.getElementById('register-form');
 const messageEl = document.getElementById('register-message');
@@ -16,6 +14,11 @@ const submitButton = form.querySelector('[type="submit"]');
 const languageSelect = document.getElementById('register-language');
 
 languageSelect.value = getLanguage();
+// Picking the account language also previews the interface in that language.
+languageSelect.addEventListener('change', () => setLanguage(languageSelect.value));
+document.addEventListener('app:languagechange', () => {
+  languageSelect.value = getLanguage();
+});
 
 function showError(text) {
   messageEl.textContent = text;
@@ -44,14 +47,23 @@ form.addEventListener('submit', async (event) => {
   const password = form.password.value;
   const ui_language = form.ui_language.value;
   if (!email || !display_name || !password) return;
+  const problem = passwordProblem(password);
+  if (problem) {
+    showError(problem);
+    form.password.focus();
+    return;
+  }
 
-  submitButton.disabled = true;
+  setBusy(submitButton, true);
   try {
     await register({ email, password, display_name, ui_language });
     showSuccess(t('auth.registerSuccess'));
   } catch (error) {
-    showError(error instanceof ApiError ? errorMessage(error) : t('error.generic'));
-    submitButton.disabled = false;
+    showError(
+      serverPasswordMessage(error) ??
+        (error instanceof ApiError ? errorMessage(error) : t('error.generic')),
+    );
+    setBusy(submitButton, false);
   }
 });
 

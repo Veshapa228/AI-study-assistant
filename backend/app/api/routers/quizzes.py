@@ -79,8 +79,9 @@ def list_quizzes(
 ) -> QuizListOut:
     service = _service(request, session, settings)
     items, total = service.list_quizzes(auth.user.id, limit=limit, offset=offset)
+    counts = service.question_counts([item.id for item in items])
     return QuizListOut(
-        items=[_quiz_out(item, len(service.quiz_questions(item.id))) for item in items],
+        items=[_quiz_out(item, counts.get(item.id, 0)) for item in items],
         total=total,
     )
 

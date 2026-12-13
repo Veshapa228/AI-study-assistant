@@ -262,6 +262,7 @@ class AuthService:
                 language=language,
                 display_name=user.display_name,
                 verify_url=url,
+                expires_hours=self._token_ttl_hours(),
             )
             failure = "We could not send the verification email. Please try again shortly."
         else:
@@ -273,6 +274,7 @@ class AuthService:
                 language=language,
                 display_name=user.display_name,
                 reset_url=url,
+                expires_hours=self._token_ttl_hours(),
             )
             failure = "We could not send the password-reset email. Please try again shortly."
         try:
@@ -285,10 +287,21 @@ class AuthService:
                 )
             )
         except (OSError, smtplib.SMTPException) as exc:
+            # Log the mail server's reply: it says why (e.g. a sender that may only mail its
+            # own account). The exception type alone made a configuration problem look like
+            # an outage.
             logger.warning(
-                "Failed to send %s email to %s: %s", kind, user.email, type(exc).__name__
+                "Failed to send %s email to %s: %s %s",
+                kind,
+                user.email,
+                type(exc).__name__,
+                _smtp_reply(exc),
             )
-            raise ServiceUnavailableError(failure) from exc
+            raise ServiceUnavailableError(failure, details={"reason": "email_send_failed"}) from exc
+
+    def _token_ttl_hours(self) -> int:
+        """Link lifetime for the email copy, rounded down to whole hours (at least one)."""
+        return max(1, self._settings.security_token_ttl_seconds // 3600)
 
     def _create_session(self, user: User, *, now: datetime) -> SessionTokens:
         session_token = generate_token()
@@ -313,3 +326,14 @@ class AuthService:
             seconds=self._settings.session_absolute_timeout_seconds
         )
         return absolute_deadline > now
+
+
+def _smtp_reply(exc: BaseException) -> str:
+    """The server's code and message from an SMTP error, shortened for the log."""
+    code = getattr(exc, "smtp_code", None)
+    raw = getattr(exc, "smtp_error", None)
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8", errors="replace")
+    if code is None and raw is None:
+        return str(exc)[:300]
+    return f"({code}) {' '.join(str(raw or '').split())[:300]}"

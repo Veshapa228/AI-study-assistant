@@ -4,8 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Log in — AI Study Assistant</title>
+    <title>Log in — StudyMint</title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/assets/fonts/noto-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/assets/fonts/fonts.css" />
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
@@ -13,41 +20,80 @@
     <script src="/js/boot.js"></script>
     <script type="module" src="/js/pages/login.js"></script>
   </head>
-  <body>
-    <main id="main" class="page auth-page" tabindex="-1">
-      <div class="card auth-page__card">
-        <h1 class="text-headline-md" data-i18n="auth.loginTitle">Log in</h1>
+  <body class="auth-body">
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+    <div class="auth-layout">
+      <aside
+        id="auth-hero"
+        class="auth-hero"
+        aria-label="About StudyMint"
+        data-i18n-attr="aria-label:app.name"
+      ></aside>
+      <div class="auth-layout__main">
+        <div id="auth-toolbar" class="auth-toolbar"></div>
+        <main id="main" class="auth-page" tabindex="-1">
+          <div class="card auth-card">
+            <div class="auth-card__header">
+              <span class="auth-card__mark" aria-hidden="true">
+                <svg class="icon icon--lg" focusable="false">
+                  <use href="/assets/icons.svg#auto_stories"></use>
+                </svg>
+              </span>
+              <h1 class="auth-card__title" data-i18n="auth.loginTitle">Log in</h1>
+              <p class="text-muted" data-i18n="auth.loginSubtitle">
+                Welcome back. Log in to continue studying.
+              </p>
+            </div>
 
-        <form id="login-form" class="auth-form" novalidate>
-          <div class="form-field">
-            <label for="login-email" data-i18n="auth.emailLabel">Email</label>
-            <input id="login-email" name="email" type="email" autocomplete="email" required />
-          </div>
-          <div class="form-field">
-            <label for="login-password" data-i18n="auth.passwordLabel">Password</label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              required
-            />
-          </div>
-          <p id="login-message" class="form-error" role="alert" hidden></p>
-          <div class="form-actions">
-            <button type="submit" class="button button--primary" data-i18n="auth.loginSubmit">
-              Log in
-            </button>
-          </div>
-        </form>
+            <form id="login-form" class="auth-form" novalidate>
+              <div class="form-field">
+                <label for="login-email" data-i18n="auth.emailLabel">Email</label>
+                <input id="login-email" name="email" type="email" autocomplete="email" required />
+              </div>
+              <div class="form-field">
+                <label for="login-password" data-i18n="auth.passwordLabel">Password</label>
+                <div class="input-group">
+                  <input
+                    id="login-password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="input-group__action"
+                    data-reveal-for="login-password"
+                    aria-pressed="false"
+                    aria-label="Show password"
+                    data-i18n-attr="aria-label:auth.showPassword"
+                  >
+                    <span data-i18n="auth.revealShow">Show</span>
+                  </button>
+                </div>
+              </div>
+              <p id="login-message" class="form-error" role="alert" hidden></p>
+              <button
+                type="submit"
+                class="button button--primary button--block"
+                data-i18n="auth.loginSubmit"
+              >
+                Log in
+              </button>
+            </form>
 
-        <nav class="auth-page__links" aria-label="Related pages">
-          <a href="/register.html" data-i18n="auth.registerLink">Create an account</a>
-          <a href="/forgot-password.html" data-i18n="auth.forgotPasswordLink"
-            >Forgot your password?</a
-          >
-        </nav>
+            <nav class="auth-page__links" aria-label="Related pages">
+              <a href="/forgot-password.html" data-i18n="auth.forgotPasswordLink"
+                >Forgot your password?</a
+              >
+              <p class="auth-page__switch">
+                <span data-i18n="auth.noAccount">New here?</span>
+                <a href="/register.html" data-i18n="auth.registerLink">Create an account</a>
+              </p>
+            </nav>
+          </div>
+        </main>
       </div>
-    </main>
+    </div>
   </body>
 </html>

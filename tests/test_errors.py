@@ -155,3 +155,19 @@ def test_unexpected_error_hides_internal_details(error_client: TestClient) -> No
     assert "RuntimeError" not in response.text
     assert "Traceback" not in response.text
     assert response.headers.get("X-Request-ID")
+
+
+def test_unreachable_database_returns_503_not_500(app: FastAPI) -> None:
+    """The ``app`` fixture points at a closed port: a DB-backed endpoint must degrade to 503."""
+    with TestClient(app, raise_server_exceptions=False) as client:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"email": "someone@example.com", "password": "correct horse battery"},
+            headers={"Origin": "http://testserver"},
+        )
+
+    assert response.status_code == 503
+    assert_error_format(response.json(), "SERVICE_UNAVAILABLE")
+    assert response.headers.get("Retry-After") == "5"
+    assert "127.0.0.1" not in response.text
+    assert "psycopg" not in response.text.lower()

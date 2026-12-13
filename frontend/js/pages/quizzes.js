@@ -8,16 +8,23 @@ import {
   submitAttempt,
 } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
+import { createGenerateDialog } from '../components/generate-dialog.js';
 import { t } from '../i18n/index.js';
-import { el } from '../utils/dom.js';
+import { el, emptyState } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
-import { populateSubjectSelect, selectedSubjectId } from '../utils/study-scope.js';
 
 const listEl = document.getElementById('quizzes-list');
 const panelEl = document.getElementById('quiz-panel');
 const errorEl = document.getElementById('quizzes-error');
 const generateButton = document.getElementById('generate-quiz');
-const subjectSelect = document.getElementById('quiz-subject');
+
+const generator = createGenerateDialog({
+  kind: 'quiz',
+  onGenerate: async ({ subjectId, documentId, count }) => {
+    await createQuiz(subjectId, documentId, count);
+    await load();
+  },
+});
 
 function showError(message) {
   errorEl.textContent = message;
@@ -28,7 +35,20 @@ async function load() {
   const data = await listQuizzes();
   if (!data.items.length) {
     listEl.replaceChildren(
-      el('p', { className: 'text-body-sm text-muted', text: t('quizzes.empty') }),
+      emptyState({
+        iconName: 'quiz',
+        title: t('quizzes.emptyTitle'),
+        text: t('quizzes.empty'),
+        action: el(
+          'button',
+          {
+            className: 'button button--primary',
+            attrs: { type: 'button' },
+            on: { click: () => void generator.open() },
+          },
+          [t('quizzes.generate')],
+        ),
+      }),
     );
     return;
   }
@@ -58,8 +78,12 @@ async function load() {
               on: {
                 click: async () => {
                   if (!window.confirm(t('quizzes.deleteConfirm'))) return;
-                  await deleteQuiz(quiz.id);
-                  await load();
+                  try {
+                    await deleteQuiz(quiz.id);
+                    await load();
+                  } catch (error) {
+                    showError(errorMessage(error));
+                  }
                 },
               },
             },
@@ -139,28 +163,11 @@ async function takeQuiz(quizId) {
   );
 }
 
-generateButton.addEventListener('click', async () => {
-  showError('');
-  const subjectId = selectedSubjectId(subjectSelect);
-  if (!subjectId) {
-    showError(t('study.needSubjectPick'));
-    return;
-  }
-  generateButton.disabled = true;
-  try {
-    await createQuiz(subjectId, null, 5);
-    await load();
-  } catch (error) {
-    showError(errorMessage(error));
-  } finally {
-    generateButton.disabled = false;
-  }
-});
+generateButton.addEventListener('click', () => void generator.open());
 
 const user = await requireAuth();
 mountAppShell({ activeNav: 'quizzes', titleKey: 'quizzes.documentTitle', user });
 try {
-  await populateSubjectSelect(subjectSelect);
   await load();
   const deepLinkId = new URLSearchParams(window.location.search).get('id');
   if (deepLinkId) {

@@ -1,4 +1,4 @@
-# AI Study Assistant
+# StudyMint (AI Study Assistant)
 
 Multi-user web app where students upload study materials (PDF, DOCX, PPTX) and
 learn with AI: document-grounded chat with citations, notes, quizzes, flashcards,
