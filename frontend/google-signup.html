@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Finish signing up — StudyMint</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/assets/fonts/noto-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/google-signup.js"></script>
+  </head>
+  <body class="auth-body">
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+    <div class="auth-layout">
+      <aside
+        id="auth-hero"
+        class="auth-hero"
+        aria-label="About StudyMint"
+        data-i18n-attr="aria-label:app.name"
+      ></aside>
+      <div class="auth-layout__main">
+        <div id="auth-toolbar" class="auth-toolbar"></div>
+        <main id="main" class="auth-page" tabindex="-1">
+          <div class="card auth-card">
+            <div class="auth-card__header">
+              <span class="auth-card__mark auth-card__mark--google" aria-hidden="true">
+                <img src="/assets/google-g.svg" alt="" width="28" height="28" />
+              </span>
+              <h1 class="auth-card__title" data-i18n="googleSignup.title">Almost there</h1>
+              <p class="text-muted" data-i18n="googleSignup.subtitle">
+                Pick a username to finish creating your StudyMint account.
+              </p>
+            </div>
+
+            <p id="google-signup-loading" class="text-muted" data-i18n="common.loading">Loading…</p>
+
+            <form id="google-signup-form" class="auth-form" novalidate hidden>
+              <div class="form-field">
+                <label for="google-email" data-i18n="auth.emailLabel">Email</label>
+                <input id="google-email" type="email" readonly />
+              </div>
+              <div class="form-field">
+                <label for="register-username" data-i18n="auth.usernameLabel">Username</label>
+                <div class="input-row">
+                  <span class="input-row__prefix" aria-hidden="true">@</span>
+                  <input
+                    id="register-username"
+                    name="username"
+                    type="text"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    maxlength="30"
+                    required
+                    aria-describedby="register-username-hint"
+                  />
+                </div>
+                <p id="register-username-hint" class="form-hint" data-i18n="friends.usernameHint">
+                  3–30 letters, numbers or underscores. Friends find you by this name.
+                </p>
+                <p
+                  id="register-username-status"
+                  class="username-status"
+                  aria-live="polite"
+                  hidden
+                ></p>
+              </div>
+              <div class="form-field">
+                <label for="register-language" data-i18n="auth.languageLabel"
+                  >Interface language</label
+                >
+                <select id="register-language" name="ui_language">
+                  <option value="en">English</option>
+                  <option value="ka">ქართული</option>
+                </select>
+              </div>
+              <label class="consent-check" for="register-terms">
+                <input id="register-terms" name="accept_terms" type="checkbox" required />
+                <span>
+                  <span data-i18n="auth.termsAgreeBefore">I agree to the</span>
+                  <a href="/terms.html" target="_blank" rel="noopener" data-i18n="auth.termsLink"
+                    >Terms of Service</a
+                  ><span data-i18n="auth.termsAgreeAfter">.</span>
+                </span>
+              </label>
+              <p id="google-signup-message" class="form-error" role="alert" hidden></p>
+              <button
+                type="submit"
+                class="button button--primary button--block"
+                data-i18n="googleSignup.submit"
+              >
+                Create my account
+              </button>
+            </form>
+
+            <p id="google-signup-expired" hidden>
+              <span data-i18n="error.reason.google_expired"
+                >Your Google sign-in expired. Please start again.</span
+              >
+              <a href="/login.html" data-i18n="verify.goLogin">Go to log in</a>
+            </p>
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

@@ -5728,3 +5728,56 @@ body.has-chat-dock .toast-region {
 .bubble .msg-photo img {
   max-height: 20rem;
 }
+
+/* ---------------------------------------------------------------------------------------
+   "Continue with Google" (components/google-button.js)
+   --------------------------------------------------------------------------------------- */
+.google-signin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.google-signin[hidden] {
+  display: none;
+}
+
+.google-button {
+  gap: var(--space-sm);
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.google-button img {
+  width: 20px;
+  height: 20px;
+}
+
+.google-button:hover:not(:disabled) {
+  background: var(--color-surface-low);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-label-md-size);
+  text-transform: lowercase;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.auth-card__mark--google {
+  border: 1px solid var(--color-border);
+  background: #fff;
+}

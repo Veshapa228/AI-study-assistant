@@ -84,7 +84,25 @@ async function init() {
   const user = await requireAuth();
   mountAppShell({ activeNav: 'account', titleKey: 'account.documentTitle', user });
   fillProfile(user);
+  applyPasswordState(user);
   await loadUsage();
+}
+
+/** Accounts created with Google have no password yet: no "current password" is asked for. */
+function applyPasswordState(user) {
+  if (user.has_password !== false) return;
+  document.getElementById('password-google-note').hidden = false;
+  const title = document.getElementById('password-title');
+  title.dataset.i18n = 'account.setPasswordTitle';
+  title.textContent = t('account.setPasswordTitle');
+  const submit = document.querySelector('#password-form [type="submit"]');
+  submit.dataset.i18n = 'account.setPasswordSubmit';
+  submit.textContent = t('account.setPasswordSubmit');
+  for (const id of ['password-current-field', 'delete-password-field']) {
+    const field = document.getElementById(id);
+    field.hidden = true;
+    field.querySelector('input').required = false;
+  }
 }
 
 profileForm.addEventListener('submit', async (event) => {

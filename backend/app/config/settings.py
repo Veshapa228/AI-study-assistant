@@ -79,6 +79,11 @@ class Settings(BaseSettings):
     smtp_timeout_seconds: int = Field(default=10, ge=1, le=60)
     email_from: str = "StudyMint <noreply@study-assistant.local>"
 
+    # "Continue with Google" (OpenID Connect). Both values come from a Google Cloud OAuth
+    # client of type "Web application"; the button is hidden until both are set.
+    google_client_id: str = ""
+    google_client_secret: SecretStr | None = None
+
     document_max_upload_bytes: int = Field(
         default=20 * 1024 * 1024,
         ge=1,
@@ -251,6 +256,17 @@ class Settings(BaseSettings):
     @classmethod
     def _normalize_log_level(cls, value: object) -> object:
         return value.upper() if isinstance(value, str) else value
+
+    @property
+    def google_login_enabled(self) -> bool:
+        """Whether Google sign-in is configured."""
+        secret = self.google_client_secret.get_secret_value() if self.google_client_secret else ""
+        return bool(self.google_client_id.strip() and secret.strip())
+
+    @property
+    def google_redirect_uri(self) -> str:
+        """Where Google sends people back; must be listed in the OAuth client exactly."""
+        return f"{self.app_origin.rstrip('/')}/api/v1/auth/google/callback"
 
     @property
     def is_production(self) -> bool:

@@ -1,8 +1,9 @@
 import { login, redirectIfAuthenticated } from '../api/auth.js';
 import { ApiError } from '../api/client.js';
-import { detectLanguage, setLanguage, t } from '../i18n/index.js';
+import { detectLanguage, hasTranslation, setLanguage, t } from '../i18n/index.js';
 import { mountAuthShell, setBusy } from '../components/auth-shell.js';
 import { errorMessage } from '../utils/errors.js';
+import { mountGoogleButton } from '../components/google-button.js';
 
 setLanguage(detectLanguage());
 mountAuthShell({ titleKey: 'auth.loginDocumentTitle' });
@@ -24,6 +25,13 @@ function clearMessage() {
 
 async function init() {
   await redirectIfAuthenticated();
+  void mountGoogleButton(document.getElementById('google-signin'));
+  // Coming back from Google with a problem: say what went wrong.
+  const googleError = new URLSearchParams(window.location.search).get('google_error');
+  if (googleError) {
+    const key = `error.reason.${googleError}`;
+    showError(t(hasTranslation(key) ? key : 'error.reason.google_failed'));
+  }
 }
 
 form.addEventListener('submit', async (event) => {

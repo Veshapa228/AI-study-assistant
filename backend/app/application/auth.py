@@ -8,12 +8,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.application.usernames import is_username_taken, pick_free_username
 from app.config.settings import Settings
-from app.data.models.user import SecurityToken, User, UserSession
+from app.data.models.user import PendingOAuthSignup, SecurityToken, User, UserSession
 from app.data.repositories.login_attempts import LoginAttemptRepository
 from app.data.repositories.security_tokens import SecurityTokenRepository
 from app.data.repositories.sessions import SessionRepository
@@ -30,6 +31,7 @@ from app.domain.usernames import normalize_username
 from app.email.sender import EmailMessage, EmailSender
 from app.email.templates import password_reset_email, verification_email
 from app.security.emails import normalize_email
+from app.security.google_oauth import GoogleIdentity
 from app.security.passwords import (
     DUMMY_PASSWORD_HASH,
     hash_password,
@@ -41,6 +43,8 @@ from app.security.tokens import generate_token, hash_token
 
 logger = logging.getLogger(__name__)
 
+# How long a new Google user has to pick a username and accept the Terms.
+PENDING_SIGNUP_SECONDS = 15 * 60
 GENERIC_LOGIN_FAILURE = "Invalid email or password."
 GENERIC_REGISTER_CONFLICT = "Unable to create an account with that email."
 INVALID_VERIFICATION_LINK = "This verification link is invalid or has expired."
@@ -232,6 +236,126 @@ class AuthService:
         self._login_attempts.add(email=email, succeeded=True, when=now)
         self._users.record_login(user, when=now)
         return user, self._create_session(user, now=now)
+
+    # --- Google sign-in -------------------------------------------------------------------
+
+    def google_sign_in(
+        self, identity: GoogleIdentity, *, next_path: str
+    ) -> tuple[User, SessionTokens] | str:
+        """Sign in with Google.
+
+        Returns a session for a known person: one already linked to this Google account, or
+        one whose (Google-verified) email matches an account here, which gets linked. For a
+        new person, returns the raw token of a pending sign-up; they still choose a username
+        and accept the Terms before the account exists.
+        """
+        now = datetime.now(UTC)
+        user = self._session.scalar(select(User).where(User.google_sub == identity.subject))
+        if user is None:
+            user = self._users.get_by_email(identity.email)
+            if user is not None:
+                if user.google_sub and user.google_sub != identity.subject:
+                    raise AuthenticationError(
+                        "This account is linked to a different Google account.",
+                        details={"reason": "google_other_account"},
+                    )
+                user.google_sub = identity.subject
+        if user is not None:
+            if not user.is_active:
+                raise AuthenticationError(
+                    "This account is disabled.", details={"reason": "account_disabled"}
+                )
+            if user.email_verified_at is None:
+                user.email_verified_at = now  # Google has verified this address
+            self._users.record_login(user, when=now)
+            return user, self._create_session(user, now=now)
+
+        self._session.execute(delete(PendingOAuthSignup).where(PendingOAuthSignup.expires_at < now))
+        raw = generate_token()
+        self._session.add(
+            PendingOAuthSignup(
+                token_hash=hash_token(raw),
+                provider="google",
+                subject=identity.subject,
+                email=normalize_email(identity.email),
+                display_name=identity.name or identity.email.split("@", 1)[0][:100],
+                next_path=next_path,
+                expires_at=now + timedelta(seconds=PENDING_SIGNUP_SECONDS),
+            )
+        )
+        self._session.flush()
+        return raw
+
+    def google_pending(self, raw_token: str | None) -> PendingOAuthSignup:
+        """The waiting Google sign-up that belongs to this browser."""
+        pending = None
+        if raw_token:
+            pending = self._session.scalar(
+                select(PendingOAuthSignup).where(
+                    PendingOAuthSignup.token_hash == hash_token(raw_token),
+                    PendingOAuthSignup.expires_at >= datetime.now(UTC),
+                )
+            )
+        if pending is None:
+            raise AuthenticationError(
+                "Your Google sign-in expired. Please start again.",
+                details={"reason": "google_expired"},
+            )
+        return pending
+
+    def complete_google_signup(
+        self,
+        raw_token: str | None,
+        *,
+        username: str,
+        accept_terms: bool,
+        ui_language: UiLanguage,
+    ) -> tuple[User, SessionTokens, str]:
+        """Create the account for a pending Google sign-up; returns where to go next too."""
+        pending = self.google_pending(raw_token)
+        if not accept_terms:
+            raise ValidationError(
+                "Please accept the Terms of Service to create an account.",
+                details={"field": "accept_terms", "reason": "terms_required"},
+            )
+        chosen = normalize_username(username)
+        if is_username_taken(self._session, chosen):
+            raise ConflictError(
+                "That username is already taken.",
+                details={"field": "username", "reason": "username_taken"},
+            )
+        taken_email = self._users.get_by_email(pending.email)
+        taken_google = self._session.scalar(
+            select(User.id).where(User.google_sub == pending.subject)
+        )
+        if taken_email is not None or taken_google is not None:
+            # Someone finished this sign-up in another tab, or registered with the email.
+            self._session.delete(pending)
+            raise ConflictError(
+                "An account with this email already exists. Please log in.",
+                details={"reason": "email_taken"},
+            )
+        now = datetime.now(UTC)
+        user = User(
+            email=pending.email,
+            display_name=pending.display_name,
+            username=chosen,
+            google_sub=pending.subject,
+            # Nobody knows this password; "Forgot password" or Account can set a real one.
+            password_hash=hash_password(generate_token()),
+            has_password=False,
+            role=UserRole.USER.value,
+            ui_language=ui_language.value,
+            is_active=True,
+            email_verified_at=now,
+            terms_accepted_at=now,
+        )
+        self._users.add(user)
+        next_path = pending.next_path
+        self._session.delete(pending)
+        self._session.flush()
+        self._users.record_login(user, when=now)
+        return user, self._create_session(user, now=now), next_path
 
     def logout(self, user_session: UserSession) -> None:
         self._sessions.delete(user_session)

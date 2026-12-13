@@ -122,8 +122,14 @@
 
             <section class="card" aria-labelledby="password-title">
               <h2 id="password-title" data-i18n="account.passwordTitle">Password</h2>
+              <p id="password-google-note" class="text-body-sm text-muted" hidden>
+                <span data-i18n="account.googleNoPassword"
+                  >You sign in with Google. Set a password if you also want to log in with your
+                  email.</span
+                >
+              </p>
               <form id="password-form" class="auth-form">
-                <div class="form-field">
+                <div class="form-field" id="password-current-field">
                   <label for="password-current" data-i18n="account.currentPasswordLabel"
                     >Current password</label
                   >
@@ -185,7 +191,7 @@
                 Permanently delete your account and all associated data. This cannot be undone.
               </p>
               <form id="delete-form" class="auth-form">
-                <div class="form-field">
+                <div class="form-field" id="delete-password-field">
                   <label for="delete-password" data-i18n="account.deletePasswordLabel"
                     >Confirm with your password</label
                   >

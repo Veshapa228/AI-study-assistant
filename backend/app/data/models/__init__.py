@@ -36,6 +36,7 @@ from app.data.models.usage import LlmUsage
 from app.data.models.user import (
     AdminRoleChange,
     LoginAttempt,
+    PendingOAuthSignup,
     SecurityToken,
     User,
     UserSession,
@@ -68,6 +69,7 @@ __all__ = [
     "QuizAnswer",
     "QuizAttempt",
     "QuizQuestion",
+    "PendingOAuthSignup",
     "SecurityToken",
     "SharedItem",
     "StudyEvent",
