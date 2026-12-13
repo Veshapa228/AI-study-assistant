@@ -690,4 +690,17 @@ export default {
   'dock.close': 'Close chat',
   'dock.openFull': 'Open in Messages',
   'dock.writeTo': 'Message {name}',
+  'messages.reply': 'Reply',
+  'messages.you': 'You',
+  'messages.replyingTo': 'Replying to {name}',
+  'messages.cancelReply': 'Cancel reply',
+  'messages.jumpToOriginal': 'Show the original message',
+  'messages.attach': 'Attach a photo or file',
+  'messages.removeFile': 'Remove file',
+  'messages.photo': 'Photo',
+  'messages.download': 'Download',
+  'error.reason.attachment_too_large': 'Files can be up to 10 MB.',
+  'error.reason.attachment_type':
+    "This kind of file can't be sent. Try a photo, PDF, Word, PowerPoint, Excel, text or ZIP file.",
+  'error.reason.attachment_empty': 'The file is empty.',
 };

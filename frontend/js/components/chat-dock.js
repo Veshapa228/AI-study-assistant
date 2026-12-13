@@ -5,18 +5,25 @@
 // The AI Chat page is also skipped: the dock launcher sits over the Send button.
 
 import {
+  deleteMessage,
   getThread,
   listMessages,
   listThreads,
   markThreadRead,
   openThread,
-  sendMessage,
 } from '../api/messages.js';
 import { listFriends } from '../api/social.js';
 import { getLanguage, t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { avatar } from './share-dialog.js';
+import {
+  attachmentView,
+  createComposerExtras,
+  messageActions,
+  messageSummary,
+  replyQuote,
+} from './message-parts.js';
 
 const STORAGE_KEY = 'studymint.chatDock';
 const POLL_MS = 3000;
@@ -113,15 +120,69 @@ function formatTime(iso) {
   }).format(date);
 }
 
-function messageBubble(message) {
+function jumpTo(chat, messageId) {
+  const target = chat.list.querySelector(`[data-id="${messageId}"]`);
+  if (!target) return;
+  target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  target.classList.remove('is-flashing');
+  void target.offsetWidth; // restart the highlight animation
+  target.classList.add('is-flashing');
+}
+
+async function removeMessage(chat, message) {
+  if (!window.confirm(t('messages.deleteConfirm'))) return;
+  try {
+    const updated = await deleteMessage(message.id);
+    chat.list.querySelector(`[data-id="${message.id}"]`)?.replaceWith(messageBubble(chat, updated));
+  } catch (error) {
+    chat.error.textContent = errorMessage(error);
+    chat.error.hidden = false;
+  }
+}
+
+function messageBubble(chat, message) {
   const mine = message.sender_id === me.id;
+  const content = [];
+  if (message.reply_to) {
+    content.push(replyQuote(message.reply_to, me, chat.user, (id) => jumpTo(chat, id)));
+  }
+  if (message.deleted) {
+    content.push(el('span', { text: t('messages.deleted') }));
+  } else {
+    if (message.attachment) content.push(attachmentView(message.attachment));
+    if (message.body)
+      content.push(el('span', { className: 'dock-chat__text', text: message.body }));
+  }
+  const actions = chat.canSend
+    ? messageActions({
+        mine,
+        deleted: message.deleted,
+        onReply: () => {
+          chat.extras.setReply(message);
+          chat.input.focus();
+        },
+        onDelete: () => void removeMessage(chat, message),
+      })
+    : null;
   return el(
     'li',
     {
-      className: `dock-chat__message${mine ? ' is-mine' : ''}${message.deleted ? ' is-deleted' : ''}`,
-      attrs: { 'data-id': String(message.id), title: formatTime(message.created_at) },
+      className: `dock-msg${mine ? ' is-mine' : ''}`,
+      attrs: { 'data-id': String(message.id) },
     },
-    [el('span', { text: message.deleted ? t('messages.deleted') : message.body })],
+    [
+      el(
+        'div',
+        {
+          className: `dock-chat__message${message.deleted ? ' is-deleted' : ''}${
+            message.attachment?.is_image && !message.body ? ' is-photo' : ''
+          }`,
+          attrs: { title: formatTime(message.created_at) },
+        },
+        content,
+      ),
+      actions,
+    ],
   );
 }
 
@@ -135,7 +196,7 @@ function appendMessages(chat, items) {
   for (const message of items) {
     if (message.id <= chat.lastId) continue;
     chat.list.querySelector('.dock-chat__empty')?.remove();
-    chat.list.append(messageBubble(message));
+    chat.list.append(messageBubble(chat, message));
     chat.lastId = message.id;
     if (message.sender_id !== me.id) incoming = true;
   }
@@ -176,12 +237,12 @@ function closeWindow(chat) {
 
 async function send(chat) {
   const text = chat.input.value.trim();
-  if (!text || chat.sending) return;
+  if ((!text && !chat.extras.hasFile()) || chat.sending) return;
   chat.sending = true;
   chat.sendButton.disabled = true;
   chat.error.hidden = true;
   try {
-    const message = await sendMessage(chat.id, text);
+    const message = await chat.extras.send(chat.id, text);
     chat.input.value = '';
     resizeInput(chat.input);
     appendMessages(chat, [message]);
@@ -192,9 +253,13 @@ async function send(chat) {
     chat.error.hidden = false;
   } finally {
     chat.sending = false;
-    chat.sendButton.disabled = !chat.canSend;
+    updateSendButton(chat);
     chat.input.focus();
   }
+}
+
+function updateSendButton(chat) {
+  chat.sendButton.disabled = chat.sending || (!chat.input.value.trim() && !chat.extras.hasFile());
 }
 
 function resizeInput(input) {
@@ -261,7 +326,19 @@ function buildWindow(thread, draft) {
       el('span', { className: 'dock-chat__dot', attrs: { 'aria-hidden': 'true' } }),
     ],
   );
+  const chatRef = {};
+  const extras = createComposerExtras({
+    me,
+    other: thread.user,
+    onChange: () => chatRef.chat && updateSendButton(chatRef.chat),
+    onError: (text) => {
+      error.textContent = text;
+      error.hidden = false;
+    },
+  });
   const form = el('form', { className: 'dock-chat__composer', attrs: { novalidate: '' } }, [
+    extras.attachButton,
+    extras.fileInput,
     input,
     sendButton,
   ]);
@@ -277,6 +354,7 @@ function buildWindow(thread, draft) {
       el('div', { className: 'dock-chat__body' }, [
         list,
         error,
+        thread.can_send ? extras.bar : null,
         thread.can_send ? form : cannotSend,
       ]),
     ],
@@ -291,6 +369,7 @@ function buildWindow(thread, draft) {
     input,
     sendButton,
     error,
+    extras,
     minimizeButton,
     lastId: 0,
     minimized: false,
@@ -299,6 +378,34 @@ function buildWindow(thread, draft) {
     loaded: false,
   };
 
+  chatRef.chat = chat;
+
+  // Stay at the newest message when a photo above it finishes loading and grows.
+  let atBottom = true;
+  list.addEventListener('scroll', () => {
+    atBottom = isNearBottom(list);
+  });
+  list.addEventListener(
+    'load',
+    () => {
+      if (atBottom) list.scrollTop = list.scrollHeight;
+    },
+    true, // load does not bubble, so listen while it travels down
+  );
+
+  // Paste or drop a photo or file straight into the chat window.
+  input.addEventListener('paste', (event) => {
+    if (thread.can_send && extras.takeFile(event.clipboardData)) event.preventDefault();
+  });
+  element.addEventListener('dragover', (event) => {
+    if (thread.can_send && event.dataTransfer?.types.includes('Files')) event.preventDefault();
+  });
+  element.addEventListener('drop', (event) => {
+    if (thread.can_send && extras.takeFile(event.dataTransfer)) {
+      event.preventDefault();
+      input.focus();
+    }
+  });
   titleButton.addEventListener('click', () => setMinimized(chat, !chat.minimized));
   minimizeButton.addEventListener('click', () => setMinimized(chat, !chat.minimized));
   closeButton.addEventListener('click', () => closeWindow(chat));
@@ -314,11 +421,11 @@ function buildWindow(thread, draft) {
   });
   input.addEventListener('input', () => {
     resizeInput(input);
-    sendButton.disabled = !input.value.trim();
+    updateSendButton(chat);
   });
   input.addEventListener('blur', saveState);
   element.addEventListener('focusin', () => void markRead(chat));
-  sendButton.disabled = !input.value.trim();
+  updateSendButton(chat);
   return chat;
 }
 
@@ -435,7 +542,7 @@ async function fillPanel(list) {
       const message = thread.last_message;
       let preview = '';
       if (message) {
-        const text = message.deleted ? t('messages.deleted') : message.body;
+        const text = messageSummary(message);
         preview = message.sender_id === me.id ? t('messages.youPrefix', { text }) : text;
       }
       return conversationRow(thread.user, {

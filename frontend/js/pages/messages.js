@@ -7,11 +7,17 @@ import {
   markThreadRead,
   openThread,
   reportMessage,
-  sendMessage,
 } from '../api/messages.js';
 import { listFriends } from '../api/social.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { avatar } from '../components/share-dialog.js';
+import {
+  attachmentView,
+  createComposerExtras,
+  messageActions,
+  messageSummary,
+  replyQuote,
+} from '../components/message-parts.js';
 import { getLanguage, t } from '../i18n/index.js';
 import { el, icon, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
@@ -49,7 +55,8 @@ function preview(message) {
   if (!message) return '';
   if (message.deleted) return t('messages.deleted');
   const mine = message.sender_id === me.id;
-  return mine ? t('messages.youPrefix', { text: message.body }) : message.body;
+  const text = messageSummary(message);
+  return mine ? t('messages.youPrefix', { text }) : text;
 }
 
 // --- thread list -------------------------------------------------------------------------
@@ -164,44 +171,34 @@ function renderEmptyView() {
   );
 }
 
+function jumpTo(messageId) {
+  const target = active?.els.items.querySelector(`[data-id="${messageId}"]`);
+  if (!target) return;
+  target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  target.classList.remove('is-flashing');
+  void target.offsetWidth; // restart the highlight animation
+  target.classList.add('is-flashing');
+}
+
 function bubble(message) {
   const mine = message.sender_id === me.id;
-  const actions = [];
-  if (!message.deleted) {
-    if (mine) {
-      actions.push(
-        el(
-          'button',
-          {
-            className: 'bubble__action',
-            attrs: {
-              type: 'button',
-              'aria-label': t('messages.delete'),
-              title: t('messages.delete'),
-            },
-            on: { click: () => void removeMessage(message) },
-          },
-          [icon('delete', 'icon--sm')],
-        ),
-      );
-    } else {
-      actions.push(
-        el(
-          'button',
-          {
-            className: 'bubble__action',
-            attrs: {
-              type: 'button',
-              'aria-label': t('messages.report'),
-              title: t('messages.report'),
-            },
-            on: { click: () => void report(message) },
-          },
-          [icon('flag', 'icon--sm')],
-        ),
-      );
-    }
+  const content = [];
+  if (message.reply_to && active) {
+    content.push(replyQuote(message.reply_to, me, active.thread.user, jumpTo));
   }
+  if (message.deleted) {
+    content.push(el('p', { className: 'bubble__text', text: t('messages.deleted') }));
+  } else {
+    if (message.attachment) content.push(attachmentView(message.attachment));
+    if (message.body) content.push(el('p', { className: 'bubble__text', text: message.body }));
+  }
+  content.push(
+    el('time', {
+      className: 'bubble__time',
+      attrs: { datetime: message.created_at },
+      text: timeLabel(message.created_at),
+    }),
+  );
   return el(
     'li',
     {
@@ -211,18 +208,18 @@ function bubble(message) {
       attrs: { 'data-id': String(message.id) },
     },
     [
-      el('div', { className: 'bubble__body' }, [
-        el('p', {
-          className: 'bubble__text',
-          text: message.deleted ? t('messages.deleted') : message.body,
-        }),
-        el('time', {
-          className: 'bubble__time',
-          attrs: { datetime: message.created_at },
-          text: timeLabel(message.created_at),
-        }),
-      ]),
-      el('div', { className: 'bubble__actions' }, actions),
+      el('div', { className: 'bubble__body' }, content),
+      messageActions({
+        mine,
+        deleted: message.deleted,
+        onReply: () => {
+          if (!active?.thread.can_send) return;
+          active.els.extras.setReply(message);
+          active.els.input.focus();
+        },
+        onDelete: () => void removeMessage(message),
+        onReport: () => void report(message),
+      }),
     ],
   );
 }
@@ -329,7 +326,48 @@ function buildThreadView(thread) {
     },
     [icon('send')],
   );
-  const form = el('form', { className: 'composer', attrs: { novalidate: '' } }, [input, send]);
+  const extras = createComposerExtras({
+    me,
+    other: thread.user,
+    onError: showError,
+    onChange: () => {
+      send.disabled = !input.value.trim() && !extras.hasFile();
+    },
+  });
+  const form = el('form', { className: 'composer', attrs: { novalidate: '' } }, [
+    extras.attachButton,
+    extras.fileInput,
+    input,
+    send,
+  ]);
+  input.addEventListener('paste', (event) => {
+    if (thread.can_send && extras.takeFile(event.clipboardData)) event.preventDefault();
+  });
+  // Stay at the newest message when a photo above it finishes loading and grows.
+  let atEnd = true;
+  scroller.addEventListener('scroll', () => {
+    atEnd = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
+  });
+  scroller.addEventListener(
+    'load',
+    () => {
+      if (atEnd) scroller.scrollTop = scroller.scrollHeight;
+    },
+    true,
+  );
+
+  // Drop a photo or file on the conversation to attach it.
+  for (const zone of [scroller, form]) {
+    zone.addEventListener('dragover', (event) => {
+      if (thread.can_send && event.dataTransfer?.types.includes('Files')) event.preventDefault();
+    });
+    zone.addEventListener('drop', (event) => {
+      if (thread.can_send && extras.takeFile(event.dataTransfer)) {
+        event.preventDefault();
+        input.focus();
+      }
+    });
+  }
   const closed = el('p', { className: 'composer__closed', text: t('messages.cannotSend') });
   form.hidden = !thread.can_send;
   closed.hidden = thread.can_send;
@@ -349,11 +387,11 @@ function buildThreadView(thread) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const body = input.value.trim();
-    if (!body || send.disabled) return;
+    if ((!body && !extras.hasFile()) || send.classList.contains('is-loading')) return;
     showError('');
     setBusy(send, true);
     try {
-      const message = await sendMessage(thread.id, body);
+      const message = await extras.send(thread.id, body);
       input.value = '';
       autoSize();
       addMessages([message]);
@@ -383,8 +421,9 @@ function buildThreadView(thread) {
     }
   });
 
-  threadView.replaceChildren(header, scroller, closed, form);
-  return { scroller, items: list, input, older, empty };
+  extras.bar.hidden = true;
+  threadView.replaceChildren(header, scroller, closed, extras.bar, form);
+  return { scroller, items: list, input, older, empty, extras };
 }
 
 function closeThread() {

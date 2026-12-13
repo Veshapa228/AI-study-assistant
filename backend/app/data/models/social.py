@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -20,7 +21,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.data.models.base import Base
 from app.data.models.mixins import CreatedAtMixin
@@ -137,6 +138,19 @@ class DirectMessage(CreatedAtMixin, Base):
     )
     body: Mapped[str] = mapped_column(Text, nullable=False)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The message this one answers; kept as a quote even if that message is deleted later.
+    reply_to_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("direct_messages.id", ondelete="SET NULL")
+    )
+    # One optional file or photo. The key is built from IDs, never from the uploaded name.
+    attachment_key: Mapped[str | None] = mapped_column(String(200))
+    attachment_name: Mapped[str | None] = mapped_column(String(150))
+    attachment_type: Mapped[str | None] = mapped_column(String(100))
+    attachment_size: Mapped[int | None] = mapped_column(Integer)
+
+    reply_to: Mapped[DirectMessage | None] = relationship(
+        remote_side="DirectMessage.id", lazy="joined", join_depth=1
+    )
 
 
 class MessageReport(CreatedAtMixin, Base):

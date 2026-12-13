@@ -29,10 +29,28 @@ export function listMessages(threadId, { after, before } = {}) {
   return apiRequest(`${BASE}/threads/${enc(threadId)}/messages${query ? `?${query}` : ''}`);
 }
 
-export function sendMessage(threadId, body) {
+/**
+ * @param {string} threadId
+ * @param {string} body
+ * @param {number|null} [replyToId] - The message being answered.
+ */
+export function sendMessage(threadId, body, replyToId = null) {
   return apiRequest(`${BASE}/threads/${enc(threadId)}/messages`, {
     method: 'POST',
-    body: { body },
+    body: { body, reply_to_id: replyToId },
+  });
+}
+
+/** Send one file or photo with an optional caption (at most 10 MB). */
+export function sendAttachment(threadId, file, body = '', replyToId = null) {
+  const form = new FormData();
+  form.append('file', file);
+  if (body) form.append('body', body);
+  if (replyToId !== null) form.append('reply_to_id', String(replyToId));
+  return apiRequest(`${BASE}/threads/${enc(threadId)}/attachments`, {
+    method: 'POST',
+    body: form,
+    timeoutMs: 120_000,
   });
 }
 

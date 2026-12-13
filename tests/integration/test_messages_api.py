@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -169,3 +170,106 @@ def test_messages_show_in_the_bell_once_per_conversation(
     assert all(n["read_at"] is not None for n in message_notes(bob))
     alice.post(f"{API}/threads/{thread}/messages", json={"body": "ping"})
     assert sum(n["read_at"] is None for n in message_notes(bob)) == 1
+
+
+PNG = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00"
+    b"\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00"
+    b"\x00\x00\x00IEND\xaeB`\x82"
+)
+
+
+def test_replies_quote_the_original_message(
+    alice: UserClient, bob: UserClient, carol: UserClient
+) -> None:
+    _befriend(alice, bob)
+    _befriend(alice, carol)
+    thread_id = _thread(alice, bob)
+    question = _send(alice, thread_id, "Did you finish the notes?")
+    answer = bob.post(
+        f"{API}/threads/{thread_id}/messages",
+        json={"body": "Yes, sharing now", "reply_to_id": question["id"]},
+    )
+    assert answer.status_code == 201, answer.text
+    assert answer.json()["reply_to"] == {
+        "id": question["id"],
+        "sender_id": str(alice.user_id),
+        "body": "Did you finish the notes?",
+        "deleted": False,
+        "attachment_name": None,
+    }
+    # The quote follows the original: deleting it leaves only a placeholder.
+    assert alice.delete(f"{API}/{question['id']}").status_code == 200
+    listed = alice.get(f"{API}/threads/{thread_id}/messages").json()["items"]
+    assert listed[-1]["reply_to"]["deleted"] is True
+    assert listed[-1]["reply_to"]["body"] == ""
+    # Deleting the reply itself drops the quote too.
+    assert bob.delete(f"{API}/{answer.json()['id']}").json()["reply_to"] is None
+
+    # A reply must point at a message of the same conversation.
+    other_thread = _thread(alice, carol)
+    stray = alice.post(
+        f"{API}/threads/{other_thread}/messages",
+        json={"body": "hm", "reply_to_id": answer.json()["id"]},
+    )
+    assert stray.status_code == 404
+
+
+def test_photos_and_files_reach_only_the_conversation(
+    alice: UserClient,
+    bob: UserClient,
+    carol: UserClient,
+    uploads_root: Path,  # noqa: F811
+) -> None:
+    _befriend(alice, bob)
+    _befriend(alice, carol)
+    thread_id = _thread(alice, bob)
+    sent = alice.post(
+        f"{API}/threads/{thread_id}/attachments",
+        files={"file": ("../../cells.png", PNG, "text/html")},  # name and claimed type ignored
+        data={"body": "Diagram from class"},
+    )
+    assert sent.status_code == 201, sent.text
+    message = sent.json()
+    attachment = message["attachment"]
+    assert message["body"] == "Diagram from class"
+    assert attachment["name"] == "cells.png"
+    assert attachment["content_type"] == "image/png"
+    assert attachment["is_image"] is True
+    assert attachment["size"] == len(PNG)
+
+    download = bob.get(attachment["url"])
+    assert download.status_code == 200
+    assert download.content == PNG
+    assert download.headers["content-type"] == "image/png"
+    assert download.headers["content-disposition"].startswith("inline;")
+    assert "sandbox" in download.headers["content-security-policy"]
+    assert carol.get(attachment["url"]).status_code == 404  # not in the conversation
+
+    # A file without a caption is fine; it is offered as a download, not shown.
+    pdf = bob.post(
+        f"{API}/threads/{thread_id}/attachments",
+        files={"file": ("notes.pdf", b"%PDF-1.4\n%test\n", "application/pdf")},
+    )
+    assert pdf.status_code == 201, pdf.text
+    pdf_url = pdf.json()["attachment"]["url"]
+    assert alice.get(pdf_url).headers["content-disposition"].startswith("attachment;")
+
+    # Web pages, SVG images and unknown files are refused whatever their name says.
+    for name, data in (
+        ("page.html", b"<html><script>alert(1)</script></html>"),
+        ("logo.svg", b"<svg xmlns='http://www.w3.org/2000/svg'><script/></svg>"),
+        ("fake.png", b"MZ\x90\x00 not really a picture"),
+    ):
+        refused = alice.post(
+            f"{API}/threads/{thread_id}/attachments", files={"file": (name, data, "image/png")}
+        )
+        assert refused.status_code == 422, name
+        assert refused.json()["error"]["details"]["reason"] == "attachment_type"
+
+    # Deleting the message removes the stored file as well.
+    stored = list(uploads_root.rglob("attachments/*"))
+    assert len(stored) == 2
+    assert alice.delete(f"{API}/{message['id']}").json()["attachment"] is None
+    assert bob.get(attachment["url"]).status_code == 404
+    assert len(list(uploads_root.rglob("attachments/*"))) == 1
