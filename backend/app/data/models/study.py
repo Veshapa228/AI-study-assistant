@@ -36,6 +36,9 @@ class Note(TimestampMixin, Base):
 
     __tablename__ = "notes"
     __table_args__ = (
+        # Indexes on foreign keys keep cascading deletes from scanning the table.
+        Index("ix_notes_document_id", "document_id"),
+        Index("ix_notes_subject_id", "subject_id"),
         ForeignKeyConstraint(
             ["subject_id", "user_id"],
             ["subjects.id", "subjects.user_id"],
@@ -72,6 +75,9 @@ class Quiz(TimestampMixin, Base):
 
     __tablename__ = "quizzes"
     __table_args__ = (
+        # Indexes on foreign keys keep cascading deletes from scanning the table.
+        Index("ix_quizzes_document_id", "document_id"),
+        Index("ix_quizzes_subject_id", "subject_id"),
         ForeignKeyConstraint(
             ["subject_id", "user_id"],
             ["subjects.id", "subjects.user_id"],
@@ -104,6 +110,8 @@ class QuizQuestion(CreatedAtMixin, Base):
 
     __tablename__ = "quiz_questions"
     __table_args__ = (
+        # Indexes on foreign keys keep cascading deletes from scanning the table.
+        Index("ix_quiz_questions_source_chunk_id", "source_chunk_id"),
         CheckConstraint(
             f"question_type IN ({_values(QuestionType)})",
             name="quiz_question_type_values",
@@ -165,6 +173,8 @@ class QuizAnswer(CreatedAtMixin, Base):
 
     __tablename__ = "quiz_answers"
     __table_args__ = (
+        # Indexes on foreign keys keep cascading deletes from scanning the table.
+        Index("ix_quiz_answers_question_id", "question_id"),
         UniqueConstraint("attempt_id", "question_id", name="uq_quiz_answers_attempt_question"),
     )
 
@@ -173,7 +183,6 @@ class QuizAnswer(CreatedAtMixin, Base):
         Uuid,
         ForeignKey("quiz_attempts.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     question_id: Mapped[uuid.UUID] = mapped_column(
         Uuid,
@@ -189,6 +198,9 @@ class FlashcardDeck(TimestampMixin, Base):
 
     __tablename__ = "flashcard_decks"
     __table_args__ = (
+        # Indexes on foreign keys keep cascading deletes from scanning the table.
+        Index("ix_flashcard_decks_document_id", "document_id"),
+        Index("ix_flashcard_decks_subject_id", "subject_id"),
         ForeignKeyConstraint(
             ["subject_id", "user_id"],
             ["subjects.id", "subjects.user_id"],
@@ -256,6 +268,8 @@ class StudyEvent(CreatedAtMixin, Base):
 
     __tablename__ = "study_events"
     __table_args__ = (
+        # Indexes on foreign keys keep cascading deletes from scanning the table.
+        Index("ix_study_events_subject_id", "subject_id"),
         CheckConstraint(
             f"event_type IN ({_values(StudyEventType)})",
             name="study_event_type_values",
@@ -276,7 +290,6 @@ class StudyEvent(CreatedAtMixin, Base):
         Uuid,
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     event_type: Mapped[str] = mapped_column(String(40), nullable=False)
     subject_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
