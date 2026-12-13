@@ -168,7 +168,15 @@ function appendMessage({ role, content, sources = [] }) {
       className: `chat-message chat-message--${role}`,
     },
     [
-      el('p', { className: 'chat-message__role', text: t(`chat.role.${role}`) }),
+      el('p', { className: 'chat-message__role' }, [
+        role === 'assistant'
+          ? el('img', {
+              className: 'chat-message__avatar',
+              attrs: { src: '/assets/logo-mark.png', alt: '', width: '28', height: '28' },
+            })
+          : null,
+        el('span', { text: t(`chat.role.${role}`) }),
+      ]),
       body,
       sourceList(sources),
     ],

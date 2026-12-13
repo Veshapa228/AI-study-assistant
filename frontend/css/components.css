@@ -465,7 +465,7 @@ a.nav-link:hover {
 .chat-composer textarea:focus-visible {
   outline: none;
   border-color: var(--color-primary);
-  background: var(--color-surface);
+  background-color: var(--color-surface);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 18%, transparent);
 }
 
@@ -5003,7 +5003,9 @@ ol.md-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-  max-width: 48rem;
+  width: 100%;
+  max-width: 64rem;
+  margin: 0 auto;
 }
 
 @media (max-width: 899px) {
@@ -6649,4 +6651,1012 @@ body.has-chat-dock .toast-region {
 
 .admin-empty__icon--muted {
   color: var(--color-text-muted);
+}
+
+/* ---------- Study sessions: shared progress bar ---------- */
+.study-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container);
+}
+
+.study-progress__bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gradient-brand);
+  transition: width 400ms var(--ease-enter);
+}
+
+/* ---------- Flashcard review: a card that flips ---------- */
+.flash-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.flash-review__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.flash-review__count {
+  font-weight: 700;
+}
+
+.flash-review__box {
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+  font-size: var(--text-label-sm-size);
+  font-weight: 600;
+}
+
+.flash-review__close {
+  margin-left: auto;
+}
+
+.flashcard {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 17rem;
+  margin-top: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  perspective: 1400px;
+}
+
+.flashcard__inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 650ms cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+.flashcard.is-flipped .flashcard__inner {
+  transform: rotateY(180deg);
+}
+
+.flashcard:hover .flashcard__inner {
+  translate: 0 -2px;
+}
+
+.flashcard__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  padding: var(--space-xl) var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-low);
+  box-shadow: var(--shadow-md);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flashcard__face--front {
+  background:
+    radial-gradient(
+      circle at 15% 10%,
+      color-mix(in srgb, var(--color-primary) 10%, transparent),
+      transparent 55%
+    ),
+    var(--color-surface-low);
+}
+
+.flashcard__face--back {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+  background:
+    radial-gradient(
+      circle at 85% 90%,
+      color-mix(in srgb, var(--color-primary) 16%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface);
+  transform: rotateY(180deg);
+}
+
+.flashcard__label {
+  color: var(--color-primary);
+  font-size: var(--text-label-sm-size);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.flashcard__text {
+  max-width: 32rem;
+  max-height: 11rem;
+  overflow-y: auto;
+  font-size: var(--text-title-lg-size, 1.375rem);
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.flashcard__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: var(--text-label-sm-size);
+}
+
+.flashcard:focus-visible {
+  outline: none;
+}
+
+.flashcard:focus-visible .flashcard__face {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+/* The bird perches on the top edge of the answer side and lands when the card turns. */
+.flashcard__bird {
+  position: absolute;
+  top: -38px;
+  right: 1.5rem;
+  width: 58px;
+  height: 58px;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 25%));
+  transform-origin: 50% 100%;
+}
+
+.flashcard.is-flipped .flashcard__bird {
+  animation: bird-land 700ms var(--ease-spring) 300ms both;
+}
+
+@keyframes bird-land {
+  0% {
+    opacity: 0;
+    transform: translate(28px, -34px) rotate(-18deg) scale(0.7);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(0, 3px) rotate(4deg) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.flash-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-sm);
+  opacity: 0.55;
+  transition: opacity var(--duration-state) var(--ease-state);
+}
+
+.flash-actions.is-ready {
+  opacity: 1;
+}
+
+.flash-actions .button {
+  justify-content: center;
+  min-height: 48px;
+}
+
+.flash-review--done {
+  align-items: center;
+  text-align: center;
+}
+
+.flash-done__bird {
+  width: 88px;
+  height: 88px;
+  animation: pop-in 600ms var(--ease-spring) both;
+}
+
+.flash-done__title {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flashcard__inner {
+    transition-duration: 1ms;
+  }
+
+  .flashcard.is-flipped .flashcard__bird,
+  .flash-done__bird {
+    animation: none;
+  }
+}
+
+/* ---------- Quiz: one question at a time ---------- */
+.quiz-runner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.quiz-runner__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.quiz-runner__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.quiz-runner__title {
+  margin: 0;
+  font-size: var(--text-title-md-size);
+  overflow-wrap: anywhere;
+}
+
+.quiz-runner__count {
+  color: var(--color-primary);
+  font-size: var(--text-label-md-size);
+  font-weight: 700;
+}
+
+.quiz-question {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding-top: var(--space-sm);
+  animation: fade-up 300ms var(--ease-enter) both;
+}
+
+.quiz-question__topic {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container);
+  color: var(--color-text-muted);
+  font-size: var(--text-label-sm-size);
+  font-weight: 600;
+}
+
+.quiz-question__text {
+  margin: 0;
+  font-size: var(--text-title-lg-size, 1.3rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.quiz-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: 56px;
+  padding: var(--space-sm) var(--space-md);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-low);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-state) var(--ease-state),
+    background-color var(--duration-state) var(--ease-state),
+    transform var(--duration-state) var(--ease-state);
+}
+
+.quiz-option:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 55%, var(--color-border));
+  transform: translateX(2px);
+}
+
+.quiz-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.quiz-option:has(input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.quiz-option__letter {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container);
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+
+.quiz-option__text {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.quiz-option__check {
+  color: var(--color-primary);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--duration-state) var(--ease-state),
+    transform var(--duration-state) var(--ease-spring);
+}
+
+.quiz-option.is-selected {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface-low));
+}
+
+.quiz-option.is-selected .quiz-option__letter {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.quiz-option.is-selected .quiz-option__check {
+  opacity: 1;
+  transform: none;
+}
+
+.quiz-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border);
+}
+
+.quiz-nav--end {
+  justify-content: flex-end;
+}
+
+.quiz-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.quiz-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-surface-container);
+  transition:
+    background-color var(--duration-state) var(--ease-state),
+    transform var(--duration-state) var(--ease-state);
+}
+
+.quiz-dot.is-answered {
+  background: color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+
+.quiz-dot.is-current {
+  background: var(--color-primary);
+  transform: scale(1.35);
+}
+
+/* Results */
+.quiz-score {
+  --tone: var(--color-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--tone) 9%, var(--color-surface-low));
+}
+
+.quiz-score--good {
+  --tone: #d97706;
+}
+
+.quiz-score--low {
+  --tone: var(--color-error);
+}
+
+.quiz-score__ring {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--color-surface) 76%, transparent 78%),
+    conic-gradient(var(--tone) calc(var(--score) * 1%), var(--color-surface-container) 0);
+  animation: pop-in 500ms var(--ease-spring) both;
+}
+
+.quiz-score__percent {
+  font-size: var(--text-title-lg-size, 1.3rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.quiz-score__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.quiz-score__text strong {
+  font-size: var(--text-title-md-size);
+}
+
+.quiz-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiz-review__item {
+  display: flex;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-success);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-low);
+}
+
+.quiz-review__item.is-wrong {
+  border-left-color: var(--color-error);
+}
+
+.quiz-review__icon {
+  flex: none;
+  color: var(--color-success);
+}
+
+.quiz-review__item.is-wrong .quiz-review__icon {
+  color: var(--color-error);
+}
+
+.quiz-review__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.quiz-review__body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.quiz-review__question {
+  font-weight: 600;
+}
+
+.quiz-review__line {
+  font-size: var(--text-body-sm-size);
+}
+
+.quiz-review__item.is-wrong .quiz-review__given {
+  color: var(--color-error);
+  text-decoration: line-through;
+}
+
+.quiz-review__correct {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.quiz-review__explanation {
+  color: var(--color-text-muted);
+  font-size: var(--text-body-sm-size);
+}
+
+@media (max-width: 560px) {
+  .flash-review,
+  .quiz-runner {
+    padding: var(--space-md);
+  }
+
+  .quiz-dots {
+    display: none;
+  }
+
+  .quiz-score {
+    gap: var(--space-md);
+    padding: var(--space-md);
+  }
+}
+
+/* ---------- Compete: room layout, winner's bird, podium, history ---------- */
+.compete-room {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.compete-finished__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .compete-finished__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.compete-hero--finished {
+  padding-top: var(--space-xl);
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      color-mix(in srgb, var(--color-primary) 14%, transparent),
+      transparent 65%
+    ),
+    var(--color-surface);
+}
+
+/* Winner: the GiLu bird perches on their avatar */
+.compete-avatar {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.compete-avatar.is-champion .avatar {
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 0 0 4px #f5b301;
+}
+
+.compete-avatar__bird {
+  position: absolute;
+  top: -15px;
+  right: -14px;
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 30%));
+  transform: rotate(8deg);
+  animation: bird-land 700ms var(--ease-spring) 200ms both;
+  pointer-events: none;
+}
+
+.compete-avatar .avatar--lg + .compete-avatar__bird {
+  top: -22px;
+  right: -20px;
+  width: 40px;
+  height: 40px;
+}
+
+.compete-player.is-champion {
+  border-radius: var(--radius);
+  background: color-mix(in srgb, #f5b301 10%, transparent);
+}
+
+.compete-champion-tag {
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, #f5b301 22%, transparent);
+  color: #9a6700;
+  font-size: var(--text-label-sm-size);
+  font-weight: 700;
+}
+
+[data-theme='dark'] .compete-champion-tag {
+  color: #fcd34d;
+}
+
+/* Podium */
+.compete-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 9rem));
+  align-items: end;
+  justify-content: center;
+  gap: var(--space-sm);
+  width: 100%;
+  margin-bottom: var(--space-sm);
+}
+
+.compete-podium__slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  animation: fade-up 500ms var(--ease-enter) both;
+}
+
+.compete-podium__slot--1 {
+  animation-delay: 300ms;
+}
+
+.compete-podium__slot--2 {
+  animation-delay: 150ms;
+}
+
+.compete-podium__name {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compete-podium__score {
+  color: var(--color-text-muted);
+  font-size: var(--text-label-md-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.compete-podium__step {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  margin-top: 4px;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--color-surface-container);
+  color: var(--color-text-muted);
+  font-size: var(--text-headline-md-size);
+  font-weight: 800;
+}
+
+.compete-podium__slot--1 .compete-podium__step {
+  height: 6.5rem;
+  background: linear-gradient(180deg, #f5c84c, #d99a06);
+  color: #5c3d00;
+}
+
+.compete-podium__slot--2 .compete-podium__step {
+  height: 4.75rem;
+  background: linear-gradient(180deg, #d9dee3, #aab3bc);
+  color: #3c4650;
+}
+
+.compete-podium__slot--3 .compete-podium__step {
+  height: 3.5rem;
+  background: linear-gradient(180deg, #e7b48a, #b9773f);
+  color: #4a2a10;
+}
+
+/* Lobby: "how to play" for players who are not the host */
+.compete-how__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compete-how__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-low);
+}
+
+.compete-how__icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+/* Your competitions: one tappable row each */
+.compete-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compete-history__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-low);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color var(--duration-state) var(--ease-state),
+    transform var(--duration-state) var(--ease-state);
+}
+
+.compete-history__item:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 55%, var(--color-border));
+  transform: translateX(2px);
+}
+
+.compete-history__item:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.compete-history__icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.compete-history__item--finished .compete-history__icon {
+  background: color-mix(in srgb, #f5b301 18%, transparent);
+  color: #c58a00;
+}
+
+.compete-history__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.compete-history__title {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compete-history__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-sm);
+  color: var(--color-text-muted);
+  font-size: var(--text-label-sm-size);
+}
+
+.compete-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container);
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+
+.compete-tag__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.compete-tag--running {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+
+.compete-tag--running .compete-tag__dot {
+  animation: tag-pulse 1.2s ease-in-out infinite;
+}
+
+.compete-tag--lobby,
+.compete-tag--invited {
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+}
+
+.compete-history__go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  color: var(--color-primary);
+  font-size: var(--text-label-md-size);
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .compete-history__go-label {
+    display: none;
+  }
+}
+
+@keyframes tag-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* AI chat: GiLu's bird is the assistant's avatar */
+.chat-message__role {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.chat-message__avatar {
+  width: 28px;
+  height: 28px;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  object-fit: contain;
+}
+
+.chat-message--assistant .chat-message__role {
+  color: var(--color-text);
+}
+
+/* AI chat: GiLu's bird is the assistant's avatar */
+.chat-message__role {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.chat-message__avatar {
+  width: 28px;
+  height: 28px;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  object-fit: contain;
+}
+
+.chat-message--assistant .chat-message__role {
+  color: var(--color-text);
+}
+
+/* ---------- Dropdowns ----------
+   Every <select> looks like the other form fields. Where the browser lets pages style the open
+   list (customizable select), the list gets GiLu's surface, radius and a green tick too;
+   elsewhere the system list is used. */
+select {
+  appearance: none;
+  padding-right: 40px;
+  background-color: var(--color-surface-low);
+  background-image: url('/assets/chevron-down.svg');
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 20px;
+  cursor: pointer;
+}
+
+@supports (appearance: base-select) {
+  select,
+  .form-field select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  select,
+  .form-field select {
+    display: flex;
+    align-items: center;
+  }
+
+  select::picker-icon {
+    display: none; /* the chevron above stays */
+  }
+
+  select:open {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 18%, transparent);
+  }
+
+  ::picker(select) {
+    margin-top: 6px;
+    padding: 6px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-lg, var(--shadow-md));
+    opacity: 0;
+    translate: 0 -4px;
+    transition:
+      opacity 160ms var(--ease-enter),
+      translate 160ms var(--ease-enter),
+      overlay 160ms allow-discrete,
+      display 160ms allow-discrete;
+  }
+
+  select:open::picker(select) {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  @starting-style {
+    select:open::picker(select) {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+
+  select option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    background: transparent;
+    font-size: var(--text-body-md-size);
+    cursor: pointer;
+  }
+
+  select option:hover,
+  select option:focus-visible {
+    outline: none;
+    background: var(--color-surface-container);
+  }
+
+  select option:checked {
+    background: var(--color-primary-soft);
+    color: var(--color-on-primary-soft);
+    font-weight: 600;
+  }
+
+  select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--color-primary);
+    content: '✓';
+    font-weight: 700;
+  }
+
+  select option:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 }

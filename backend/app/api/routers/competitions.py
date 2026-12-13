@@ -102,6 +102,7 @@ def _state(view: CompetitionView) -> CompetitionStateOut:
             for q in view.questions
         ],
         rematch_id=view.rematch_id,
+        champion_ids=view.champion_ids,
     )
 
 

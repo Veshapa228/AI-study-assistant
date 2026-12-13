@@ -4,7 +4,7 @@ import { mountAppShell } from '../components/app-shell.js';
 import { shareButton } from '../components/share-dialog.js';
 import { createGenerateDialog } from '../components/generate-dialog.js';
 import { t } from '../i18n/index.js';
-import { el, emptyState } from '../utils/dom.js';
+import { el, emptyState, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { confirmAction } from '../components/confirm-dialog.js';
 
@@ -16,6 +16,9 @@ const generateButton = document.getElementById('generate-deck');
 /** @type {Array<object>} */
 let queue = [];
 let showingBack = false;
+let sessionTotal = 0;
+let knownCount = 0;
+let busy = false;
 
 const generator = createGenerateDialog({
   kind: 'deck',
@@ -109,55 +112,156 @@ async function load() {
   );
 }
 
+function closeReview() {
+  panelEl.hidden = true;
+  panelEl.replaceChildren();
+  queue = [];
+}
+
+function progressBar(done, total) {
+  const percent = total ? Math.round((done / total) * 100) : 0;
+  return el(
+    'div',
+    {
+      className: 'study-progress',
+      attrs: {
+        role: 'progressbar',
+        'aria-valuemin': '0',
+        'aria-valuemax': String(total),
+        'aria-valuenow': String(done),
+      },
+    },
+    [el('span', { className: 'study-progress__bar', style: { width: `${percent}%` } })],
+  );
+}
+
+function logoBird(className) {
+  return el('img', {
+    className,
+    attrs: { src: '/assets/logo-mark.png', alt: '', width: '64', height: '64', draggable: 'false' },
+  });
+}
+
+function renderDone() {
+  panelEl.replaceChildren(
+    el('section', { className: 'flash-review flash-review--done' }, [
+      logoBird('flash-done__bird'),
+      el('h2', { className: 'flash-done__title', text: t('flashcards.sessionDone') }),
+      el('p', {
+        className: 'text-body-md text-muted',
+        text: t('flashcards.sessionSummary', { known: knownCount, total: sessionTotal }),
+      }),
+      el(
+        'button',
+        {
+          className: 'button button--primary',
+          attrs: { type: 'button' },
+          on: { click: closeReview },
+        },
+        [t('flashcards.backToDecks')],
+      ),
+    ]),
+  );
+  void load();
+}
+
 function renderCard() {
   panelEl.hidden = false;
   if (!queue.length) {
-    panelEl.replaceChildren(el('p', { text: t('flashcards.sessionDone') }));
-    void load();
+    renderDone();
     return;
   }
   const card = queue[0];
+  const position = sessionTotal - queue.length + 1;
+
+  const flip = el(
+    'button',
+    {
+      className: `flashcard${showingBack ? ' is-flipped' : ''}`,
+      attrs: {
+        type: 'button',
+        'aria-pressed': String(showingBack),
+        'aria-label': showingBack ? t('flashcards.showFront') : t('flashcards.showBack'),
+      },
+      on: {
+        click: () => {
+          showingBack = !showingBack;
+          flip.classList.toggle('is-flipped', showingBack);
+          flip.setAttribute('aria-pressed', String(showingBack));
+          flip.setAttribute(
+            'aria-label',
+            showingBack ? t('flashcards.showFront') : t('flashcards.showBack'),
+          );
+          front.setAttribute('aria-hidden', String(showingBack));
+          back.setAttribute('aria-hidden', String(!showingBack));
+          actions.classList.toggle('is-ready', showingBack);
+        },
+      },
+    },
+    [],
+  );
+  const front = el('span', { className: 'flashcard__face flashcard__face--front' }, [
+    el('span', { className: 'flashcard__label', text: t('flashcards.question') }),
+    el('span', { className: 'flashcard__text', text: card.front }),
+    el('span', { className: 'flashcard__hint' }, [
+      icon('refresh', 'icon--sm'),
+      el('span', { text: t('flashcards.tapToFlip') }),
+    ]),
+  ]);
+  const back = el('span', { className: 'flashcard__face flashcard__face--back' }, [
+    logoBird('flashcard__bird'),
+    el('span', { className: 'flashcard__label', text: t('flashcards.answer') }),
+    el('span', { className: 'flashcard__text', text: card.back }),
+  ]);
+  front.setAttribute('aria-hidden', String(showingBack));
+  back.setAttribute('aria-hidden', String(!showingBack));
+  flip.append(el('span', { className: 'flashcard__inner' }, [front, back]));
+
+  const actions = el('div', { className: `flash-actions${showingBack ? ' is-ready' : ''}` }, [
+    el(
+      'button',
+      {
+        className: 'button button--secondary flash-actions__learning',
+        attrs: { type: 'button' },
+        on: { click: () => void answer(false) },
+      },
+      [icon('refresh', 'icon--sm'), el('span', { text: t('flashcards.learning') })],
+    ),
+    el(
+      'button',
+      {
+        className: 'button button--primary flash-actions__known',
+        attrs: { type: 'button' },
+        on: { click: () => void answer(true) },
+      },
+      [icon('check', 'icon--sm'), el('span', { text: t('flashcards.known') })],
+    ),
+  ]);
+
   panelEl.replaceChildren(
-    el('article', { className: 'study-card' }, [
-      el('p', {
-        className: 'text-body-sm text-muted',
-        text: t('flashcards.box', { box: card.leitner_box }),
-      }),
-      el('h2', { text: showingBack ? card.back : card.front }),
-      el('div', { className: 'study-card__actions' }, [
+    el('section', { className: 'flash-review', attrs: { 'aria-label': t('flashcards.title') } }, [
+      el('div', { className: 'flash-review__top' }, [
+        el('span', {
+          className: 'flash-review__count',
+          text: t('flashcards.cardOf', { current: position, total: sessionTotal }),
+        }),
+        el('span', {
+          className: 'flash-review__box',
+          text: t('flashcards.box', { box: card.leitner_box }),
+        }),
         el(
           'button',
           {
-            className: 'button button--secondary',
-            attrs: { type: 'button' },
-            on: {
-              click: () => {
-                showingBack = !showingBack;
-                renderCard();
-              },
-            },
+            className: 'icon-button flash-review__close',
+            attrs: { type: 'button', 'aria-label': t('flashcards.endSession') },
+            on: { click: closeReview },
           },
-          [showingBack ? t('flashcards.showFront') : t('flashcards.showBack')],
-        ),
-        el(
-          'button',
-          {
-            className: 'button button--primary',
-            attrs: { type: 'button' },
-            on: { click: () => void answer(true) },
-          },
-          [t('flashcards.known')],
-        ),
-        el(
-          'button',
-          {
-            className: 'button button--secondary',
-            attrs: { type: 'button' },
-            on: { click: () => void answer(false) },
-          },
-          [t('flashcards.learning')],
+          [icon('close')],
         ),
       ]),
+      progressBar(position - 1, sessionTotal),
+      flip,
+      actions,
     ]),
   );
 }
@@ -165,20 +269,27 @@ function renderCard() {
 async function startReview(deckId, practiceAll) {
   showError('');
   queue = await reviewSession(deckId, practiceAll);
+  sessionTotal = queue.length;
+  knownCount = 0;
   showingBack = false;
   renderCard();
+  panelEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 async function answer(known) {
   const card = queue[0];
-  if (!card) return;
+  if (!card || busy) return;
+  busy = true;
   try {
     await reviewCard(card.id, known);
+    if (known) knownCount += 1;
     queue = queue.slice(1);
     showingBack = false;
     renderCard();
   } catch (error) {
     showError(errorMessage(error));
+  } finally {
+    busy = false;
   }
 }
 
