@@ -190,6 +190,8 @@ def post_message(
     quotas = UsageQuotaService(session, settings)
     quotas.ensure_chat_quota(auth.user.id)
     quotas.ensure_embedding_quota(auth.user.id)
+    if body.web_search:
+        quotas.ensure_web_search_quota(auth.user.id)
 
     def event_stream() -> Iterator[str]:
         citations: list[dict[str, object]] = []

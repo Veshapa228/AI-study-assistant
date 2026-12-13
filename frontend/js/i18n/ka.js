@@ -755,4 +755,13 @@ export default {
   'auth.bannedUntil': 'ეს ანგარიში დაბლოკილია {date}-მდე.',
   'error.reason.account_banned': 'ეს ანგარიში დროებით დაბლოკილია. სცადეთ მოგვიანებით.',
   'error.reason.ban_admin': 'ამ ანგარიშის დაბლოკვამდე მოხსენით ადმინისტრატორის უფლებები.',
+  'error.reason.site_daily_limit': 'საიტის დღევანდელი AI ლიმიტი ამოიწურა. სცადეთ ხვალ.',
+  'error.SITE_DAILY_LIMIT':
+    'დოკუმენტების დამუშავების დღევანდელი ლიმიტი ამოიწურა. სცადეთ ხვალ თავიდან.',
+  'account.usageWebSearch': 'ვებ-ძიებები ამ თვეში',
+  'account.usageSearchesOf': '{used} / {limit}',
+  'error.reason.web_search_limit':
+    'ამ თვის ვებ-ძიებები ამოიწურა. ჩატის გასაგრძელებლად გამორთეთ „ვებ-ძიებაც“.',
+  'error.reason.web_search_site_daily_limit':
+    'საიტის დღევანდელი ვებ-ძიების ლიმიტი ამოიწურა. გამორთეთ „ვებ-ძიებაც“ ან სცადეთ ხვალ.',
 };

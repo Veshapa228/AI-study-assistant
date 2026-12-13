@@ -21,6 +21,7 @@ from app.domain.exceptions import UsageQuotaExceededError
 
 CHAT_OPERATIONS = frozenset({"chat", "notes", "quiz", "flashcards", "competition"})
 EMBED_OPERATIONS = frozenset({"embed"})
+WEB_SEARCH_OPERATION = "web_search"
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,8 +55,23 @@ class UsageQuotaService:
             )
 
     def ensure_global_daily_chat_quota(self) -> None:
-        """Site-wide UTC daily safety net (all users). Limit 0 disables the check."""
-        limit = self._settings.chat_global_daily_token_limit
+        """Site-wide UTC daily safety net for AI chat and generation (all users)."""
+        self._ensure_global_daily(
+            quota="chat_global_daily",
+            operations=CHAT_OPERATIONS,
+            limit=self._settings.chat_global_daily_token_limit,
+        )
+
+    def ensure_global_daily_embedding_quota(self) -> None:
+        """Site-wide UTC daily safety net for document processing and search (all users)."""
+        self._ensure_global_daily(
+            quota="embedding_global_daily",
+            operations=EMBED_OPERATIONS,
+            limit=self._settings.embedding_global_daily_token_limit,
+        )
+
+    def _ensure_global_daily(self, *, quota: str, operations: frozenset[str], limit: int) -> None:
+        """Refuse once today's usage across all users reaches the limit. 0 disables it."""
         if limit <= 0:
             return
         day_start = self._day_start()
@@ -64,7 +80,7 @@ class UsageQuotaService:
                 select(
                     func.coalesce(func.sum(LlmUsage.input_tokens + LlmUsage.output_tokens), 0)
                 ).where(
-                    LlmUsage.operation.in_(CHAT_OPERATIONS),
+                    LlmUsage.operation.in_(operations),
                     LlmUsage.created_at >= day_start,
                 )
             )
@@ -72,10 +88,10 @@ class UsageQuotaService:
         )
         if used >= limit:
             raise UsageQuotaExceededError(
-                "დღევანდელი ლიმიტი ამოიწურა, სცადეთ ხვალ. "
                 "Today's site-wide AI limit is reached; please try again tomorrow.",
                 details={
-                    "quota": "chat_global_daily",
+                    "reason": "site_daily_limit",
+                    "quota": quota,
                     "used": used,
                     "limit": limit,
                     "period_start": day_start.isoformat(),
@@ -84,6 +100,7 @@ class UsageQuotaService:
 
     def ensure_embedding_quota(self, user_id: uuid.UUID) -> None:
         self._lock_user(user_id)
+        self.ensure_global_daily_embedding_quota()
         status = self.embedding_status(user_id)
         if status.used >= status.limit:
             raise UsageQuotaExceededError(
@@ -96,6 +113,60 @@ class UsageQuotaService:
                     "period_start": status.period_start.isoformat(),
                 },
             )
+
+    def ensure_web_search_quota(self, user_id: uuid.UUID) -> None:
+        """Web searches are counted per call: a monthly allowance per person and a daily cap
+        for the whole site. Checked before searching, so a refused search costs nothing."""
+        self._lock_user(user_id)
+        daily_limit = self._settings.web_search_global_daily_limit
+        if daily_limit > 0:
+            day_start = self._day_start()
+            used_today = self._count_web_searches(None, day_start)
+            if used_today >= daily_limit:
+                raise UsageQuotaExceededError(
+                    "Today's site-wide web search limit is reached; please try again tomorrow.",
+                    details={
+                        "reason": "web_search_site_daily_limit",
+                        "quota": "web_search_global_daily",
+                        "used": used_today,
+                        "limit": daily_limit,
+                        "period_start": day_start.isoformat(),
+                    },
+                )
+        status = self.web_search_status(user_id)
+        if status.used >= status.limit:
+            raise UsageQuotaExceededError(
+                "You have used this month's web searches. Turn off web search to keep chatting.",
+                details={
+                    "reason": "web_search_limit",
+                    "quota": "web_search",
+                    "used": status.used,
+                    "limit": status.limit,
+                    "period_start": status.period_start.isoformat(),
+                },
+            )
+
+    def web_search_status(self, user_id: uuid.UUID) -> QuotaStatus:
+        period_start = self._month_start()
+        limit = self._settings.web_search_monthly_quota
+        used = self._count_web_searches(user_id, period_start)
+        return QuotaStatus(
+            kind="web_search",
+            used=used,
+            limit=limit,
+            remaining=max(0, limit - used),
+            period_start=period_start,
+        )
+
+    def _count_web_searches(self, user_id: uuid.UUID | None, since: datetime) -> int:
+        query = (
+            select(func.count())
+            .select_from(LlmUsage)
+            .where(LlmUsage.operation == WEB_SEARCH_OPERATION, LlmUsage.created_at >= since)
+        )
+        if user_id is not None:
+            query = query.where(LlmUsage.user_id == user_id)
+        return int(self._session.scalar(query) or 0)
 
     def chat_status(self, user_id: uuid.UUID) -> QuotaStatus:
         return self._status(
