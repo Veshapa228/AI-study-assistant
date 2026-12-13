@@ -25,6 +25,7 @@ import { avatar } from '../components/share-dialog.js';
 import { t } from '../i18n/index.js';
 import { el, icon, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
+import { confirmAction } from '../components/confirm-dialog.js';
 
 const POLL_MS = { lobby: 2000, countdown: 500, question: 1000, reveal: 1000 };
 const COUNT_CHOICES = [3, 5, 8, 10, 15];
@@ -725,9 +726,13 @@ function lobbyView() {
     actions.append(
       start,
       button(t('compete.cancelRoom'), {
-        onClick: (event) => {
-          if (!window.confirm(t('compete.cancelConfirm'))) return;
-          void run(event.currentTarget, async () => {
+        onClick: async (event) => {
+          const target = event.currentTarget; // gone once the dialog has been awaited
+          const ok = await confirmAction(t('compete.cancelConfirm'), {
+            confirmLabel: t('compete.cancelRoom'),
+          });
+          if (!ok) return;
+          void run(target, async () => {
             await cancelCompetition(state.id);
             await refreshRoom();
           });

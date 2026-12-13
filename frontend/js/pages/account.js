@@ -3,6 +3,7 @@ import { apiRequest, ApiError } from '../api/client.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { setLanguage, t } from '../i18n/index.js';
 import { errorMessage } from '../utils/errors.js';
+import { confirmAction } from '../components/confirm-dialog.js';
 
 const profileForm = document.getElementById('profile-form');
 const passwordForm = document.getElementById('password-form');
@@ -152,7 +153,10 @@ passwordForm.addEventListener('submit', async (event) => {
 
 deleteForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!window.confirm(t('account.deleteConfirm'))) return;
+  if (
+    !(await confirmAction(t('account.deleteConfirm'), { confirmLabel: t('account.deleteSubmit') }))
+  )
+    return;
   showFieldMessage(deleteMessage, '', 'success');
 
   const password = deleteForm.password.value;

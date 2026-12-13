@@ -13,6 +13,7 @@ import { createGenerateDialog } from '../components/generate-dialog.js';
 import { t } from '../i18n/index.js';
 import { el, emptyState } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
+import { confirmAction } from '../components/confirm-dialog.js';
 
 const listEl = document.getElementById('quizzes-list');
 const panelEl = document.getElementById('quiz-panel');
@@ -79,7 +80,12 @@ async function load() {
               attrs: { type: 'button' },
               on: {
                 click: async () => {
-                  if (!window.confirm(t('quizzes.deleteConfirm'))) return;
+                  if (
+                    !(await confirmAction(t('quizzes.deleteConfirm'), {
+                      confirmLabel: t('common.delete'),
+                    }))
+                  )
+                    return;
                   try {
                     await deleteQuiz(quiz.id);
                     await load();

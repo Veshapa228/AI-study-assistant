@@ -13,6 +13,7 @@ import { getLanguage, hasTranslation, t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { formatDate, formatFileSize } from '../utils/format.js';
+import { confirmAction } from '../components/confirm-dialog.js';
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = ['pdf', 'docx', 'pptx'];
@@ -446,8 +447,11 @@ function documentActions(item) {
           'aria-label': t('document.deleteNamed', { name }),
         },
         on: {
-          click: () => {
-            if (!window.confirm(t('document.confirmDelete', { name }))) return;
+          click: async () => {
+            const ok = await confirmAction(t('document.confirmDelete', { name }), {
+              confirmLabel: t('common.delete'),
+            });
+            if (!ok) return;
             runDocumentAction(() => deleteDocument(item.id));
           },
         },
@@ -613,7 +617,10 @@ editForm.addEventListener('submit', async (event) => {
 });
 
 deleteSubjectButton.addEventListener('click', async () => {
-  if (!window.confirm(t('subject.confirmDelete', { name: subject.name }))) return;
+  const ok = await confirmAction(t('subject.confirmDelete', { name: subject.name }), {
+    confirmLabel: t('common.delete'),
+  });
+  if (!ok) return;
   deleteSubjectButton.disabled = true;
   try {
     await deleteSubject(subjectId);

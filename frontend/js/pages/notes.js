@@ -7,6 +7,7 @@ import { t } from '../i18n/index.js';
 import { el, emptyState } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { renderMarkdown } from '../utils/markdown.js';
+import { confirmAction } from '../components/confirm-dialog.js';
 
 const listEl = document.getElementById('notes-list');
 const errorEl = document.getElementById('notes-error');
@@ -60,7 +61,10 @@ function noteCard(note, expanded) {
         attrs: { type: 'button' },
         on: {
           click: async () => {
-            if (!window.confirm(t('notes.deleteConfirm'))) return;
+            if (
+              !(await confirmAction(t('notes.deleteConfirm'), { confirmLabel: t('common.delete') }))
+            )
+              return;
             try {
               await deleteNote(note.id);
               await load();
