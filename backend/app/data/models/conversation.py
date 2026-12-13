@@ -9,6 +9,7 @@ from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     Integer,
     String,
     Text,
@@ -30,6 +31,9 @@ class Conversation(TimestampMixin, Base):
 
     __tablename__ = "conversations"
     __table_args__ = (
+        # Indexes on foreign keys keep cascading deletes from scanning the table.
+        Index("ix_conversations_scope_document_id", "scope_document_id"),
+        Index("ix_conversations_scope_subject_id", "scope_subject_id"),
         CheckConstraint(
             f"scope_type IN ({_values(ConversationScope)})",
             name="scope_type_values",
@@ -94,6 +98,8 @@ class MessageSource(CreatedAtMixin, Base):
 
     __tablename__ = "message_sources"
     __table_args__ = (
+        # Indexes on foreign keys keep cascading deletes from scanning the table.
+        Index("ix_message_sources_chunk_id", "chunk_id"),
         CheckConstraint(f"source_type IN ({_values(SourceType)})", name="source_type_values"),
     )
 
