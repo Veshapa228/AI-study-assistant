@@ -728,4 +728,13 @@ export default {
   'common.ok': 'კარგი',
   'common.delete': 'წაშლა',
   'messages.reportSubmit': 'გაგზავნა',
+  'notif.today': 'დღეს',
+  'notif.yesterday': 'გუშინ',
+  'notif.earlier': 'ადრე',
+  'notif.justNow': 'ახლახან',
+  'notif.unread': 'წაუკითხავი',
+  'notif.minutesAgo': '{n} წთ წინ',
+  'notif.hoursAgo': '{n} სთ წინ',
+  'notif.daysAgo': '{n} დღის წინ',
+  'notif.markAllShort': 'ყველა წაკითხულად',
 };

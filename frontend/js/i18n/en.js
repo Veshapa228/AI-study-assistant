@@ -731,4 +731,13 @@ export default {
   'common.ok': 'OK',
   'common.delete': 'Delete',
   'messages.reportSubmit': 'Send report',
+  'notif.today': 'Today',
+  'notif.yesterday': 'Yesterday',
+  'notif.earlier': 'Earlier',
+  'notif.justNow': 'Just now',
+  'notif.unread': 'Unread',
+  'notif.minutesAgo': '{n} min ago',
+  'notif.hoursAgo': '{n} h ago',
+  'notif.daysAgo': '{n} d ago',
+  'notif.markAllShort': 'Mark all read',
 };
