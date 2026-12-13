@@ -727,4 +727,13 @@ export default {
   'privacy.title': 'Privacy Policy',
   'privacy.documentTitle': 'Privacy Policy — StudyMint',
   'privacy.updated': 'Last updated: 13 December 2026',
+  'notif.today': 'Today',
+  'notif.yesterday': 'Yesterday',
+  'notif.earlier': 'Earlier',
+  'notif.justNow': 'Just now',
+  'notif.unread': 'Unread',
+  'notif.minutesAgo': '{n} min ago',
+  'notif.hoursAgo': '{n} h ago',
+  'notif.daysAgo': '{n} d ago',
+  'notif.markAllShort': 'Mark all read',
 };

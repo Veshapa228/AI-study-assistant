@@ -10,7 +10,47 @@ import {
 import { getLanguage, t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
-import { formatTime } from '../utils/format.js';
+import { formatDateTime } from '../utils/format.js';
+
+/** Icon and colour for each kind of notification. */
+const KINDS = {
+  message_received: { icon: 'chat', tone: 'primary' },
+  friend_request: { icon: 'person_add', tone: 'primary' },
+  friend_accepted: { icon: 'group', tone: 'primary' },
+  item_shared: { icon: 'share', tone: 'info' },
+  competition_invite: { icon: 'emoji_events', tone: 'warning' },
+  document_ready: { icon: 'description', tone: 'success' },
+  note_ready: { icon: 'menu_book', tone: 'success' },
+  quiz_ready: { icon: 'quiz', tone: 'success' },
+  deck_ready: { icon: 'style', tone: 'success' },
+  document_failed: { icon: 'error', tone: 'error' },
+  note_failed: { icon: 'error', tone: 'error' },
+  quiz_failed: { icon: 'error', tone: 'error' },
+  deck_failed: { icon: 'error', tone: 'error' },
+};
+const DEFAULT_KIND = { icon: 'notifications', tone: 'primary' };
+
+function startOfDay(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+/** "Today", "Yesterday" or "Earlier", for grouping. */
+function dayLabel(date) {
+  const days = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86_400_000);
+  if (days <= 0) return t('notif.today');
+  if (days === 1) return t('notif.yesterday');
+  return t('notif.earlier');
+}
+
+/** "Just now", "5 min ago", "3 hours ago", "2 days ago", then the date. */
+function relativeTime(date) {
+  const seconds = Math.round((Date.now() - date.getTime()) / 1000);
+  if (seconds < 60) return t('notif.justNow');
+  if (seconds < 3600) return t('notif.minutesAgo', { n: Math.floor(seconds / 60) });
+  if (seconds < 86_400) return t('notif.hoursAgo', { n: Math.floor(seconds / 3600) });
+  if (seconds < 7 * 86_400) return t('notif.daysAgo', { n: Math.floor(seconds / 86_400) });
+  return new Intl.DateTimeFormat(getLanguage(), { day: 'numeric', month: 'short' }).format(date);
+}
 
 /**
  * @param {HTMLElement} mountPoint
@@ -52,10 +92,13 @@ export function mountNotificationsPanel(mountPoint) {
     }
   }
 
+  /** The message with the person's name or the item's title in bold. */
   function messageFor(item) {
-    return t(`notif.event.${item.event_type}`, {
-      title: item.resource_title || t('notif.untitled'),
-    });
+    const marker = '\u0000';
+    const template = t(`notif.event.${item.event_type}`, { title: marker });
+    const title = item.resource_title || t('notif.untitled');
+    const [before, after = ''] = template.split(marker);
+    return [before, el('strong', { text: title }), after].filter((part) => part !== '');
   }
 
   async function refreshUnread() {
@@ -67,92 +110,123 @@ export function mountNotificationsPanel(mountPoint) {
     }
   }
 
-  async function renderPanel() {
-    panel.replaceChildren(
-      el('div', { className: 'notif-panel__header' }, [
-        el('h2', { className: 'text-label-md', text: t('notif.title') }),
-        el(
-          'button',
-          {
-            className: 'button button--secondary button--sm',
-            attrs: { type: 'button' },
-            on: {
-              click: async () => {
-                await markAllNotificationsRead();
-                await renderPanel();
+  async function markAll() {
+    await markAllNotificationsRead();
+    await renderPanel();
+    await refreshUnread();
+  }
+
+  function item(entry) {
+    const kind = KINDS[entry.event_type] ?? DEFAULT_KIND;
+    const created = new Date(entry.created_at);
+    const unread = !entry.read_at;
+    const dismiss = el(
+      'button',
+      {
+        className: 'notif-item__dismiss',
+        attrs: { type: 'button', 'aria-label': t('notif.delete'), title: t('notif.delete') },
+        on: {
+          click: async (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            await deleteNotification(entry.id);
+            await renderPanel();
+            await refreshUnread();
+          },
+        },
+      },
+      [icon('close', 'icon--sm')],
+    );
+    return el('li', { className: `notif-item${unread ? ' notif-item--unread' : ''}` }, [
+      el(
+        'a',
+        {
+          className: 'notif-item__link',
+          attrs: { href: entry.href || '#' },
+          on: {
+            click: async () => {
+              if (unread) {
+                await markNotificationRead(entry.id);
                 await refreshUnread();
-              },
+              }
             },
           },
-          [t('notif.markAllRead')],
-        ),
+        },
+        [
+          el('span', { className: `notif-item__icon notif-item__icon--${kind.tone}` }, [
+            icon(kind.icon, 'icon--sm'),
+          ]),
+          el('span', { className: 'notif-item__body' }, [
+            el('span', { className: 'notif-item__text' }, messageFor(entry)),
+            el('time', {
+              className: 'notif-item__time',
+              attrs: {
+                datetime: entry.created_at,
+                title: formatDateTime(created, getLanguage()),
+              },
+              text: relativeTime(created),
+            }),
+          ]),
+          unread
+            ? el('span', {
+                className: 'notif-item__dot',
+                attrs: { 'aria-label': t('notif.unread') },
+              })
+            : null,
+        ],
+      ),
+      dismiss,
+    ]);
+  }
+
+  async function renderPanel() {
+    const count = el('span', { className: 'notif-panel__count', attrs: { hidden: '' } });
+    const markAllButton = el(
+      'button',
+      {
+        className: 'notif-panel__mark-all',
+        attrs: { type: 'button', hidden: '', title: t('notif.markAllRead') },
+        on: { click: () => void markAll() },
+      },
+      [icon('check', 'icon--sm'), el('span', { text: t('notif.markAllShort') })],
+    );
+    panel.replaceChildren(
+      el('div', { className: 'notif-panel__header' }, [
+        el('h2', { className: 'notif-panel__title' }, [
+          el('span', { text: t('notif.title') }),
+          count,
+        ]),
+        markAllButton,
       ]),
     );
     try {
       const data = await listNotifications();
       setBadge(data.unread_count);
+      count.hidden = markAllButton.hidden = data.unread_count === 0;
+      count.textContent = String(data.unread_count);
       if (!data.items.length) {
         panel.append(
-          el('p', {
-            className: 'notif-panel__empty text-body-sm text-muted',
-            text: t('notif.empty'),
-          }),
+          el('div', { className: 'notif-panel__empty' }, [
+            el('span', { className: 'notif-panel__empty-icon' }, [icon('notifications')]),
+            el('p', { text: t('notif.empty') }),
+          ]),
         );
         return;
       }
-      panel.append(
-        el(
-          'ul',
-          { className: 'notif-panel__list' },
-          data.items.map((item) =>
-            el('li', { className: `notif-item${item.read_at ? '' : ' notif-item--unread'}` }, [
-              el(
-                'a',
-                {
-                  className: 'notif-item__link',
-                  attrs: { href: item.href || '#' },
-                  on: {
-                    click: async () => {
-                      if (!item.read_at) {
-                        await markNotificationRead(item.id);
-                        await refreshUnread();
-                        await renderPanel();
-                      }
-                    },
-                  },
-                },
-                [
-                  el('p', { className: 'text-label-md', text: messageFor(item) }),
-                  el('p', {
-                    className: 'text-body-sm text-muted tabular-nums',
-                    text: formatTime(new Date(item.created_at), getLanguage()),
-                  }),
-                ],
-              ),
-              el(
-                'button',
-                {
-                  className: 'icon-button icon-button--sm',
-                  attrs: {
-                    type: 'button',
-                    'aria-label': t('notif.delete'),
-                  },
-                  on: {
-                    click: async (event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      await deleteNotification(item.id);
-                      await renderPanel();
-                      await refreshUnread();
-                    },
-                  },
-                },
-                [icon('close', 'icon--sm')],
-              ),
-            ]),
-          ),
-        ),
-      );
+      const groups = new Map();
+      for (const entry of data.items) {
+        const label = dayLabel(new Date(entry.created_at));
+        if (!groups.has(label)) groups.set(label, []);
+        groups.get(label).push(entry);
+      }
+      const body = el('div', { className: 'notif-panel__body' });
+      for (const [label, entries] of groups) {
+        body.append(
+          el('p', { className: 'notif-panel__group', text: label }),
+          el('ul', { className: 'notif-panel__list' }, entries.map(item)),
+        );
+      }
+      panel.append(body);
     } catch (error) {
       panel.append(
         el('p', {

@@ -724,4 +724,13 @@ export default {
   'privacy.title': 'კონფიდენციალურობის პოლიტიკა',
   'privacy.documentTitle': 'კონფიდენციალურობის პოლიტიკა — StudyMint',
   'privacy.updated': 'ბოლო განახლება: 13 დეკემბერი, 2026',
+  'notif.today': 'დღეს',
+  'notif.yesterday': 'გუშინ',
+  'notif.earlier': 'ადრე',
+  'notif.justNow': 'ახლახან',
+  'notif.unread': 'წაუკითხავი',
+  'notif.minutesAgo': '{n} წთ წინ',
+  'notif.hoursAgo': '{n} სთ წინ',
+  'notif.daysAgo': '{n} დღის წინ',
+  'notif.markAllShort': 'ყველა წაკითხულად',
 };
