@@ -15,7 +15,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
@@ -129,6 +129,7 @@ class MessageService:
                 select(DirectMessage).where(DirectMessage.id.in_(last_ids))
             )
         }
+        unread = self._unread_counts(threads, user.id)
         summaries = []
         for thread in threads:
             other = others.get(other_id(thread, user.id))
@@ -139,7 +140,7 @@ class MessageService:
                     thread=thread,
                     other=other,
                     last_message=last_by_thread.get(thread.id),
-                    unread=self._unread_in(thread, user.id),
+                    unread=unread.get(thread.id, 0),
                     can_send=other.id in friends and other.is_active,
                 )
             )
@@ -292,15 +293,17 @@ class MessageService:
 
     def unread_total(self, user: User) -> int:
         hidden = self._hidden_ids(user.id)
-        threads = self._session.scalars(
-            select(DirectThread).where(
-                or_(DirectThread.user_low_id == user.id, DirectThread.user_high_id == user.id),
-                DirectThread.last_message_at.is_not(None),
+        threads = [
+            t
+            for t in self._session.scalars(
+                select(DirectThread).where(
+                    or_(DirectThread.user_low_id == user.id, DirectThread.user_high_id == user.id),
+                    DirectThread.last_message_at.is_not(None),
+                )
             )
-        )
-        return sum(
-            self._unread_in(t, user.id) for t in threads if other_id(t, user.id) not in hidden
-        )
+            if other_id(t, user.id) not in hidden
+        ]
+        return sum(self._unread_counts(threads, user.id).values())
 
     def delete_message(self, user: User, message_id: int) -> DirectMessage:
         message = self._session.scalar(
@@ -383,6 +386,29 @@ class MessageService:
             thread.low_read_message_id = max(thread.low_read_message_id or 0, message_id)
         else:
             thread.high_read_message_id = max(thread.high_read_message_id or 0, message_id)
+
+    def _unread_counts(
+        self, threads: list[DirectThread], user_id: uuid.UUID
+    ) -> dict[uuid.UUID, int]:
+        """Unread messages per thread for ``user_id``, counted in one query."""
+        if not threads:
+            return {}
+        read_upto = case(
+            (DirectThread.user_low_id == user_id, DirectThread.low_read_message_id),
+            else_=DirectThread.high_read_message_id,
+        )
+        rows = self._session.execute(
+            select(DirectMessage.thread_id, func.count())
+            .join(DirectThread, DirectThread.id == DirectMessage.thread_id)
+            .where(
+                DirectMessage.thread_id.in_([t.id for t in threads]),
+                DirectMessage.sender_id != user_id,
+                DirectMessage.id > read_upto,
+                DirectMessage.deleted_at.is_(None),
+            )
+            .group_by(DirectMessage.thread_id)
+        )
+        return {thread_id: int(count) for thread_id, count in rows}
 
     def _unread_in(self, thread: DirectThread, user_id: uuid.UUID) -> int:
         return int(

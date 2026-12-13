@@ -127,7 +127,10 @@ class DirectMessage(CreatedAtMixin, Base):
     """One message. The increasing integer id is the polling cursor."""
 
     __tablename__ = "direct_messages"
-    __table_args__ = (Index("ix_direct_messages_thread_id_id", "thread_id", "id"),)
+    __table_args__ = (
+        Index("ix_direct_messages_thread_id_id", "thread_id", "id"),
+        Index("ix_direct_messages_reply_to_id", "reply_to_id"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     thread_id: Mapped[uuid.UUID] = mapped_column(
@@ -158,6 +161,8 @@ class MessageReport(CreatedAtMixin, Base):
 
     __tablename__ = "message_reports"
     __table_args__ = (
+        # Indexes on foreign keys keep cascading deletes from scanning the table.
+        Index("ix_message_reports_reporter_id", "reporter_id"),
         UniqueConstraint("message_id", "reporter_id", name="uq_message_reports_message_reporter"),
         Index(
             "ix_message_reports_open",

@@ -131,8 +131,8 @@ def get_optional_auth(
 ) -> AuthenticatedSession | None:
     raw = request.cookies.get(session_cookie_name(settings))
     auth = auth_service.resolve_session(raw)
-    if auth is not None:
-        # Persist idle-timeout sliding updates from resolve_session.
+    if session.dirty or session.deleted:
+        # Persist the idle-timeout slide, or the removal of an expired session.
         session.commit()
     return auth
 

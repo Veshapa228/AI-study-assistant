@@ -47,7 +47,6 @@ class Notification(CreatedAtMixin, Base):
         Uuid,
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     event_type: Mapped[str] = mapped_column(String(40), nullable=False)
     resource_type: Mapped[str | None] = mapped_column(String(40))

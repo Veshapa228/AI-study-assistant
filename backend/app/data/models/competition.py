@@ -41,6 +41,8 @@ class Competition(TimestampMixin, Base):
 
     __tablename__ = "competitions"
     __table_args__ = (
+        # Indexes on foreign keys keep cascading deletes from scanning the table.
+        Index("ix_competitions_rematch_of_id", "rematch_of_id"),
         CheckConstraint(f"status IN ({_values(CompetitionStatus)})", name="competition_status"),
         CheckConstraint(f"source IN ({_values(CompetitionSource)})", name="competition_source"),
         CheckConstraint("question_seconds BETWEEN 5 AND 120", name="competition_question_seconds"),
@@ -115,6 +117,8 @@ class CompetitionAnswer(Base):
 
     __tablename__ = "competition_answers"
     __table_args__ = (
+        # Indexes on foreign keys keep cascading deletes from scanning the table.
+        Index("ix_competition_answers_user_id", "user_id"),
         UniqueConstraint(
             "competition_id", "position", "user_id", name="uq_competition_answers_once"
         ),

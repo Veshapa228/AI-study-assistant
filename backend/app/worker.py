@@ -19,6 +19,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.ai.embeddings import create_embedding_client
 from app.application.notifications import NotificationService
 from app.application.processing import DocumentProcessor
+from app.application.retention import purge_expired_auth_rows
 from app.config.logging import configure_logging
 from app.config.settings import Settings, get_settings
 from app.data.db import Database
@@ -59,7 +60,7 @@ def run_worker(settings: Settings, stop: threading.Event) -> None:
                 idle_cycles = 0
             else:
                 idle_cycles += 1
-                # Purge expired notifications occasionally while the queue is idle.
+                # Purge expired notifications and sign-in records occasionally while idle.
                 if idle_cycles % 20 == 0:
                     try:
                         with database.session_factory() as session:
@@ -71,6 +72,21 @@ def run_worker(settings: Settings, stop: threading.Event) -> None:
                             logger.info("Purged %d expired notifications", deleted)
                     except Exception:
                         logger.exception("Notification retention purge failed")
+                    try:
+                        with database.session_factory() as session:
+                            purged = purge_expired_auth_rows(session)
+                            session.commit()
+                        if purged.total:
+                            logger.info(
+                                "Purged expired sign-in rows: %d sessions, %d links, "
+                                "%d sign-in attempts, %d Google sign-ups",
+                                purged.sessions,
+                                purged.security_tokens,
+                                purged.login_attempts,
+                                purged.pending_signups,
+                            )
+                    except Exception:
+                        logger.exception("Sign-in records retention purge failed")
                 stop.wait(settings.worker_poll_interval_seconds)
     finally:
         database.dispose()
