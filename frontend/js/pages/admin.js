@@ -2,10 +2,11 @@ import { requireAuth } from '../api/auth.js';
 import { apiRequest, ApiError } from '../api/client.js';
 import { listMessageReports, resolveMessageReport } from '../api/messages.js';
 import { mountAppShell } from '../components/app-shell.js';
-import { t } from '../i18n/index.js';
+import { getLanguage, t } from '../i18n/index.js';
 import { el, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
-import { confirmAction } from '../components/confirm-dialog.js';
+import { chooseOption, confirmAction } from '../components/confirm-dialog.js';
+import { formatDateTime } from '../utils/format.js';
 
 const PAGE_SIZE = 20;
 
@@ -31,6 +32,34 @@ async function fetchUsers(offset) {
 
 async function setUserActive(userId, is_active) {
   return apiRequest(`/admin/users/${userId}`, { method: 'PATCH', body: { is_active } });
+}
+
+async function banUser(userId, days) {
+  return apiRequest(`/admin/users/${userId}/ban`, { method: 'POST', body: { days } });
+}
+
+/** True while a temporary ban is running. */
+function isBanned(user) {
+  return Boolean(user.banned_until) && new Date(user.banned_until) > new Date();
+}
+
+/**
+ * Ask how long to ban someone. Resolves to { days } (null days = permanent) or null if cancelled.
+ * @param {string} name
+ */
+async function pickBanDuration(name) {
+  const choice = await chooseOption(
+    t('admin.banQuestion'),
+    [
+      { value: '1', label: t('admin.ban1') },
+      { value: '7', label: t('admin.ban7') },
+      { value: '30', label: t('admin.ban30') },
+      { value: 'permanent', label: t('admin.banPermanent') },
+    ],
+    { confirmLabel: t('admin.ban'), title: t('admin.banTitle', { name }) },
+  );
+  if (choice === null) return null;
+  return { days: choice === 'permanent' ? null : Number(choice) };
 }
 
 async function setUserRole(userId, role) {
@@ -62,7 +91,13 @@ function roleLabel(role) {
 }
 
 function statusLabel(user) {
-  return t(user.is_active ? 'admin.statusActive' : 'admin.statusDisabled');
+  if (!user.is_active) return t('admin.statusBanned');
+  if (isBanned(user)) {
+    return t('admin.statusBannedUntil', {
+      date: formatDateTime(new Date(user.banned_until), getLanguage()),
+    });
+  }
+  return t('admin.statusActive');
 }
 
 async function refreshUsers() {
@@ -123,17 +158,13 @@ function renderTable(users) {
     users.map((user) => {
       const actions = el('div', { className: 'admin-table__actions' }, []);
 
-      if (user.is_active) {
+      if (user.is_active && !isBanned(user)) {
         actions.append(
-          actionButton('admin.disable', async () => {
-            if (
-              !(await confirmAction(t('admin.confirmDisable'), {
-                confirmLabel: t('admin.disable'),
-              }))
-            )
-              return;
+          actionButton('admin.ban', async () => {
+            const ban = await pickBanDuration(user.display_name);
+            if (!ban) return;
             try {
-              await setUserActive(user.id, false);
+              await banUser(user.id, ban.days);
               await refreshUsers();
             } catch (error) {
               listError.textContent =
@@ -144,9 +175,9 @@ function renderTable(users) {
         );
       } else {
         actions.append(
-          actionButton('admin.enable', async () => {
-            const ok = await confirmAction(t('admin.confirmEnable'), {
-              confirmLabel: t('admin.enable'),
+          actionButton('admin.unban', async () => {
+            const ok = await confirmAction(t('admin.confirmUnban'), {
+              confirmLabel: t('admin.unban'),
               danger: false,
             });
             if (!ok) return;
@@ -272,13 +303,16 @@ function renderReports(items) {
   }
   reportsList.replaceChildren(
     ...items.map((report) => {
-      const resolve = (action) => async (event) => {
+      const resolve = (action, ask) => async (event) => {
         const button = event.currentTarget;
+        const extra = ask ? await ask() : {};
+        if (extra === null) return; // cancelled
         reportsError.hidden = true;
         setBusy(button, true);
         try {
-          await resolveMessageReport(report.id, action);
+          await resolveMessageReport(report.id, action, extra);
           await refreshReports();
+          await refreshUsers();
         } catch (error) {
           reportsError.textContent = errorMessage(error);
           reportsError.hidden = false;
@@ -316,6 +350,31 @@ function renderReports(items) {
             attrs: { type: 'button' },
             text: t('admin.reportDismiss'),
             on: { click: resolve('dismiss') },
+          }),
+          el('button', {
+            className: 'button button--danger button--sm',
+            attrs: { type: 'button' },
+            text: t('admin.reportBan'),
+            on: {
+              click: resolve('ban_sender', async () => {
+                const ban = await pickBanDuration(report.sender.display_name);
+                return ban && { ban_days: ban.days };
+              }),
+            },
+          }),
+          el('button', {
+            className: 'button button--danger button--sm',
+            attrs: { type: 'button' },
+            text: t('admin.reportDeleteAccount'),
+            on: {
+              click: resolve('delete_account', async () => {
+                const ok = await confirmAction(
+                  t('admin.confirmDeleteSender', { name: report.sender.display_name }),
+                  { confirmLabel: t('admin.reportDeleteAccount') },
+                );
+                return ok ? {} : null;
+              }),
+            },
           }),
         ]),
       ]);

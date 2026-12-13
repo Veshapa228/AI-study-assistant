@@ -2263,6 +2263,26 @@ a.nav-link:hover {
   color: var(--tone);
 }
 
+.notif-item__icon {
+  position: relative;
+}
+
+.notif-item__count {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 1.15rem;
+  padding: 0 4px;
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-full);
+  background: var(--color-error);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1rem;
+  text-align: center;
+}
+
 .notif-item__icon--success {
   --tone: var(--color-success);
 }
@@ -6055,4 +6075,39 @@ body.has-chat-dock .toast-region {
 
 .confirm-dialog .button--danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--color-error) 85%, #000);
+}
+
+.confirm-dialog__choices {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.confirm-dialog__choices[hidden] {
+  display: none;
+}
+
+.confirm-dialog__choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-state) var(--ease-state),
+    border-color var(--duration-state) var(--ease-state);
+}
+
+.confirm-dialog__choice:hover {
+  background: var(--color-surface-low);
+}
+
+.confirm-dialog__choice:has(input:checked) {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
+.confirm-dialog__choice input {
+  accent-color: var(--color-primary);
 }

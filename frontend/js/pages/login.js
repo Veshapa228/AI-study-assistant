@@ -1,9 +1,10 @@
 import { login, redirectIfAuthenticated } from '../api/auth.js';
 import { ApiError } from '../api/client.js';
-import { detectLanguage, hasTranslation, setLanguage, t } from '../i18n/index.js';
+import { detectLanguage, getLanguage, hasTranslation, setLanguage, t } from '../i18n/index.js';
 import { mountAuthShell, setBusy } from '../components/auth-shell.js';
 import { errorMessage } from '../utils/errors.js';
 import { mountGoogleButton } from '../components/google-button.js';
+import { formatDateTime } from '../utils/format.js';
 
 setLanguage(detectLanguage());
 mountAuthShell({ titleKey: 'auth.loginDocumentTitle' });
@@ -51,7 +52,12 @@ form.addEventListener('submit', async (event) => {
     window.location.assign(target);
   } catch (error) {
     // On this form a 401 means wrong credentials, not an expired session (shared error code).
-    if (error instanceof ApiError && error.code === 'NOT_AUTHENTICATED') {
+    const bannedUntil = error instanceof ApiError ? error.details?.banned_until : null;
+    if (bannedUntil) {
+      showError(
+        t('auth.bannedUntil', { date: formatDateTime(new Date(bannedUntil), getLanguage()) }),
+      );
+    } else if (error instanceof ApiError && error.code === 'NOT_AUTHENTICATED') {
       showError(t('auth.invalidCredentials'));
     } else {
       showError(error instanceof ApiError ? errorMessage(error) : t('error.generic'));

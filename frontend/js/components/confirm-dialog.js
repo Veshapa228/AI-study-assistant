@@ -23,6 +23,10 @@ function build() {
   });
   const inputLabel = el('label', { className: 'visually-hidden', attrs: { for: input.id } });
   const field = el('div', { className: 'form-field' }, [inputLabel, input]);
+  const choices = el('div', {
+    className: 'confirm-dialog__choices',
+    attrs: { role: 'radiogroup', 'aria-labelledby': 'confirm-dialog-title' },
+  });
   const confirmButton = el('button', { className: 'button', attrs: { type: 'submit' } });
   const cancelButton = el('button', {
     className: 'button button--secondary',
@@ -35,6 +39,7 @@ function build() {
       el('div', { className: 'confirm-dialog__head' }, [symbol, title]),
       message,
       field,
+      choices,
       el('div', { className: 'form-actions confirm-dialog__actions' }, [
         cancelButton,
         confirmButton,
@@ -62,7 +67,11 @@ function build() {
   };
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    finish(field.hidden ? true : input.value);
+    if (!choices.hidden) {
+      finish(choices.querySelector('input:checked')?.value ?? null);
+    } else {
+      finish(field.hidden ? true : input.value);
+    }
   });
   cancelButton.addEventListener('click', () => finish(null));
   dialog.addEventListener('cancel', (event) => {
@@ -74,10 +83,30 @@ function build() {
     if (event.target === dialog) finish(null);
   });
 
-  return { dialog, symbol, title, message, field, input, inputLabel, confirmButton, cancelButton };
+  return {
+    dialog,
+    symbol,
+    title,
+    message,
+    field,
+    input,
+    inputLabel,
+    choices,
+    confirmButton,
+    cancelButton,
+  };
 }
 
-function open({ titleText, messageText, confirmText, danger, withInput, iconName, alertOnly }) {
+function open({
+  titleText,
+  messageText,
+  confirmText,
+  danger,
+  withInput,
+  iconName,
+  alertOnly,
+  options = null,
+}) {
   parts ??= build();
   settle?.(null); // a newer question replaces one still open
   const p = parts;
@@ -87,6 +116,22 @@ function open({ titleText, messageText, confirmText, danger, withInput, iconName
   p.message.textContent = messageText;
   p.message.hidden = !messageText;
   p.field.hidden = !withInput;
+  p.choices.hidden = !options;
+  p.choices.replaceChildren(
+    ...(options ?? []).map((option, index) =>
+      el('label', { className: 'confirm-dialog__choice' }, [
+        el('input', {
+          attrs: {
+            type: 'radio',
+            name: 'confirm-dialog-choice',
+            value: option.value,
+            ...(index === 0 ? { checked: '' } : {}),
+          },
+        }),
+        el('span', { text: option.label }),
+      ]),
+    ),
+  );
   p.input.value = '';
   p.inputLabel.textContent = titleText;
   p.confirmButton.textContent = confirmText;
@@ -95,7 +140,8 @@ function open({ titleText, messageText, confirmText, danger, withInput, iconName
   p.cancelButton.hidden = Boolean(alertOnly);
   p.dialog.showModal();
   // For destructive actions start on Cancel, so a stray Enter does not delete anything.
-  (withInput ? p.input : danger ? p.cancelButton : p.confirmButton).focus();
+  const firstChoice = p.choices.querySelector('input');
+  (withInput ? p.input : (firstChoice ?? (danger ? p.cancelButton : p.confirmButton))).focus();
   return new Promise((resolve) => {
     settle = resolve;
   });
@@ -144,4 +190,22 @@ export async function showNotice(message) {
     iconName: 'check_circle',
     alertOnly: true,
   });
+}
+
+/**
+ * Ask the person to pick one option. Resolves to the chosen value, or null if cancelled.
+ * @param {string} message
+ * @param {{ value: string, label: string }[]} options  The first one starts selected.
+ * @param {{ confirmLabel?: string, danger?: boolean, title?: string }} [settings]
+ */
+export async function chooseOption(message, options, { confirmLabel, danger = true, title } = {}) {
+  const answer = await open({
+    titleText: title ?? message,
+    messageText: title ? message : '',
+    confirmText: confirmLabel ?? t('common.confirm'),
+    danger,
+    iconName: danger ? 'error' : 'check_circle',
+    options,
+  });
+  return typeof answer === 'string' ? answer : null;
 }

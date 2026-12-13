@@ -77,9 +77,14 @@ export function listMessageReports() {
   return apiRequest('/admin/message-reports');
 }
 
-export function resolveMessageReport(reportId, action) {
+/**
+ * @param {string} reportId
+ * @param {'dismiss'|'delete_message'|'ban_sender'|'delete_account'} action
+ * @param {{ ban_days?: number|null }} [extra]  For ban_sender: 1, 7 or 30 days, null = permanent.
+ */
+export function resolveMessageReport(reportId, action, extra = {}) {
   return apiRequest(`/admin/message-reports/${enc(reportId)}/resolve`, {
     method: 'POST',
-    body: { action },
+    body: { action, ...extra },
   });
 }

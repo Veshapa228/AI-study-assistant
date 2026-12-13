@@ -47,6 +47,11 @@ class MessageResponse(BaseModel):
     message: str
 
 
+class AdminBanRequest(BaseModel):
+    # 1, 7 or 30 days; null bans the account permanently.
+    days: Literal[1, 7, 30] | None = None
+
+
 class UserResponse(BaseModel):
     id: UUID
     email: str
@@ -58,6 +63,7 @@ class UserResponse(BaseModel):
     ui_language: str
     email_verified_at: datetime | None
     is_active: bool = True
+    banned_until: datetime | None = None
     last_login_at: datetime | None = None
     created_at: datetime | None = None
 

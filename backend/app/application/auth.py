@@ -54,6 +54,20 @@ RESET_REQUEST_ACCEPTED = "If an account exists for that email, we sent password-
 LOGIN_LOCKED = "Too many failed login attempts. Please try again later."
 
 
+def is_banned(user: User, now: datetime) -> bool:
+    """True while a temporary ban set by an administrator is still running."""
+    return user.banned_until is not None and user.banned_until > now
+
+
+def _reject_if_banned(user: User, now: datetime) -> None:
+    until = user.banned_until
+    if until is not None and until > now:
+        raise AuthenticationError(
+            "This account is banned.",
+            details={"reason": "account_banned", "banned_until": until.isoformat()},
+        )
+
+
 @dataclass(frozen=True, slots=True)
 class SessionTokens:
     session_token: str
@@ -226,6 +240,9 @@ class AuthService:
             self._login_attempts.add(email=email, succeeded=False, when=now)
             raise AuthenticationError(GENERIC_LOGIN_FAILURE)
 
+        # The password was right, so saying the account is banned reveals nothing new.
+        _reject_if_banned(user, now)
+
         if user.email_verified_at is None:
             # Same message as a bad password so login is not an account/password oracle (SEC-08).
             self._login_attempts.add(email=email, succeeded=False, when=now)
@@ -266,6 +283,7 @@ class AuthService:
                 raise AuthenticationError(
                     "This account is disabled.", details={"reason": "account_disabled"}
                 )
+            _reject_if_banned(user, now)
             if user.email_verified_at is None:
                 user.email_verified_at = now  # Google has verified this address
             self._users.record_login(user, when=now)
@@ -371,7 +389,7 @@ class AuthService:
         if not self._session_is_valid(user_session, now=now):
             self._sessions.delete(user_session)
             return None
-        if not user_session.user.is_active:
+        if not user_session.user.is_active or is_banned(user_session.user, now):
             self._sessions.delete(user_session)
             return None
         absolute_deadline = user_session.created_at + timedelta(

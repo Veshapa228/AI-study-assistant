@@ -11,10 +11,11 @@ from sqlalchemy import update
 
 from app.data.models.user import User
 from app.domain.enums import UserRole
-from tests.integration.test_documents_api import UserClient
+from tests.integration.test_documents_api import ORIGIN, UserClient
 from tests.integration.test_social_api import _befriend, _user
 from tests.integration.test_social_api import app as app  # noqa: F401  (fixture)
 from tests.integration.test_social_api import uploads_root as uploads_root  # noqa: F401
+from tests.integration.test_study_tools_api import PASSWORD
 
 pytestmark = pytest.mark.integration
 
@@ -163,13 +164,17 @@ def test_messages_show_in_the_bell_once_per_conversation(
     assert len(notes) == 1  # two messages, one entry
     assert notes[0]["href"] == f"/messages.html?thread={thread}"
     assert notes[0]["read_at"] is None
+    assert notes[0]["count"] == 2
     assert message_notes(alice) == []  # your own messages never notify you
 
-    # Reading the conversation clears the entry; the next message makes a fresh one.
+    # Reading the conversation clears the entry; the next message reuses it, counting from 1.
     assert bob.post(f"{API}/threads/{thread}/read").status_code == 204
     assert all(n["read_at"] is not None for n in message_notes(bob))
     alice.post(f"{API}/threads/{thread}/messages", json={"body": "ping"})
-    assert sum(n["read_at"] is None for n in message_notes(bob)) == 1
+    notes = message_notes(bob)
+    assert len(notes) == 1
+    assert notes[0]["read_at"] is None
+    assert notes[0]["count"] == 1
 
 
 PNG = (
@@ -288,3 +293,104 @@ def test_daily_attachment_allowance(
     over = alice.post(url, files={"file": ("b.png", PNG, "image/png")})
     assert over.status_code == 429
     assert over.json()["error"]["details"]["reason"] == "attachment_quota"
+
+
+def _make_admin(app: FastAPI, client: UserClient) -> None:  # noqa: F811
+    with app.state.database.session_factory() as session:
+        session.execute(
+            update(User).where(User.id == client.user_id).values(role=UserRole.ADMIN.value)
+        )
+        session.commit()
+
+
+def _report(alice: UserClient, bob: UserClient, body: str) -> str:
+    """Alice sends Bob a message, Bob reports it; returns the report id (Bob is admin)."""
+    thread_id = _thread(alice, bob)
+    message = _send(alice, thread_id, body)
+    assert bob.post(f"{API}/{message['id']}/report", json={}).status_code == 204
+    reports = bob.get("/api/v1/admin/message-reports").json()["items"]
+    return str(next(r["id"] for r in reports if r["message"]["id"] == message["id"]))
+
+
+def _login(app: FastAPI, email: str) -> object:  # noqa: F811
+    from fastapi.testclient import TestClient
+
+    with TestClient(app) as fresh:
+        return fresh.post(
+            "/api/v1/auth/login",
+            json={"email": email, "password": PASSWORD},
+            headers={"Origin": ORIGIN},
+        )
+
+
+def test_ban_from_a_report_signs_the_sender_out(
+    app: FastAPI,  # noqa: F811
+    alice: UserClient,
+    bob: UserClient,
+) -> None:
+    _befriend(alice, bob)
+    _make_admin(app, bob)
+    email = alice.get("/api/v1/auth/me").json()["user"]["email"]
+    report_id = _report(alice, bob, "spam spam")
+
+    banned = bob.post(
+        f"/api/v1/admin/message-reports/{report_id}/resolve",
+        json={"action": "ban_sender", "ban_days": 7},
+    )
+    assert banned.status_code == 204, banned.text
+    assert bob.get("/api/v1/admin/message-reports").json()["items"] == []
+    assert alice.get("/api/v1/auth/me").status_code == 401  # signed out at once
+
+    login = _login(app, email)
+    assert login.status_code == 401  # type: ignore[attr-defined]
+    details = login.json()["error"]["details"]  # type: ignore[attr-defined]
+    assert details["reason"] == "account_banned"
+    assert details["banned_until"]
+
+    # The admin list shows the ban; lifting it lets them back in.
+    users = bob.get("/api/v1/admin/users?limit=100").json()["items"]
+    row = next(u for u in users if u["id"] == str(alice.user_id))
+    assert row["banned_until"] is not None and row["is_active"] is True
+    lifted = bob.patch(f"/api/v1/admin/users/{alice.user_id}", json={"is_active": True})
+    assert lifted.status_code == 200
+    assert lifted.json()["banned_until"] is None
+    assert _login(app, email).status_code == 200  # type: ignore[attr-defined]
+
+
+def test_permanent_ban_and_ban_rules(
+    app: FastAPI,  # noqa: F811
+    alice: UserClient,
+    bob: UserClient,
+) -> None:
+    _make_admin(app, bob)
+    assert bob.post(f"/api/v1/admin/users/{bob.user_id}/ban", json={"days": 1}).status_code == 422
+    assert bob.post(f"/api/v1/admin/users/{alice.user_id}/ban", json={"days": 3}).status_code == 422
+    assert alice.post(f"/api/v1/admin/users/{bob.user_id}/ban", json={}).status_code == 403
+
+    permanent = bob.post(f"/api/v1/admin/users/{alice.user_id}/ban", json={"days": None})
+    assert permanent.status_code == 200
+    assert permanent.json()["is_active"] is False
+    assert alice.get("/api/v1/auth/me").status_code == 401
+
+    _make_admin(app, alice)
+    refused = bob.post(f"/api/v1/admin/users/{alice.user_id}/ban", json={"days": 1})
+    assert refused.status_code == 422
+    assert refused.json()["error"]["details"]["reason"] == "ban_admin"
+
+
+def test_delete_account_from_a_report(
+    app: FastAPI,  # noqa: F811
+    alice: UserClient,
+    bob: UserClient,
+) -> None:
+    _befriend(alice, bob)
+    _make_admin(app, bob)
+    report_id = _report(alice, bob, "very rude")
+    deleted = bob.post(
+        f"/api/v1/admin/message-reports/{report_id}/resolve", json={"action": "delete_account"}
+    )
+    assert deleted.status_code == 204, deleted.text
+    assert alice.get("/api/v1/auth/me").status_code == 401
+    assert bob.get("/api/v1/admin/message-reports").json()["items"] == []
+    users = bob.get("/api/v1/admin/users?limit=100").json()["items"]
+    assert all(u["id"] != str(alice.user_id) for u in users)

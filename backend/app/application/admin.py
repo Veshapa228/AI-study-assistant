@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -32,8 +33,28 @@ class AdminService:
                 "You cannot disable your own account.", details={"reason": "own_account"}
             )
         target.is_active = is_active
-        if not is_active:
+        if is_active:
+            target.banned_until = None  # enabling also lifts a temporary ban
+        else:
             self._sessions.delete_all_for_user(target.id)
+        return target
+
+    def ban(self, *, actor: User, target_id: uuid.UUID, days: int | None) -> User:
+        """Ban for a number of days, or permanently (days=None), and sign the person out."""
+        target = self._require_target(target_id)
+        if target.id == actor.id:
+            raise ValidationError("You cannot ban yourself.", details={"reason": "own_account"})
+        if target.role == UserRole.ADMIN.value:
+            raise ValidationError(
+                "Remove administrator access before banning this account.",
+                details={"reason": "ban_admin"},
+            )
+        if days is None:
+            target.is_active = False
+            target.banned_until = None
+        else:
+            target.banned_until = datetime.now(UTC) + timedelta(days=days)
+        self._sessions.delete_all_for_user(target.id)
         return target
 
     def delete_user(self, *, actor: User, target_id: uuid.UUID) -> None:

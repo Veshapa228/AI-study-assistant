@@ -10,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Uuid,
     text,
@@ -54,3 +55,7 @@ class Notification(CreatedAtMixin, Base):
     resource_title: Mapped[str | None] = mapped_column(String(200))
     href: Mapped[str | None] = mapped_column(String(300))
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # How many events this entry stands for (messages from one person since it was read).
+    event_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text("1")
+    )
