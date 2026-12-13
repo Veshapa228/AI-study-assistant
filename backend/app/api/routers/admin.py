@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Query, status
@@ -10,6 +11,7 @@ from app.api.auth_http import user_response
 from app.api.dependencies import AdminAuthDep, AdminServiceDep, DbSessionDep, StorageDep
 from app.api.routers.messages import message_out, public_user
 from app.application.messages import MessageModerationService
+from app.data.repositories.users import UserFilter
 from app.domain.enums import UserRole
 from app.schemas.auth import (
     AdminBanRequest,
@@ -30,8 +32,12 @@ def list_users(
     admin_service: AdminServiceDep,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    q: str | None = Query(default=None, max_length=100),
+    user_filter: Annotated[UserFilter, Query(alias="filter")] = "all",
 ) -> AdminUserListResponse:
-    items, total = admin_service.list_users(limit=limit, offset=offset)
+    items, total = admin_service.list_users(
+        limit=limit, offset=offset, query=q, user_filter=user_filter
+    )
     return AdminUserListResponse(
         items=[user_response(user) for user in items],
         total=total,

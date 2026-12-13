@@ -771,4 +771,12 @@ export default {
   'admin.you': 'თქვენ',
   'admin.deleteUserNamed': '{name}-ის წაშლა',
   'admin.reportMetaShort': 'გაასაჩივრა {reporter} · საჩივრები: {count}',
+  'admin.searchLabel': 'მომხმარებლების ძებნა',
+  'admin.searchPlaceholder': 'ძებნა სახელით, მომხმარებლის სახელით ან ელფოსტით',
+  'admin.filterLabel': 'ჩვენება',
+  'admin.filterAll': 'ყველა',
+  'admin.filterAdmins': 'ადმინები',
+  'admin.filterBanned': 'დაბლოკილები',
+  'admin.noMatches': 'შესაბამისი მომხმარებელი ვერ მოიძებნა.',
+  'admin.noUsers': 'მომხმარებლები ჯერ არ არის.',
 };

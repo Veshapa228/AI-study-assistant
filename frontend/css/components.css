@@ -6536,3 +6536,96 @@ body.has-chat-dock .toast-region {
     flex-wrap: wrap;
   }
 }
+
+/* Admin: search and filters above the users table */
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.admin-search {
+  position: relative;
+  flex: 1 1 16rem;
+}
+
+.admin-search__icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-md);
+  color: var(--color-text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.admin-search input {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md) var(--space-sm) calc(var(--space-md) + 28px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-low);
+  color: inherit;
+  font: inherit;
+}
+
+.admin-search input:focus-visible {
+  border-color: var(--color-primary);
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 30%, transparent);
+  outline-offset: 1px;
+}
+
+.admin-filters {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-low);
+}
+
+.admin-filter {
+  min-height: 36px;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-label-md-size);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-state) var(--ease-state),
+    color var(--duration-state) var(--ease-state);
+}
+
+.admin-filter:hover {
+  color: var(--color-text);
+}
+
+.admin-filter[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.admin-filter:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.admin-table-wrap[aria-busy='true'] {
+  opacity: 0.6;
+  transition: opacity var(--duration-state) var(--ease-state);
+}
+
+.admin-empty--search {
+  justify-content: center;
+  margin: 0;
+  padding: var(--space-xl) var(--space-md);
+}
+
+.admin-empty__icon--muted {
+  color: var(--color-text-muted);
+}

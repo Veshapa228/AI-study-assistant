@@ -22,15 +22,24 @@ const nextButton = document.getElementById('admin-next');
 
 let currentUserId = null; // the signed-in admin: their own row gets no actions
 
-/** @type {{ offset: number, total: number, loading: boolean }} */
-const pager = { offset: 0, total: 0, loading: false };
+const searchInput = document.getElementById('admin-search');
+const filterButtons = [...document.querySelectorAll('[data-user-filter]')];
+
+/** @type {{ offset: number, total: number, query: string, filter: string, request: number }} */
+const pager = { offset: 0, total: 0, query: '', filter: 'all', request: 0 };
 
 async function fetchUsage() {
   return apiRequest('/admin/usage');
 }
 
 async function fetchUsers(offset) {
-  return apiRequest(`/admin/users?limit=${PAGE_SIZE}&offset=${offset}`);
+  const params = new URLSearchParams({
+    limit: String(PAGE_SIZE),
+    offset: String(offset),
+    filter: pager.filter,
+  });
+  if (pager.query) params.set('q', pager.query);
+  return apiRequest(`/admin/users?${params}`);
 }
 
 async function setUserActive(userId, is_active) {
@@ -124,26 +133,33 @@ function statusLabel(user) {
 }
 
 async function refreshUsers() {
-  if (pager.loading) return;
-  pager.loading = true;
+  // Typing quickly starts several requests: only the newest one may draw the table.
+  const request = ++pager.request;
   listError.hidden = true;
   prevButton.disabled = true;
   nextButton.disabled = true;
+  tableHost.setAttribute('aria-busy', 'true');
   try {
     const data = await fetchUsers(pager.offset);
+    if (request !== pager.request) return;
     pager.total = data.total;
     renderTable(data.items);
     renderPager();
   } catch (error) {
+    if (request !== pager.request) return;
     listError.textContent = error instanceof ApiError ? errorMessage(error) : t('error.generic');
     listError.hidden = false;
     tableHost.replaceChildren();
   } finally {
-    pager.loading = false;
-    prevButton.disabled = pager.offset <= 0;
-    const maxOffset = Math.max(0, Math.ceil(pager.total / PAGE_SIZE) - 1) * PAGE_SIZE;
-    nextButton.disabled = pager.offset >= maxOffset || pager.total === 0;
+    if (request === pager.request) finishRefresh();
   }
+}
+
+function finishRefresh() {
+  tableHost.removeAttribute('aria-busy');
+  prevButton.disabled = pager.offset <= 0;
+  const maxOffset = Math.max(0, Math.ceil(pager.total / PAGE_SIZE) - 1) * PAGE_SIZE;
+  nextButton.disabled = pager.offset >= maxOffset || pager.total === 0;
 }
 
 function renderPager() {
@@ -290,8 +306,55 @@ function renderTable(users) {
     ),
   );
 
+  if (!users.length) {
+    tableHost.replaceChildren(
+      el('p', { className: 'admin-empty admin-empty--search' }, [
+        el('span', { className: 'admin-empty__icon admin-empty__icon--muted' }, [icon('search')]),
+        el('span', {
+          text: t(pager.query || pager.filter !== 'all' ? 'admin.noMatches' : 'admin.noUsers'),
+        }),
+      ]),
+    );
+    return;
+  }
+
   const table = el('table', { className: 'admin-table' }, [head, body]);
   tableHost.replaceChildren(table);
+}
+
+/** Show the first page for a new search or filter. */
+function applySearch() {
+  pager.offset = 0;
+  refreshUsers();
+}
+
+let searchTimer = 0;
+searchInput.addEventListener('input', () => {
+  window.clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(() => {
+    const query = searchInput.value.trim();
+    if (query === pager.query) return;
+    pager.query = query;
+    applySearch();
+  }, 250);
+});
+
+searchInput.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && searchInput.value) {
+    searchInput.value = '';
+    searchInput.dispatchEvent(new Event('input'));
+  }
+});
+
+for (const button of filterButtons) {
+  button.addEventListener('click', () => {
+    if (button.dataset.userFilter === pager.filter) return;
+    pager.filter = button.dataset.userFilter || 'all';
+    for (const other of filterButtons) {
+      other.setAttribute('aria-pressed', String(other === button));
+    }
+    applySearch();
+  });
 }
 
 prevButton.addEventListener('click', () => {

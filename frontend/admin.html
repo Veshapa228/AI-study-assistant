@@ -82,6 +82,56 @@
                   <span data-i18n="admin.usersTitle">Users</span>
                 </h2>
               </div>
+              <div class="admin-toolbar">
+                <label class="admin-search">
+                  <span class="visually-hidden" data-i18n="admin.searchLabel">Search users</span>
+                  <svg class="icon admin-search__icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#search"></use>
+                  </svg>
+                  <input
+                    id="admin-search"
+                    type="search"
+                    maxlength="100"
+                    autocomplete="off"
+                    placeholder="Search by name, username or email"
+                    data-i18n-attr="placeholder:admin.searchPlaceholder"
+                  />
+                </label>
+                <div
+                  class="admin-filters"
+                  role="group"
+                  aria-label="Show"
+                  data-i18n-attr="aria-label:admin.filterLabel"
+                >
+                  <button
+                    type="button"
+                    class="admin-filter"
+                    data-user-filter="all"
+                    aria-pressed="true"
+                    data-i18n="admin.filterAll"
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    class="admin-filter"
+                    data-user-filter="admins"
+                    aria-pressed="false"
+                    data-i18n="admin.filterAdmins"
+                  >
+                    Admins
+                  </button>
+                  <button
+                    type="button"
+                    class="admin-filter"
+                    data-user-filter="banned"
+                    aria-pressed="false"
+                    data-i18n="admin.filterBanned"
+                  >
+                    Banned
+                  </button>
+                </div>
+              </div>
               <p id="admin-list-error" class="form-error" role="alert" hidden></p>
               <div id="users-table-host" class="admin-table-wrap"></div>
               <div class="admin-pager">

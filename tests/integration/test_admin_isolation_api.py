@@ -159,3 +159,30 @@ def test_admin_cannot_read_member_documents_or_chat(member: UserClient, admin: U
         listed = admin.get(path)
         assert listed.status_code == 200, listed.text
         assert listed.json()["items"] == []
+
+
+def test_admin_can_search_and_filter_users(member: UserClient, admin: UserClient) -> None:
+    def ids(params: str) -> set[str]:
+        response = admin.get(f"/api/v1/admin/users?limit=100&{params}")
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        assert payload["total"] == len(payload["items"])
+        return {item["id"] for item in payload["items"]}
+
+    member_id, admin_id = str(member.user_id), str(admin.user_id)
+    member_email = member.get("/api/v1/auth/me").json()["user"]["email"]
+
+    # Search matches part of the email, any case; % and _ are matched literally.
+    assert ids(f"q={member_email[:15].upper()}") == {member_id}
+    assert ids("q=%25") == set()
+    assert member_id not in ids("q=no-such-person")
+
+    assert admin_id in ids("filter=admins")
+    assert member_id not in ids("filter=admins")
+    assert member_id not in ids("filter=banned")
+
+    banned = admin.post(f"/api/v1/admin/users/{member_id}/ban", json={"days": 7})
+    assert banned.status_code == 200, banned.text
+    assert member_id in ids("filter=banned")
+    assert member_id in ids(f"filter=banned&q={member_email}")
+    assert admin.get("/api/v1/admin/users?filter=everyone").status_code == 422
