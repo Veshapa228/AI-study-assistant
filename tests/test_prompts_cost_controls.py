@@ -33,4 +33,7 @@ def test_cost_control_defaults() -> None:
     assert settings.chat_history_messages == 6
     assert settings.retrieval_default_limit == 6
     assert settings.retrieval_max_excerpt_chars == 6000
-    assert settings.chat_global_daily_token_limit == 2_000_000
+    assert settings.chat_global_daily_token_limit == 300_000
+    assert settings.chat_monthly_token_quota == 150_000
+    assert settings.embedding_monthly_token_quota == 500_000
+    assert settings.embedding_global_daily_token_limit == 1_000_000

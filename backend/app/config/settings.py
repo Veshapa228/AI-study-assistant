@@ -149,8 +149,10 @@ class Settings(BaseSettings):
     embedding_batch_size: int = Field(default=96, ge=1, le=96)
     embedding_timeout_seconds: float = Field(default=60.0, ge=1.0, le=300.0)
     cohere_api_key: SecretStr | None = None
-    # Soft monthly embedding token budget per user (NFR-COST-1).
-    embedding_monthly_token_quota: int = Field(default=2_000_000, ge=1000)
+    # Soft monthly embedding token budget per user (NFR-COST-1). Kept small while usage is low.
+    embedding_monthly_token_quota: int = Field(default=500_000, ge=1000)
+    # Safety net across all users (UTC day) for document processing and search. 0 disables.
+    embedding_global_daily_token_limit: int = Field(default=1_000_000, ge=0)
     retrieval_default_limit: int = Field(
         default=6,
         ge=1,
@@ -181,9 +183,9 @@ class Settings(BaseSettings):
         description="Max prior messages (user+assistant) sent with each chat turn.",
     )
     openai_api_key: SecretStr | None = None
-    chat_monthly_token_quota: int = Field(default=500_000, ge=1000)
+    chat_monthly_token_quota: int = Field(default=150_000, ge=1000)
     # Safety net across all users (UTC day). 0 disables.
-    chat_global_daily_token_limit: int = Field(default=2_000_000, ge=0)
+    chat_global_daily_token_limit: int = Field(default=300_000, ge=0)
 
     # Web search for optional chat enrichment (ADR 0011 / FR-CHAT-4).
     # Use "disabled" in production to avoid requiring Tavily until web search is needed.
@@ -191,6 +193,10 @@ class Settings(BaseSettings):
     tavily_api_key: SecretStr | None = None
     web_search_timeout_seconds: float = Field(default=30.0, ge=1.0, le=120.0)
     web_search_max_results: int = Field(default=5, ge=1, le=10)
+    # Each web search is a paid API call (about $0.008 on Tavily); count them, not tokens.
+    web_search_monthly_quota: int = Field(default=30, ge=0)
+    # Safety net across all users (UTC day). 0 disables.
+    web_search_global_daily_limit: int = Field(default=40, ge=0)
     # Comma-separated hostnames; empty disables live search even when the toggle is on.
     web_search_allowlist: str = _DEFAULT_WEB_SEARCH_ALLOWLIST
 

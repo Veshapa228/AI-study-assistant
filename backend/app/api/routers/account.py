@@ -31,10 +31,11 @@ def get_usage(
     session: DbSessionDep,
     settings: SettingsDep,
 ) -> AccountUsageResponse:
-    """Return the caller's monthly chat and embedding token budgets."""
+    """Return the caller's monthly chat and embedding token budgets and web searches."""
     quotas = UsageQuotaService(session, settings)
     chat = quotas.chat_status(auth.user.id)
     embedding = quotas.embedding_status(auth.user.id)
+    web_search = quotas.web_search_status(auth.user.id)
     return AccountUsageResponse(
         chat=QuotaBucketOut(
             kind=chat.kind,
@@ -49,6 +50,13 @@ def get_usage(
             limit=embedding.limit,
             remaining=embedding.remaining,
             period_start=embedding.period_start,
+        ),
+        web_search=QuotaBucketOut(
+            kind=web_search.kind,
+            used=web_search.used,
+            limit=web_search.limit,
+            remaining=web_search.remaining,
+            period_start=web_search.period_start,
         ),
     )
 
