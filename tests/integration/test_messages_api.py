@@ -273,3 +273,18 @@ def test_photos_and_files_reach_only_the_conversation(
     assert alice.delete(f"{API}/{message['id']}").json()["attachment"] is None
     assert bob.get(attachment["url"]).status_code == 404
     assert len(list(uploads_root.rglob("attachments/*"))) == 1
+
+
+def test_daily_attachment_allowance(
+    alice: UserClient, bob: UserClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.application import messages as messages_module
+
+    monkeypatch.setattr(messages_module, "ATTACHMENT_BYTES_PER_DAY", len(PNG) + 10)
+    _befriend(alice, bob)
+    thread_id = _thread(alice, bob)
+    url = f"{API}/threads/{thread_id}/attachments"
+    assert alice.post(url, files={"file": ("a.png", PNG, "image/png")}).status_code == 201
+    over = alice.post(url, files={"file": ("b.png", PNG, "image/png")})
+    assert over.status_code == 429
+    assert over.json()["error"]["details"]["reason"] == "attachment_quota"

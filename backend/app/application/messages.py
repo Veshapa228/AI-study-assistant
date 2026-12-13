@@ -34,6 +34,8 @@ PAGE_SIZE = 50
 MAX_PER_MINUTE = 30
 MAX_PER_DAY = 1000
 REPORT_REASON_MAX_LENGTH = 500
+# Keeps one account from filling the server's disk with attachments.
+ATTACHMENT_BYTES_PER_DAY = 100 * 1024 * 1024
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,6 +212,7 @@ class MessageService:
             kind = detect_attachment(name, attachment.data)
             if storage is None:  # pragma: no cover - routers always pass storage with a file
                 raise RuntimeError("storage is required to send an attachment")
+            self._check_attachment_quota(user, len(attachment.data))
         other = other_id(thread, user.id)
         if not self._social.are_friends(user.id, other):
             raise ConflictError(
@@ -344,6 +347,19 @@ class MessageService:
         self._session.flush()
 
     # --- helpers -------------------------------------------------------------------------
+
+    def _check_attachment_quota(self, user: User, size: int) -> None:
+        since = datetime.now(UTC) - timedelta(days=1)
+        used = self._session.scalar(
+            select(func.coalesce(func.sum(DirectMessage.attachment_size), 0)).where(
+                DirectMessage.sender_id == user.id, DirectMessage.created_at >= since
+            )
+        )
+        if int(used or 0) + size > ATTACHMENT_BYTES_PER_DAY:
+            raise RateLimitError(
+                "You have sent a lot of files today. Please try again tomorrow.",
+                details={"reason": "attachment_quota"},
+            )
 
     def _check_rate(self, user: User) -> None:
         now = datetime.now(UTC)

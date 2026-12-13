@@ -703,4 +703,5 @@ export default {
   'error.reason.attachment_type':
     "This kind of file can't be sent. Try a photo, PDF, Word, PowerPoint, Excel, text or ZIP file.",
   'error.reason.attachment_empty': 'The file is empty.',
+  'error.reason.attachment_quota': 'You have sent a lot of files today. Please try again tomorrow.',
 };

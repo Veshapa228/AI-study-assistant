@@ -700,4 +700,5 @@ export default {
   'error.reason.attachment_type':
     'ამ ტიპის ფაილის გაგზავნა შეუძლებელია. სცადეთ ფოტო, PDF, Word, PowerPoint, Excel, ტექსტური ან ZIP ფაილი.',
   'error.reason.attachment_empty': 'ფაილი ცარიელია.',
+  'error.reason.attachment_quota': 'დღეს ბევრი ფაილი გააგზავნეთ. სცადეთ ხვალ.',
 };
