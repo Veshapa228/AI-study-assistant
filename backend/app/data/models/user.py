@@ -31,6 +31,7 @@ class User(TimestampMixin, Base):
         Index("ix_users_email_lower", text("lower(email)"), unique=True),
         Index("ix_users_username", "username", unique=True),
         Index("ix_users_invite_code", "invite_code", unique=True),
+        Index("ix_users_google_sub", "google_sub", unique=True),
         CheckConstraint(
             "username ~ '^[a-z][a-z0-9_]{2,29}$'",
             name="username_format",
@@ -62,6 +63,12 @@ class User(TimestampMixin, Base):
     username: Mapped[str] = mapped_column(String(30), nullable=False)
     # When the person agreed to the Terms of Service (null for accounts made before the terms).
     terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Google account linked for "Continue with Google" (the stable "sub" id, not the email).
+    google_sub: Mapped[str | None] = mapped_column(String(255))
+    # False for accounts created with Google until the person sets a password themselves.
+    has_password: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
     # Secret part of the personal invite link; created on first use and resettable.
     invite_code: Mapped[str | None] = mapped_column(String(32))
 
@@ -164,3 +171,20 @@ class AdminRoleChange(CreatedAtMixin, Base):
     )
     old_role: Mapped[str] = mapped_column(String(20), nullable=False)
     new_role: Mapped[str] = mapped_column(String(20), nullable=False)
+
+
+class PendingOAuthSignup(CreatedAtMixin, Base):
+    """A Google sign-in for a new person, waiting for them to pick a username and accept the
+    Terms. Only the hash of the browser's token is stored; rows expire after a few minutes."""
+
+    __tablename__ = "pending_oauth_signups"
+    __table_args__ = (Index("ix_pending_oauth_signups_token_hash", "token_hash", unique=True),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    provider: Mapped[str] = mapped_column(String(20), nullable=False)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    email: Mapped[str] = mapped_column(String(320), nullable=False)
+    display_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    next_path: Mapped[str] = mapped_column(String(300), nullable=False, default="/")
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

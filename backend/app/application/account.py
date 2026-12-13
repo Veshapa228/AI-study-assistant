@@ -21,10 +21,12 @@ class AccountService:
         self._sessions = SessionRepository(session)
 
     def change_password(self, user: User, *, current_password: str, new_password: str) -> None:
-        if not verify_password(user.password_hash, current_password):
+        # Accounts created with Google have no password of their own yet: they set one here
+        # without a "current password", since they are already signed in.
+        if user.has_password and not verify_password(user.password_hash, current_password):
             raise InvalidCurrentPasswordError("Current password is incorrect.")
         validate_password_strength(new_password, min_length=self._settings.password_min_length)
-        if current_password == new_password:
+        if user.has_password and current_password == new_password:
             raise ValidationError(
                 "The new password must be different from the current password.",
                 details={"field": "new_password"},
@@ -55,7 +57,7 @@ class AccountService:
         return user
 
     def delete_account(self, user: User, *, password: str) -> None:
-        if not verify_password(user.password_hash, password):
+        if user.has_password and not verify_password(user.password_hash, password):
             raise InvalidCurrentPasswordError("Current password is incorrect.")
         # The admin panel refuses to delete the last administrator; self-deletion must too,
         # or the installation is left without anyone who can manage it.

@@ -78,6 +78,7 @@ class UserRepository:
 
     def set_password_hash(self, user: User, password_hash: str) -> None:
         user.password_hash = password_hash
+        user.has_password = True  # e.g. a Google account that now also has a password
 
     def set_active(self, user: User, *, is_active: bool) -> None:
         user.is_active = is_active

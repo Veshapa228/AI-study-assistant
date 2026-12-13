@@ -3,6 +3,7 @@ import { ApiError } from '../api/client.js';
 import { detectLanguage, getLanguage, setLanguage, t } from '../i18n/index.js';
 import { mountAuthShell, passwordProblem, setBusy } from '../components/auth-shell.js';
 import { errorMessage, serverPasswordMessage } from '../utils/errors.js';
+import { mountGoogleButton } from '../components/google-button.js';
 
 setLanguage(detectLanguage());
 mountAuthShell({ titleKey: 'auth.registerDocumentTitle' });
@@ -101,6 +102,7 @@ function showSuccess(text) {
 
 async function init() {
   await redirectIfAuthenticated();
+  void mountGoogleButton(document.getElementById('google-signin'));
 }
 
 form.addEventListener('submit', async (event) => {

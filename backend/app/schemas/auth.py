@@ -52,6 +52,8 @@ class UserResponse(BaseModel):
     email: str
     display_name: str
     username: str | None = None
+    has_password: bool = True
+    google_linked: bool = False
     role: str
     ui_language: str
     email_verified_at: datetime | None
@@ -72,7 +74,8 @@ class SessionResponse(BaseModel):
 
 
 class ChangePasswordRequest(BaseModel):
-    current_password: str = Field(min_length=1, max_length=128)
+    # Empty for accounts created with Google that have no password yet.
+    current_password: str = Field(default="", max_length=128)
     new_password: str = Field(min_length=1, max_length=128)
 
 
@@ -82,7 +85,7 @@ class UpdateProfileRequest(BaseModel):
 
 
 class DeleteAccountRequest(BaseModel):
-    password: str = Field(min_length=1, max_length=128)
+    password: str = Field(default="", max_length=128)
 
 
 class AdminUserListResponse(BaseModel):
@@ -105,3 +108,24 @@ class AdminUsageResponse(BaseModel):
     users_active: int
     users_verified: int
     users_admin: int
+
+
+class GoogleConfigResponse(BaseModel):
+    enabled: bool
+
+
+class GooglePendingResponse(BaseModel):
+    email: str
+    display_name: str
+    suggested_username: str
+
+
+class GoogleCompleteRequest(BaseModel):
+    username: str = Field(max_length=40)
+    accept_terms: bool = False
+    ui_language: Literal["en", "ka"] = "en"
+
+
+class GoogleCompleteResponse(BaseModel):
+    user: UserResponse
+    next: str

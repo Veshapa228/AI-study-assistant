@@ -12,7 +12,9 @@ from app.security.cookies import cookie_common_kwargs, csrf_cookie_name, session
 
 
 def user_response(user: Any) -> UserResponse:
-    return UserResponse.model_validate(user)
+    response = UserResponse.model_validate(user)
+    response.google_linked = bool(getattr(user, "google_sub", None))
+    return response
 
 
 def set_auth_cookies(
