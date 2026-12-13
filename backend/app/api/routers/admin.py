@@ -12,6 +12,7 @@ from app.api.routers.messages import message_out, public_user
 from app.application.messages import MessageModerationService
 from app.domain.enums import UserRole
 from app.schemas.auth import (
+    AdminBanRequest,
     AdminSetActiveRequest,
     AdminSetRoleRequest,
     AdminUsageResponse,
@@ -53,6 +54,19 @@ def set_active(
     session: DbSessionDep,
 ) -> UserResponse:
     user = admin_service.set_active(actor=auth.user, target_id=user_id, is_active=body.is_active)
+    session.commit()
+    return user_response(user)
+
+
+@router.post("/users/{user_id}/ban", response_model=UserResponse)
+def ban_user(
+    user_id: UUID,
+    body: AdminBanRequest,
+    auth: AdminAuthDep,
+    admin_service: AdminServiceDep,
+    session: DbSessionDep,
+) -> UserResponse:
+    user = admin_service.ban(actor=auth.user, target_id=user_id, days=body.days)
     session.commit()
     return user_response(user)
 
@@ -107,9 +121,26 @@ def list_message_reports(_auth: AdminAuthDep, session: DbSessionDep) -> MessageR
 
 @router.post("/message-reports/{report_id}/resolve", status_code=status.HTTP_204_NO_CONTENT)
 def resolve_message_report(
-    report_id: UUID, body: ResolveReportIn, _auth: AdminAuthDep, session: DbSessionDep
+    report_id: UUID,
+    body: ResolveReportIn,
+    auth: AdminAuthDep,
+    admin_service: AdminServiceDep,
+    session: DbSessionDep,
+    storage: StorageDep,
 ) -> None:
-    MessageModerationService(session).resolve(
-        report_id, delete_message=body.action == "delete_message"
-    )
+    moderation = MessageModerationService(session)
+    if body.action == "delete_account":
+        # Deleting the sender removes their messages, and with them every report about them.
+        sender_id = moderation.sender_id(report_id)
+        admin_service.delete_user(actor=auth.user, target_id=sender_id)
+        session.commit()
+        storage.delete_all_for_user(sender_id)
+        return
+    if body.action == "ban_sender":
+        admin_service.ban(
+            actor=auth.user, target_id=moderation.sender_id(report_id), days=body.ban_days
+        )
+        moderation.resolve(report_id, delete_message=True, resolution="banned")
+    else:
+        moderation.resolve(report_id, delete_message=body.action == "delete_message")
     session.commit()

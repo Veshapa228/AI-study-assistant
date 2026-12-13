@@ -269,16 +269,20 @@ class MessageService:
     def _notify_recipient(
         self, thread: DirectThread, sender: User, recipient_id: uuid.UUID, now: datetime
     ) -> None:
-        """One bell entry per conversation: a new message refreshes the unread entry."""
+        """One bell entry per conversation, counting the messages since it was last read."""
         existing = self._session.scalar(
-            select(Notification).where(
+            select(Notification)
+            .where(
                 Notification.user_id == recipient_id,
                 Notification.event_type == NotificationEventType.MESSAGE_RECEIVED.value,
                 Notification.resource_id == thread.id,
-                Notification.read_at.is_(None),
             )
+            .order_by(Notification.created_at.desc())
+            .limit(1)
         )
         if existing is not None:
+            existing.event_count = existing.event_count + 1 if existing.read_at is None else 1
+            existing.read_at = None
             existing.created_at = now
             existing.resource_title = sender.display_name[:200]
             return
@@ -501,12 +505,24 @@ class MessageModerationService:
             or 0
         )
 
-    def resolve(self, report_id: uuid.UUID, *, delete_message: bool) -> None:
+    def sender_id(self, report_id: uuid.UUID) -> uuid.UUID:
+        """Who wrote the reported message."""
+        report = self._session.get(MessageReport, report_id)
+        if report is None or report.resolved_at is not None:
+            raise NotFoundError("Report not found.")
+        message = self._session.get(DirectMessage, report.message_id)
+        if message is None:
+            raise NotFoundError("Report not found.")
+        return message.sender_id
+
+    def resolve(
+        self, report_id: uuid.UUID, *, delete_message: bool, resolution: str | None = None
+    ) -> None:
         report = self._session.get(MessageReport, report_id)
         if report is None or report.resolved_at is not None:
             raise NotFoundError("Report not found.")
         now = datetime.now(UTC)
-        resolution = "deleted" if delete_message else "dismissed"
+        resolution = resolution or ("deleted" if delete_message else "dismissed")
         if delete_message:
             message = self._session.get(DirectMessage, report.message_id)
             if message is not None and message.deleted_at is None:

@@ -52,6 +52,8 @@ class User(TimestampMixin, Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(20), nullable=False, default=UserRole.USER.value)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # A temporary ban: the account cannot sign in until then. A permanent ban is is_active=False.
+    banned_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ui_language: Mapped[str] = mapped_column(
         String(5),
         nullable=False,

@@ -30,6 +30,11 @@ const KINDS = {
 };
 const DEFAULT_KIND = { icon: 'notifications', tone: 'primary' };
 
+/** Counts above 9 show as "9+", like other messaging apps. */
+function countLabel(count) {
+  return count > 9 ? '9+' : String(count);
+}
+
 function startOfDay(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
@@ -95,7 +100,12 @@ export function mountNotificationsPanel(mountPoint) {
   /** The message with the person's name or the item's title in bold. */
   function messageFor(item) {
     const marker = '\u0000';
-    const template = t(`notif.event.${item.event_type}`, { title: marker });
+    const count = item.count ?? 1;
+    const key =
+      count > 1 && item.event_type === 'message_received'
+        ? 'notif.event.message_received_many'
+        : `notif.event.${item.event_type}`;
+    const template = t(key, { title: marker, count: countLabel(count) });
     const title = item.resource_title || t('notif.untitled');
     const [before, after = ''] = template.split(marker);
     return [before, el('strong', { text: title }), after].filter((part) => part !== '');
@@ -155,6 +165,13 @@ export function mountNotificationsPanel(mountPoint) {
         [
           el('span', { className: `notif-item__icon notif-item__icon--${kind.tone}` }, [
             icon(kind.icon, 'icon--sm'),
+            (entry.count ?? 1) > 1
+              ? el('span', {
+                  className: 'notif-item__count',
+                  attrs: { 'aria-hidden': 'true' },
+                  text: countLabel(entry.count),
+                })
+              : null,
           ]),
           el('span', { className: 'notif-item__body' }, [
             el('span', { className: 'notif-item__text' }, messageFor(entry)),

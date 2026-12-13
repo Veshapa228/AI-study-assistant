@@ -17,6 +17,7 @@ class NotificationOut(BaseModel):
     href: str | None
     read_at: datetime | None
     created_at: datetime
+    count: int = 1
 
 
 class NotificationListOut(BaseModel):

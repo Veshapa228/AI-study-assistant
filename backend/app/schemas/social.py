@@ -168,4 +168,6 @@ class MessageReportListOut(BaseModel):
 
 
 class ResolveReportIn(BaseModel):
-    action: Literal["dismiss", "delete_message"]
+    action: Literal["dismiss", "delete_message", "ban_sender", "delete_account"]
+    # For ban_sender: 1, 7 or 30 days; leave out for a permanent ban.
+    ban_days: Literal[1, 7, 30] | None = None

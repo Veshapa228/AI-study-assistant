@@ -30,6 +30,7 @@ def _out(row: Notification) -> NotificationOut:
         href=row.href,
         read_at=row.read_at,
         created_at=row.created_at,
+        count=row.event_count,
     )
 
 
