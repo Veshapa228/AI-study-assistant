@@ -54,8 +54,23 @@ class UsageQuotaService:
             )
 
     def ensure_global_daily_chat_quota(self) -> None:
-        """Site-wide UTC daily safety net (all users). Limit 0 disables the check."""
-        limit = self._settings.chat_global_daily_token_limit
+        """Site-wide UTC daily safety net for AI chat and generation (all users)."""
+        self._ensure_global_daily(
+            quota="chat_global_daily",
+            operations=CHAT_OPERATIONS,
+            limit=self._settings.chat_global_daily_token_limit,
+        )
+
+    def ensure_global_daily_embedding_quota(self) -> None:
+        """Site-wide UTC daily safety net for document processing and search (all users)."""
+        self._ensure_global_daily(
+            quota="embedding_global_daily",
+            operations=EMBED_OPERATIONS,
+            limit=self._settings.embedding_global_daily_token_limit,
+        )
+
+    def _ensure_global_daily(self, *, quota: str, operations: frozenset[str], limit: int) -> None:
+        """Refuse once today's usage across all users reaches the limit. 0 disables it."""
         if limit <= 0:
             return
         day_start = self._day_start()
@@ -64,7 +79,7 @@ class UsageQuotaService:
                 select(
                     func.coalesce(func.sum(LlmUsage.input_tokens + LlmUsage.output_tokens), 0)
                 ).where(
-                    LlmUsage.operation.in_(CHAT_OPERATIONS),
+                    LlmUsage.operation.in_(operations),
                     LlmUsage.created_at >= day_start,
                 )
             )
@@ -72,10 +87,10 @@ class UsageQuotaService:
         )
         if used >= limit:
             raise UsageQuotaExceededError(
-                "დღევანდელი ლიმიტი ამოიწურა, სცადეთ ხვალ. "
                 "Today's site-wide AI limit is reached; please try again tomorrow.",
                 details={
-                    "quota": "chat_global_daily",
+                    "reason": "site_daily_limit",
+                    "quota": quota,
                     "used": used,
                     "limit": limit,
                     "period_start": day_start.isoformat(),
@@ -84,6 +99,7 @@ class UsageQuotaService:
 
     def ensure_embedding_quota(self, user_id: uuid.UUID) -> None:
         self._lock_user(user_id)
+        self.ensure_global_daily_embedding_quota()
         status = self.embedding_status(user_id)
         if status.used >= status.limit:
             raise UsageQuotaExceededError(

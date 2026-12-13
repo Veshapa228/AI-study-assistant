@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.application.processing import QUOTA_FAILED_CODE, DocumentProcessor
+from app.application.processing import QUOTA_FAILED_CODE, SITE_LIMIT_FAILED_CODE, DocumentProcessor
 from app.config.settings import Settings
 from app.data.models.usage import LlmUsage
 from app.main import create_app
@@ -240,3 +242,41 @@ def test_document_processing_fails_when_embedding_quota_exhausted(
     document = _process(user_a, upload.json()["id"])
     assert document["status"] == "failed"
     assert document["error_code"] == QUOTA_FAILED_CODE
+
+
+def _used_today(app: FastAPI, operation: str) -> int:
+    day = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    with app.state.database.session_factory() as session:
+        return int(
+            session.scalar(
+                select(
+                    func.coalesce(func.sum(LlmUsage.input_tokens + LlmUsage.output_tokens), 0)
+                ).where(LlmUsage.operation == operation, LlmUsage.created_at >= day)
+            )
+            or 0
+        )
+
+
+def test_site_wide_daily_document_limit(
+    user_a: UserClient, user_b: UserClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Once everyone together reaches today's cap, nobody's documents are processed."""
+    assert user_b.user_id is not None
+    limit = _used_today(app, "embed") + 500
+    monkeypatch.setattr(
+        app.state,
+        "settings",
+        app.state.settings.model_copy(update={"embedding_global_daily_token_limit": limit}),
+    )
+    _add_usage(app, user_b.user_id, operation="embed", tokens=500)  # someone else's usage
+
+    subject = _create_subject(user_a, f"SiteCap {uuid.uuid4().hex[:6]}")
+    upload = user_a.post(
+        "/api/v1/documents",
+        data={"subject_id": subject["id"]},
+        files={"file": ("cap.pdf", build_pdf("Site cap topic."), "application/pdf")},
+    )
+    assert upload.status_code == 201
+    document = _process(user_a, upload.json()["id"])
+    assert document["status"] == "failed"
+    assert document["error_code"] == SITE_LIMIT_FAILED_CODE

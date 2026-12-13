@@ -758,4 +758,8 @@ export default {
   'auth.bannedUntil': 'This account is banned until {date}.',
   'error.reason.account_banned': 'This account is temporarily banned. Try again later.',
   'error.reason.ban_admin': 'Remove administrator access before banning this account.',
+  'error.reason.site_daily_limit':
+    "Today's AI limit for the whole site is reached. Please try again tomorrow.",
+  'error.SITE_DAILY_LIMIT':
+    "Today's limit for processing documents is reached. Retry this document tomorrow.",
 };

@@ -47,6 +47,8 @@ from app.domain.exceptions import (
 
 QUOTA_FAILED_CODE = "USAGE_QUOTA_EXCEEDED"
 QUOTA_FAILED_MESSAGE = "Monthly embedding limit reached. Indexing is paused until the quota resets."
+SITE_LIMIT_FAILED_CODE = "SITE_DAILY_LIMIT"
+SITE_LIMIT_FAILED_MESSAGE = "Today's site-wide limit for processing documents is reached."
 
 logger = logging.getLogger(__name__)
 
@@ -121,8 +123,11 @@ class DocumentProcessor:
                 "Document extraction timed out. Try a smaller file or retry later.",
             )
             return True
-        except UsageQuotaExceededError:
-            self._fail(claimed, QUOTA_FAILED_CODE, QUOTA_FAILED_MESSAGE)
+        except UsageQuotaExceededError as exc:
+            if exc.details.get("reason") == "site_daily_limit":
+                self._fail(claimed, SITE_LIMIT_FAILED_CODE, SITE_LIMIT_FAILED_MESSAGE)
+            else:
+                self._fail(claimed, QUOTA_FAILED_CODE, QUOTA_FAILED_MESSAGE)
             return True
         except ServiceUnavailableError as exc:
             logger.warning(
