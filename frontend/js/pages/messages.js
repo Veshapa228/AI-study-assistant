@@ -21,6 +21,7 @@ import {
 import { getLanguage, t } from '../i18n/index.js';
 import { el, icon, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
+import { askText, confirmAction, showNotice } from '../components/confirm-dialog.js';
 
 const THREAD_POLL_MS = 3000;
 const LIST_POLL_MS = 10_000;
@@ -254,7 +255,8 @@ function replaceMessage(message) {
 }
 
 async function removeMessage(message) {
-  if (!window.confirm(t('messages.deleteConfirm'))) return;
+  if (!(await confirmAction(t('messages.deleteConfirm'), { confirmLabel: t('common.delete') })))
+    return;
   try {
     replaceMessage(await deleteMessage(message.id));
   } catch (error) {
@@ -263,11 +265,13 @@ async function removeMessage(message) {
 }
 
 async function report(message) {
-  const reason = window.prompt(t('messages.reportPrompt'));
+  const reason = await askText(t('messages.reportPrompt'), {
+    confirmLabel: t('messages.reportSubmit'),
+  });
   if (reason === null) return;
   try {
     await reportMessage(message.id, reason.trim());
-    window.alert(t('messages.reported'));
+    void showNotice(t('messages.reported'));
   } catch (error) {
     showError(errorMessage(error));
   }

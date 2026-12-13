@@ -22,6 +22,7 @@ import { chatDockAvailable, openChat } from '../components/chat-dock.js';
 import { t } from '../i18n/index.js';
 import { el, icon, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
+import { confirmAction } from '../components/confirm-dialog.js';
 
 const errorEl = document.getElementById('friends-error');
 const inviteInput = document.getElementById('invite-link');
@@ -121,7 +122,10 @@ copyInviteButton.addEventListener('click', async () => {
 });
 
 resetInviteButton.addEventListener('click', async () => {
-  if (!window.confirm(t('friends.newLinkConfirm'))) return;
+  const ok = await confirmAction(t('friends.newLinkConfirm'), {
+    confirmLabel: t('friends.newLink'),
+  });
+  if (!ok) return;
   await act(
     resetInviteButton,
     async () => {
@@ -298,12 +302,18 @@ function renderFriends() {
           },
           [icon('chat', 'icon--sm'), el('span', { text: t('friends.message') })],
         ),
-        smallButton(t('friends.remove'), 'secondary', (button) => {
-          if (!window.confirm(t('friends.removeConfirm', { name: user.display_name }))) return;
+        smallButton(t('friends.remove'), 'secondary', async (button) => {
+          const ok = await confirmAction(t('friends.removeConfirm', { name: user.display_name }), {
+            confirmLabel: t('friends.remove'),
+          });
+          if (!ok) return;
           return act(button, () => removeFriendship(id));
         }),
-        smallButton(t('friends.block'), 'secondary', (button) => {
-          if (!window.confirm(t('friends.blockConfirm', { name: user.display_name }))) return;
+        smallButton(t('friends.block'), 'secondary', async (button) => {
+          const ok = await confirmAction(t('friends.blockConfirm', { name: user.display_name }), {
+            confirmLabel: t('friends.block'),
+          });
+          if (!ok) return;
           return act(button, () => blockUser(user.id));
         }),
       ]),

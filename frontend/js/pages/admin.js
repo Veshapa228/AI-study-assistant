@@ -5,6 +5,7 @@ import { mountAppShell } from '../components/app-shell.js';
 import { t } from '../i18n/index.js';
 import { el, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
+import { confirmAction } from '../components/confirm-dialog.js';
 
 const PAGE_SIZE = 20;
 
@@ -125,7 +126,12 @@ function renderTable(users) {
       if (user.is_active) {
         actions.append(
           actionButton('admin.disable', async () => {
-            if (!window.confirm(t('admin.confirmDisable'))) return;
+            if (
+              !(await confirmAction(t('admin.confirmDisable'), {
+                confirmLabel: t('admin.disable'),
+              }))
+            )
+              return;
             try {
               await setUserActive(user.id, false);
               await refreshUsers();
@@ -139,7 +145,11 @@ function renderTable(users) {
       } else {
         actions.append(
           actionButton('admin.enable', async () => {
-            if (!window.confirm(t('admin.confirmEnable'))) return;
+            const ok = await confirmAction(t('admin.confirmEnable'), {
+              confirmLabel: t('admin.enable'),
+              danger: false,
+            });
+            if (!ok) return;
             try {
               await setUserActive(user.id, true);
               await refreshUsers();
@@ -155,7 +165,10 @@ function renderTable(users) {
       if (user.role === 'admin') {
         actions.append(
           actionButton('admin.demoteAdmin', async () => {
-            if (!window.confirm(t('admin.confirmDemote'))) return;
+            const ok = await confirmAction(t('admin.confirmDemote'), {
+              confirmLabel: t('admin.demoteAdmin'),
+            });
+            if (!ok) return;
             try {
               await setUserRole(user.id, 'user');
               await refreshUsers();
@@ -169,7 +182,11 @@ function renderTable(users) {
       } else {
         actions.append(
           actionButton('admin.promoteAdmin', async () => {
-            if (!window.confirm(t('admin.confirmPromote'))) return;
+            const ok = await confirmAction(t('admin.confirmPromote'), {
+              confirmLabel: t('admin.promoteAdmin'),
+              danger: false,
+            });
+            if (!ok) return;
             try {
               await setUserRole(user.id, 'admin');
               await refreshUsers();
@@ -184,7 +201,10 @@ function renderTable(users) {
 
       actions.append(
         actionButton('admin.deleteUser', async () => {
-          if (!window.confirm(t('admin.confirmDelete'))) return;
+          if (
+            !(await confirmAction(t('admin.confirmDelete'), { confirmLabel: t('common.delete') }))
+          )
+            return;
           try {
             await deleteUser(user.id);
             if (pager.offset > 0 && pager.offset >= pager.total - 1) {
