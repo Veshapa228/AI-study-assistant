@@ -662,4 +662,9 @@ export default {
   'compete.newCompetition': 'ახალი შეჯიბრი',
   'compete.cancelledTitle': 'შეჯიბრი გაუქმდა',
   'compete.cancelledText': 'მასპინძელმა გააუქმა, ან დროულად არავინ დაიწყო.',
+  'notif.event.message_received': 'ახალი შეტყობინება: {title}',
+  'messages.toastRegion': 'ახალი შეტყობინებები',
+  'messages.toastMore': '+{count} კიდევ',
+  'messages.toastClose': 'დახურვა',
+  'auth.usernameLabel': 'მომხმარებლის სახელი',
 };

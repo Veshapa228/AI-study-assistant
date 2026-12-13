@@ -108,6 +108,7 @@ class NotificationEventType(StrEnum):
     FRIEND_ACCEPTED = "friend_accepted"
     ITEM_SHARED = "item_shared"
     COMPETITION_INVITE = "competition_invite"
+    MESSAGE_RECEIVED = "message_received"
 
 
 class FriendshipStatus(StrEnum):

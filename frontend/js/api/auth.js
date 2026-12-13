@@ -10,10 +10,10 @@ export async function login(email, password) {
   return apiRequest('/auth/login', { method: 'POST', body: { email, password } });
 }
 
-export async function register({ email, password, display_name, ui_language }) {
+export async function register({ email, password, display_name, username, ui_language }) {
   return apiRequest('/auth/register', {
     method: 'POST',
-    body: { email, password, display_name, ui_language },
+    body: { email, password, display_name, username, ui_language },
   });
 }
 

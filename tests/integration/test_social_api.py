@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from app.config.settings import Settings
 from app.main import create_app
 from tests.integration.test_documents_api import UserClient
-from tests.integration.test_study_tools_api import _ready_subject_document, _sign_in
+from tests.integration.test_study_tools_api import PASSWORD, _ready_subject_document, _sign_in
 
 pytestmark = pytest.mark.integration
 
@@ -260,3 +260,29 @@ def test_share_copies_and_isolation(alice: UserClient, bob: UserClient, carol: U
     share_id = bob.get("/api/v1/social/shares").json()["items"][0]["id"]
     assert bob.delete(f"/api/v1/social/shares/{share_id}").status_code == 204
     assert bob.get("/api/v1/social/shares").json()["items"] == []
+
+
+def test_username_can_be_chosen_when_registering(app: FastAPI, alice: UserClient) -> None:
+    taken = _username(alice, "taken")
+    with UserClient(app) as client:
+        base = {"password": PASSWORD, "display_name": "New Person"}
+        clash = client.post(
+            "/api/v1/auth/register",
+            json={**base, "email": f"a-{uuid.uuid4().hex[:8]}@example.com", "username": taken},
+        )
+        assert clash.status_code == 409
+        assert clash.json()["error"]["details"]["reason"] == "username_taken"
+        bad = client.post(
+            "/api/v1/auth/register",
+            json={**base, "email": f"b-{uuid.uuid4().hex[:8]}@example.com", "username": "1x"},
+        )
+        assert bad.status_code == 422
+        assert bad.json()["error"]["details"]["field"] == "username"
+        name = f"new_{uuid.uuid4().hex[:8]}"
+        ok = client.post(
+            "/api/v1/auth/register",
+            json={**base, "email": f"c-{uuid.uuid4().hex[:8]}@example.com", "username": f"@{name}"},
+        )
+        assert ok.status_code == 201, ok.text
+    found = alice.get("/api/v1/social/users/search", params={"q": name}).json()["items"]
+    assert [u["username"] for u in found] == [name]

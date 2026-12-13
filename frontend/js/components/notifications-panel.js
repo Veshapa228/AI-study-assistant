@@ -192,6 +192,9 @@ export function mountNotificationsPanel(mountPoint) {
     if (open) void renderPanel();
   });
 
+  // A new direct message also adds an entry to the bell.
+  document.addEventListener('app:newmessage', () => void refreshUnread());
+
   void refreshUnread();
   // Faster than once a minute so long document processing updates the badge sooner.
   window.setInterval(() => {

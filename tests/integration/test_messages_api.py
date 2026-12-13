@@ -142,3 +142,30 @@ def test_report_and_admin_review(app: FastAPI, alice: UserClient, bob: UserClien
     assert resolved.status_code == 204
     assert bob.get("/api/v1/admin/message-reports").json()["items"] == []
     assert alice.get(f"{API}/threads/{thread_id}/messages").json()["items"][0]["deleted"] is True
+
+
+def test_messages_show_in_the_bell_once_per_conversation(
+    alice: UserClient, bob: UserClient
+) -> None:
+    _befriend(alice, bob)
+    thread = _thread(alice, bob)
+    for body in ("hi", "are you there?"):
+        assert (
+            alice.post(f"{API}/threads/{thread}/messages", json={"body": body}).status_code == 201
+        )
+
+    def message_notes(client: UserClient) -> list[dict]:  # type: ignore[type-arg]
+        items = client.get("/api/v1/notifications").json()["items"]
+        return [i for i in items if i["event_type"] == "message_received"]
+
+    notes = message_notes(bob)
+    assert len(notes) == 1  # two messages, one entry
+    assert notes[0]["href"] == f"/messages.html?thread={thread}"
+    assert notes[0]["read_at"] is None
+    assert message_notes(alice) == []  # your own messages never notify you
+
+    # Reading the conversation clears the entry; the next message makes a fresh one.
+    assert bob.post(f"{API}/threads/{thread}/read").status_code == 204
+    assert all(n["read_at"] is not None for n in message_notes(bob))
+    alice.post(f"{API}/threads/{thread}/messages", json={"body": "ping"})
+    assert sum(n["read_at"] is None for n in message_notes(bob)) == 1

@@ -58,6 +58,7 @@ def register(
         password=body.password,
         display_name=body.display_name,
         ui_language=UiLanguage(body.ui_language),
+        username=body.username,
     )
     session.commit()
     return RegisterResponse(

@@ -13,6 +13,8 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
     display_name: str = Field(min_length=1, max_length=100)
+    # Optional for API clients; the registration page always asks for one.
+    username: str | None = Field(default=None, max_length=40)
     ui_language: Literal["en", "ka"] = "en"
 
 

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -25,6 +26,7 @@ from app.domain.exceptions import (
     ServiceUnavailableError,
     ValidationError,
 )
+from app.domain.usernames import normalize_username
 from app.email.sender import EmailMessage, EmailSender
 from app.email.templates import password_reset_email, verification_email
 from app.security.emails import normalize_email
@@ -76,6 +78,7 @@ class AuthService:
         password: str,
         display_name: str,
         ui_language: UiLanguage = UiLanguage.EN,
+        username: str | None = None,
     ) -> User:
         cleaned_name = display_name.strip()
         if not cleaned_name or len(cleaned_name) > 100:
@@ -84,10 +87,20 @@ class AuthService:
                 details={"field": "display_name"},
             )
         validate_password_strength(password, min_length=self._settings.password_min_length)
+        chosen_username = None
+        if username is not None and username.strip():
+            chosen_username = normalize_username(username)
+            taken = self._session.scalar(select(User.id).where(User.username == chosen_username))
+            if taken is not None:
+                raise ConflictError(
+                    "That username is already taken.",
+                    details={"field": "username", "reason": "username_taken"},
+                )
 
         user = User(
             email=normalize_email(email),
             display_name=cleaned_name,
+            username=chosen_username,
             password_hash=hash_password(password),
             role=UserRole.USER.value,
             ui_language=ui_language.value,
