@@ -1,0 +1,514 @@
+import { requireAuth } from '../api/auth.js';
+import {
+  deleteMessage,
+  getThread,
+  listMessages,
+  listThreads,
+  markThreadRead,
+  openThread,
+  reportMessage,
+  sendMessage,
+} from '../api/messages.js';
+import { listFriends } from '../api/social.js';
+import { mountAppShell } from '../components/app-shell.js';
+import { avatar } from '../components/share-dialog.js';
+import { getLanguage, t } from '../i18n/index.js';
+import { el, icon, setBusy } from '../utils/dom.js';
+import { errorMessage } from '../utils/errors.js';
+
+const THREAD_POLL_MS = 3000;
+const LIST_POLL_MS = 10_000;
+const MAX_LENGTH = 2000;
+
+const messenger = document.getElementById('messenger');
+const threadList = document.getElementById('thread-list');
+const threadView = document.getElementById('thread-view');
+const errorEl = document.getElementById('messages-error');
+
+let me = null;
+let threads = [];
+let friendsWithoutThread = [];
+let active = null; // { thread, messages: Map<id, msg>, lastId, firstId, hasOlder, els }
+let pollTimer = 0;
+
+function showError(message) {
+  errorEl.textContent = message;
+  errorEl.hidden = !message;
+}
+
+function timeLabel(iso) {
+  const date = new Date(iso);
+  const locale = getLanguage() === 'ka' ? 'ka-GE' : 'en-GB';
+  const sameDay = date.toDateString() === new Date().toDateString();
+  return sameDay
+    ? date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+    : date.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+}
+
+function preview(message) {
+  if (!message) return '';
+  if (message.deleted) return t('messages.deleted');
+  const mine = message.sender_id === me.id;
+  return mine ? t('messages.youPrefix', { text: message.body }) : message.body;
+}
+
+// --- thread list -------------------------------------------------------------------------
+
+function renderThreadList() {
+  const rows = threads.map((thread) => {
+    const isActive = active?.thread.id === thread.id;
+    const link = el(
+      'a',
+      {
+        className: `thread-row${isActive ? ' is-active' : ''}`,
+        attrs: { href: `/messages.html?thread=${encodeURIComponent(thread.id)}` },
+        on: {
+          click: (event) => {
+            event.preventDefault();
+            void openThreadView(thread.id, { push: true });
+          },
+        },
+      },
+      [
+        avatar(thread.user),
+        el('span', { className: 'thread-row__body' }, [
+          el('span', { className: 'thread-row__top' }, [
+            el('span', { className: 'thread-row__name', text: thread.user.display_name }),
+            thread.last_message
+              ? el('span', {
+                  className: 'thread-row__time',
+                  text: timeLabel(thread.last_message.created_at),
+                })
+              : null,
+          ]),
+          el('span', {
+            className: `thread-row__preview${thread.unread_count ? ' is-unread' : ''}`,
+            text: preview(thread.last_message),
+          }),
+        ]),
+        thread.unread_count
+          ? el('span', {
+              className: 'nav-count',
+              text: String(thread.unread_count),
+              attrs: { 'aria-label': t('messages.unreadBadge', { count: thread.unread_count }) },
+            })
+          : null,
+      ],
+    );
+    if (isActive) link.setAttribute('aria-current', 'page');
+    return el('li', {}, [link]);
+  });
+
+  const starters = friendsWithoutThread.map((friend) =>
+    el('li', {}, [
+      el(
+        'button',
+        {
+          className: 'thread-row thread-row--start',
+          attrs: { type: 'button' },
+          on: { click: () => void startWith(friend.id) },
+        },
+        [
+          avatar(friend),
+          el('span', { className: 'thread-row__body' }, [
+            el('span', { className: 'thread-row__name', text: friend.display_name }),
+            el('span', { className: 'thread-row__preview', text: t('messages.startChat') }),
+          ]),
+          icon('send', 'thread-row__start-icon'),
+        ],
+      ),
+    ]),
+  );
+
+  const children = [...rows];
+  if (starters.length) {
+    children.push(
+      el('li', { className: 'thread-list__label', text: t('messages.yourFriends') }),
+      ...starters,
+    );
+  }
+  if (!children.length) {
+    children.push(
+      el('li', { className: 'thread-list__empty' }, [
+        el('p', { text: t('messages.noFriends') }),
+        el('a', {
+          className: 'button button--primary button--sm',
+          attrs: { href: '/friends.html' },
+          text: t('share.addFriends'),
+        }),
+      ]),
+    );
+  }
+  threadList.replaceChildren(...children);
+}
+
+async function loadThreadList() {
+  const [threadData, friendData] = await Promise.all([listThreads(), listFriends()]);
+  threads = threadData.items;
+  const withThread = new Set(threads.map((thread) => thread.user.id));
+  friendsWithoutThread = friendData.friends
+    .map((entry) => entry.user)
+    .filter((user) => !withThread.has(user.id));
+  renderThreadList();
+}
+
+// --- thread view -------------------------------------------------------------------------
+
+function renderEmptyView() {
+  threadView.replaceChildren(
+    el('div', { className: 'thread-empty' }, [
+      el('span', { className: 'thread-empty__icon' }, [icon('chat')]),
+      el('h2', { text: t('messages.pickTitle') }),
+      el('p', { className: 'text-muted', text: t('messages.pickText') }),
+    ]),
+  );
+}
+
+function bubble(message) {
+  const mine = message.sender_id === me.id;
+  const actions = [];
+  if (!message.deleted) {
+    if (mine) {
+      actions.push(
+        el(
+          'button',
+          {
+            className: 'bubble__action',
+            attrs: {
+              type: 'button',
+              'aria-label': t('messages.delete'),
+              title: t('messages.delete'),
+            },
+            on: { click: () => void removeMessage(message) },
+          },
+          [icon('delete', 'icon--sm')],
+        ),
+      );
+    } else {
+      actions.push(
+        el(
+          'button',
+          {
+            className: 'bubble__action',
+            attrs: {
+              type: 'button',
+              'aria-label': t('messages.report'),
+              title: t('messages.report'),
+            },
+            on: { click: () => void report(message) },
+          },
+          [icon('flag', 'icon--sm')],
+        ),
+      );
+    }
+  }
+  return el(
+    'li',
+    {
+      className: `bubble ${mine ? 'bubble--mine' : 'bubble--theirs'}${
+        message.deleted ? ' bubble--deleted' : ''
+      }`,
+      attrs: { 'data-id': String(message.id) },
+    },
+    [
+      el('div', { className: 'bubble__body' }, [
+        el('p', {
+          className: 'bubble__text',
+          text: message.deleted ? t('messages.deleted') : message.body,
+        }),
+        el('time', {
+          className: 'bubble__time',
+          attrs: { datetime: message.created_at },
+          text: timeLabel(message.created_at),
+        }),
+      ]),
+      el('div', { className: 'bubble__actions' }, actions),
+    ],
+  );
+}
+
+function scrollToEnd() {
+  const scroller = active?.els.scroller;
+  if (scroller) scroller.scrollTop = scroller.scrollHeight;
+}
+
+function isNearEnd() {
+  const scroller = active?.els.scroller;
+  return !scroller || scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
+}
+
+function addMessages(items, { prepend = false } = {}) {
+  const fresh = items.filter((message) => !active.messages.has(message.id));
+  for (const message of items) active.messages.set(message.id, message);
+  if (!fresh.length) return 0;
+  const nodes = fresh.map(bubble);
+  if (prepend) active.els.items.prepend(...nodes);
+  else active.els.items.append(...nodes);
+  active.lastId = Math.max(active.lastId, ...fresh.map((m) => m.id));
+  active.firstId = Math.min(active.firstId, ...fresh.map((m) => m.id));
+  active.els.empty.hidden = active.messages.size > 0;
+  return fresh.length;
+}
+
+function replaceMessage(message) {
+  active.messages.set(message.id, message);
+  const node = active.els.items.querySelector(`[data-id="${message.id}"]`);
+  node?.replaceWith(bubble(message));
+}
+
+async function removeMessage(message) {
+  if (!window.confirm(t('messages.deleteConfirm'))) return;
+  try {
+    replaceMessage(await deleteMessage(message.id));
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
+async function report(message) {
+  const reason = window.prompt(t('messages.reportPrompt'));
+  if (reason === null) return;
+  try {
+    await reportMessage(message.id, reason.trim());
+    window.alert(t('messages.reported'));
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
+function buildThreadView(thread) {
+  const back = el(
+    'button',
+    {
+      className: 'icon-button messenger__back',
+      attrs: { type: 'button', 'aria-label': t('messages.back') },
+      on: {
+        click: () => {
+          closeThread();
+          window.history.pushState(null, '', '/messages.html');
+        },
+      },
+    },
+    [icon('chevron_right', 'messenger__back-icon')],
+  );
+  const header = el('header', { className: 'thread-header' }, [
+    back,
+    avatar(thread.user),
+    el('div', { className: 'thread-header__names' }, [
+      el('h2', { className: 'thread-header__name', text: thread.user.display_name }),
+      thread.user.username
+        ? el('span', { className: 'text-muted', text: `@${thread.user.username}` })
+        : null,
+    ]),
+  ]);
+
+  const older = el('button', {
+    className: 'button button--secondary button--sm thread-older',
+    attrs: { type: 'button' },
+    text: t('messages.older'),
+  });
+  older.hidden = true;
+  const list = el('ol', { className: 'bubble-list', attrs: { 'aria-label': t('messages.title') } });
+  const empty = el('p', { className: 'thread-empty__hint text-muted', text: t('messages.sayHi') });
+  const scroller = el('div', { className: 'thread-scroll' }, [older, empty, list]);
+
+  const input = el('textarea', {
+    className: 'composer__input',
+    attrs: {
+      rows: '1',
+      maxlength: String(MAX_LENGTH),
+      'aria-label': t('messages.placeholder'),
+      placeholder: t('messages.placeholder'),
+    },
+  });
+  const send = el(
+    'button',
+    {
+      className: 'button button--primary composer__send',
+      attrs: { type: 'submit', 'aria-label': t('messages.send') },
+    },
+    [icon('send')],
+  );
+  const form = el('form', { className: 'composer', attrs: { novalidate: '' } }, [input, send]);
+  const closed = el('p', { className: 'composer__closed', text: t('messages.cannotSend') });
+  form.hidden = !thread.can_send;
+  closed.hidden = thread.can_send;
+
+  const autoSize = () => {
+    input.style.height = 'auto';
+    input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
+    input.classList.toggle('is-scrollable', input.scrollHeight > 160);
+  };
+  input.addEventListener('input', autoSize);
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const body = input.value.trim();
+    if (!body || send.disabled) return;
+    showError('');
+    setBusy(send, true);
+    try {
+      const message = await sendMessage(thread.id, body);
+      input.value = '';
+      autoSize();
+      addMessages([message]);
+      scrollToEnd();
+      void loadThreadList();
+    } catch (error) {
+      showError(errorMessage(error));
+    } finally {
+      setBusy(send, false);
+      input.focus();
+    }
+  });
+
+  older.addEventListener('click', async () => {
+    setBusy(older, true);
+    try {
+      const previousHeight = scroller.scrollHeight;
+      const data = await listMessages(thread.id, { before: active.firstId });
+      addMessages(data.items, { prepend: true });
+      active.hasOlder = data.items.length >= 50;
+      older.hidden = !active.hasOlder;
+      scroller.scrollTop = scroller.scrollHeight - previousHeight;
+    } catch (error) {
+      showError(errorMessage(error));
+    } finally {
+      setBusy(older, false);
+    }
+  });
+
+  threadView.replaceChildren(header, scroller, closed, form);
+  return { scroller, items: list, input, older, empty };
+}
+
+function closeThread() {
+  window.clearInterval(pollTimer);
+  active = null;
+  messenger.classList.remove('is-thread-open');
+  renderEmptyView();
+  renderThreadList();
+}
+
+async function markRead() {
+  if (!active) return;
+  try {
+    await markThreadRead(active.thread.id);
+    document.dispatchEvent(new Event('app:unreadchange'));
+  } catch {
+    // Marking read again on the next poll is enough.
+  }
+}
+
+async function poll() {
+  if (!active || document.hidden) return;
+  const threadId = active.thread.id;
+  try {
+    const data = await listMessages(threadId, { after: active.lastId });
+    if (active?.thread.id !== threadId) return;
+    const stick = isNearEnd();
+    const added = addMessages(data.items);
+    if (added) {
+      if (stick) scrollToEnd();
+      if (data.items.some((m) => m.sender_id !== me.id)) void markRead();
+    }
+  } catch {
+    // Network hiccup: try again on the next tick.
+  }
+}
+
+async function openThreadView(threadId, { push = false } = {}) {
+  showError('');
+  window.clearInterval(pollTimer);
+  let thread;
+  try {
+    thread = await getThread(threadId);
+  } catch (error) {
+    showError(errorMessage(error));
+    return;
+  }
+  const els = buildThreadView(thread);
+  active = {
+    thread,
+    messages: new Map(),
+    lastId: 0,
+    firstId: Number.MAX_SAFE_INTEGER,
+    hasOlder: false,
+    els,
+  };
+  messenger.classList.add('is-thread-open');
+  if (push)
+    window.history.pushState(null, '', `/messages.html?thread=${encodeURIComponent(threadId)}`);
+
+  const data = await listMessages(threadId);
+  addMessages(data.items);
+  active.hasOlder = data.items.length >= 50;
+  els.older.hidden = !active.hasOlder;
+  scrollToEnd();
+  renderThreadList();
+  if (thread.unread_count) {
+    await markRead();
+    void loadThreadList();
+  }
+  if (thread.can_send) els.input.focus();
+  pollTimer = window.setInterval(poll, THREAD_POLL_MS);
+}
+
+async function startWith(userId) {
+  showError('');
+  try {
+    const thread = await openThread(userId);
+    await openThreadView(thread.id, { push: true });
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
+async function routeFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const threadId = params.get('thread');
+  const userId = params.get('user');
+  if (userId) {
+    try {
+      const thread = await openThread(userId);
+      window.history.replaceState(
+        null,
+        '',
+        `/messages.html?thread=${encodeURIComponent(thread.id)}`,
+      );
+      await openThreadView(thread.id);
+    } catch (error) {
+      showError(errorMessage(error));
+      renderEmptyView();
+    }
+  } else if (threadId) {
+    await openThreadView(threadId);
+  } else {
+    closeThread();
+  }
+}
+
+window.addEventListener('popstate', () => void routeFromUrl());
+document.addEventListener('visibilitychange', () => void poll());
+document.addEventListener('app:languagechange', () => {
+  renderThreadList();
+  if (active) void openThreadView(active.thread.id);
+  else renderEmptyView();
+});
+
+me = await requireAuth();
+mountAppShell({ activeNav: 'messages', titleKey: 'messages.documentTitle', user: me });
+try {
+  await loadThreadList();
+  await routeFromUrl();
+} catch (error) {
+  showError(errorMessage(error));
+}
+window.setInterval(() => {
+  if (!document.hidden) void loadThreadList().catch(() => {});
+}, LIST_POLL_MS);

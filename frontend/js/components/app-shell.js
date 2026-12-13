@@ -2,6 +2,7 @@
 // navigation drawer (smaller screens), language picker and theme toggle. Pages contain empty <aside id="app-sidebar"> and
 // <header id="app-topbar"> landmarks; this module fills them, so navigation is defined once.
 
+import { getUnreadMessageCount } from '../api/messages.js';
 import { logout } from '../api/auth.js';
 import { mountGlobalSearch } from './global-search.js';
 import { mountNotificationsPanel } from './notifications-panel.js';
@@ -17,12 +18,43 @@ const NAV_ITEMS = [
   { id: 'notes', href: '/notes.html', icon: 'description' },
   { id: 'quizzes', href: '/quizzes.html', icon: 'quiz' },
   { id: 'flashcards', href: '/flashcards.html', icon: 'style' },
+  { id: 'friends', href: '/friends.html', icon: 'group' },
+  { id: 'messages', href: '/messages.html', icon: 'chat', countId: 'messages' },
 ];
 const ACCOUNT_ITEM = { id: 'account', href: '/account.html', icon: 'account_circle' };
 const ADMIN_ITEM = { id: 'admin', href: '/admin.html', icon: 'dns' };
 
 // Matches the CSS breakpoint where navigation moves from the drawer to the top bar.
 const wideScreen = window.matchMedia('(min-width: 1024px)');
+
+/** Small unread counter next to a navigation item; filled in by watchUnreadMessages(). */
+function navCount(id) {
+  return el('span', { className: 'nav-count', attrs: { 'data-nav-count': id, hidden: '' } });
+}
+
+const UNREAD_POLL_MS = 30_000;
+
+/** Keep the Messages counter current; pages may call refresh() after reading a thread. */
+function watchUnreadMessages() {
+  const update = async () => {
+    if (document.hidden) return;
+    let count;
+    try {
+      count = (await getUnreadMessageCount()).unread_count;
+    } catch {
+      return; // keep the last value if a poll fails
+    }
+    for (const badge of document.querySelectorAll('[data-nav-count="messages"]')) {
+      badge.hidden = count === 0;
+      badge.textContent = count > 99 ? '99+' : String(count);
+      badge.setAttribute('aria-label', t('messages.unreadBadge', { count }));
+    }
+  };
+  void update();
+  window.setInterval(update, UNREAD_POLL_MS);
+  document.addEventListener('visibilitychange', () => void update());
+  document.addEventListener('app:unreadchange', () => void update());
+}
 
 function navItem(item, activeId) {
   const label = el('span', {
@@ -52,15 +84,21 @@ function navItem(item, activeId) {
   const link = el('a', { className: 'nav-link', attrs }, [
     icon(isActive ? (item.activeIcon ?? item.icon) : item.icon),
     label,
+    item.countId ? navCount(item.countId) : null,
   ]);
   return el('li', {}, [link]);
 }
 
 /** One pill tab in the desktop navigation row. */
 function topNavItem(item, activeId) {
-  const attrs = { href: item.href, 'data-i18n': `nav.${item.id}` };
+  const attrs = { href: item.href };
   if (item.id === activeId) attrs['aria-current'] = 'page';
-  return el('li', {}, [el('a', { className: 'topnav__link', attrs })]);
+  return el('li', {}, [
+    el('a', { className: 'topnav__link', attrs }, [
+      el('span', { attrs: { 'data-i18n': `nav.${item.id}` } }),
+      item.countId ? navCount(item.countId) : null,
+    ]),
+  ]);
 }
 
 function createBrand() {
@@ -273,4 +311,5 @@ export function mountAppShell({ activeNav, titleKey, user = null }) {
 
   translatePage();
   followSystemTheme();
+  if (user) watchUnreadMessages();
 }

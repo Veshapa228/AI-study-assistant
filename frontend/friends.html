@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Friends — StudyMint</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/friends.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+    <div class="app">
+      <aside
+        id="app-sidebar"
+        class="sidebar"
+        data-i18n-attr="aria-label:shell.primaryNavigation"
+      ></aside>
+      <div class="app__column">
+        <header id="app-topbar" class="topbar"></header>
+        <main id="main" class="page" tabindex="-1">
+          <section class="page-header">
+            <h1 data-i18n="friends.title">Friends</h1>
+            <p class="text-body-sm text-muted" data-i18n="friends.subtitle">
+              Add friends and send them copies of your notes, quizzes and flashcards.
+            </p>
+          </section>
+          <p id="friends-error" class="form-error" role="alert" hidden></p>
+          <section id="invite-banner" class="card invite-banner" hidden></section>
+
+          <div class="friends-layout">
+            <div class="friends-layout__column">
+              <section class="card" aria-labelledby="profile-heading">
+                <h2 id="profile-heading" data-i18n="friends.profileTitle">Your friend profile</h2>
+                <form id="username-form" class="friends-form" novalidate>
+                  <label for="username-input" data-i18n="friends.usernameLabel">Username</label>
+                  <div class="input-row">
+                    <span class="input-row__prefix" aria-hidden="true">@</span>
+                    <input
+                      id="username-input"
+                      name="username"
+                      type="text"
+                      autocomplete="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      maxlength="30"
+                      aria-describedby="username-hint"
+                    />
+                    <button
+                      type="submit"
+                      class="button button--primary button--sm"
+                      data-i18n="friends.save"
+                    >
+                      Save
+                    </button>
+                  </div>
+                  <p id="username-hint" class="form-hint" data-i18n="friends.usernameHint">
+                    3–30 letters, numbers or underscores. Friends find you by this name.
+                  </p>
+                  <p id="username-status" class="form-success" role="status"></p>
+                </form>
+
+                <div class="friends-form">
+                  <label for="invite-link" data-i18n="friends.inviteLabel">Your invite link</label>
+                  <div class="input-row">
+                    <input id="invite-link" type="text" readonly />
+                    <button
+                      id="copy-invite"
+                      type="button"
+                      class="button button--primary button--sm"
+                      data-i18n="friends.copy"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                  <p class="form-hint">
+                    <span data-i18n="friends.inviteHint"
+                      >Anyone who opens this link can add you instantly.</span
+                    >
+                    <button
+                      id="reset-invite"
+                      type="button"
+                      class="link-button"
+                      data-i18n="friends.newLink"
+                    >
+                      Make a new link
+                    </button>
+                  </p>
+                  <p id="invite-status" class="form-success" role="status"></p>
+                </div>
+              </section>
+
+              <section class="card" aria-labelledby="search-heading">
+                <h2 id="search-heading" data-i18n="friends.addTitle">Add a friend</h2>
+                <div class="form-field">
+                  <label for="friend-search" data-i18n="friends.searchLabel"
+                    >Search by username</label
+                  >
+                  <input
+                    id="friend-search"
+                    type="search"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    maxlength="31"
+                    data-i18n-attr="placeholder:friends.searchPlaceholder"
+                  />
+                </div>
+                <ul id="search-results" class="people-list" aria-live="polite"></ul>
+              </section>
+            </div>
+
+            <div class="friends-layout__column">
+              <section id="requests-card" class="card" aria-labelledby="requests-heading" hidden>
+                <h2 id="requests-heading" data-i18n="friends.requestsTitle">Friend requests</h2>
+                <ul id="incoming-list" class="people-list"></ul>
+                <ul id="outgoing-list" class="people-list"></ul>
+              </section>
+
+              <section id="shared" class="card" aria-labelledby="shared-heading">
+                <h2 id="shared-heading" data-i18n="friends.sharedTitle">Shared with you</h2>
+                <ul id="shared-list" class="shared-list"></ul>
+              </section>
+
+              <section class="card" aria-labelledby="friends-heading">
+                <h2 id="friends-heading">
+                  <span data-i18n="friends.listTitle">Your friends</span>
+                  <span id="friends-count" class="count-pill"></span>
+                </h2>
+                <ul id="friends-list" class="people-list"></ul>
+                <details id="blocked-details" class="blocked-details" hidden>
+                  <summary data-i18n="friends.blockedTitle">Blocked people</summary>
+                  <ul id="blocked-list" class="people-list"></ul>
+                </details>
+              </section>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

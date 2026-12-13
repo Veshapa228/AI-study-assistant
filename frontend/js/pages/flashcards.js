@@ -1,6 +1,7 @@
 import { requireAuth } from '../api/auth.js';
 import { createDeck, deleteDeck, listDecks, reviewCard, reviewSession } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
+import { shareButton } from '../components/share-dialog.js';
 import { createGenerateDialog } from '../components/generate-dialog.js';
 import { t } from '../i18n/index.js';
 import { el, emptyState } from '../utils/dom.js';
@@ -76,6 +77,7 @@ async function load() {
             },
             [t('flashcards.practiceAll')],
           ),
+          shareButton({ itemType: 'deck', itemId: deck.id, title: deck.title }),
           el(
             'button',
             {

@@ -2,6 +2,7 @@ import { requireAuth } from '../api/auth.js';
 import { createNote, deleteNote, getNote, listNotes } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { createGenerateDialog } from '../components/generate-dialog.js';
+import { shareButton } from '../components/share-dialog.js';
 import { t } from '../i18n/index.js';
 import { el, emptyState } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
@@ -50,6 +51,7 @@ function noteCard(note, expanded) {
     setExpanded(expanded);
     actions.push(toggle);
   }
+  actions.push(shareButton({ itemType: 'note', itemId: note.id, title: note.title }));
   actions.push(
     el(
       'button',
