@@ -168,7 +168,7 @@ class Settings(BaseSettings):
 
     # Chat LLM (ADR 0010).
     chat_provider: ChatProvider = "openai"
-    chat_model: str = "gpt-5.6-luna"
+    chat_model: str = "gpt-6-luna"
     chat_timeout_seconds: float = Field(default=120.0, ge=5.0, le=600.0)
     # low = better tutoring quality; shares max_completion_tokens with visible text.
     chat_reasoning_effort: str = "low"

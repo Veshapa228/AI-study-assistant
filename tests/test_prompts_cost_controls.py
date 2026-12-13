@@ -27,7 +27,7 @@ def test_system_prompt_ka_prefers_georgian_instructions() -> None:
 
 def test_cost_control_defaults() -> None:
     settings = Settings(_env_file=None, database_url=UNREACHABLE_DATABASE_URL, app_env="test")
-    assert settings.chat_model == "gpt-5.6-luna"
+    assert settings.chat_model == "gpt-6-luna"
     assert settings.chat_reasoning_effort == "low"
     assert settings.chat_max_completion_tokens == 1200
     assert settings.chat_history_messages == 6

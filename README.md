@@ -35,7 +35,7 @@ local smoke test, for example:
 | Frontend | HTML5, CSS3, vanilla JavaScript (ES modules) |
 | Backend | Python 3.12, FastAPI |
 | Database | PostgreSQL + pgvector, SQLAlchemy, Alembic |
-| AI | Cohere embeddings, OpenAI chat (`gpt-5.6-luna` by default), optional Tavily |
+| AI | Cohere embeddings, OpenAI chat (`gpt-6-luna` by default), optional Tavily |
 | Ops | Docker, Docker Compose, Caddy, GitHub Actions |
 
 ## Quick start (PowerShell)
@@ -67,7 +67,7 @@ explore the UI without spending API credits.
 
 See [`.env.example`](.env.example) for all settings. Important cost-related knobs:
 
-- `CHAT_MODEL` (default `gpt-5.6-luna`)
+- `CHAT_MODEL` (default `gpt-6-luna`)
 - `CHAT_REASONING_EFFORT`, `CHAT_MAX_COMPLETION_TOKENS`, `CHAT_HISTORY_MESSAGES`
 - `WEB_SEARCH_PROVIDER=disabled` to avoid Tavily spend
 - `CHAT_MONTHLY_TOKEN_QUOTA`, `CHAT_GLOBAL_DAILY_TOKEN_LIMIT`

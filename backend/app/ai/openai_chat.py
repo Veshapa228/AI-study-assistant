@@ -2,7 +2,7 @@
 
 Verified against OpenAI docs:
 - Endpoint: ``POST https://api.openai.com/v1/chat/completions``
-- Model: ``gpt-5.6-luna`` (streaming supported)
+- Model: ``gpt-6-luna`` (streaming supported)
 - ``max_completion_tokens`` caps reasoning + visible output
 - ``stream: true`` + ``stream_options.include_usage`` yields a final usage chunk
 - ``completion_tokens`` includes ``completion_tokens_details.reasoning_tokens``
