@@ -49,6 +49,21 @@
                   <input id="profile-email" type="email" readonly />
                 </div>
                 <div class="form-field">
+                  <label for="profile-username" data-i18n="auth.usernameLabel">Username</label>
+                  <div class="input-row">
+                    <span class="input-row__prefix" aria-hidden="true">@</span>
+                    <input
+                      id="profile-username"
+                      type="text"
+                      readonly
+                      aria-describedby="profile-username-hint"
+                    />
+                  </div>
+                  <p id="profile-username-hint" class="form-hint" data-i18n="account.usernameHint">
+                    Friends find you by this name. It was chosen when you registered.
+                  </p>
+                </div>
+                <div class="form-field">
                   <label for="profile-display-name" data-i18n="account.displayNameLabel"
                     >Display name</label
                   >
@@ -141,6 +156,26 @@
                   </button>
                 </div>
               </form>
+            </section>
+
+            <section class="card" aria-labelledby="signout-title">
+              <h2 id="signout-title" data-i18n="account.signOutTitle">Sign out</h2>
+              <p class="text-body-sm text-muted" data-i18n="account.signOutDescription">
+                Sign out of StudyMint on this device.
+              </p>
+              <div class="form-actions form-actions--split">
+                <a class="link-button" href="/terms.html" data-i18n="auth.termsLink"
+                  >Terms of Service</a
+                >
+                <button
+                  id="account-logout"
+                  type="button"
+                  class="button button--secondary"
+                  data-i18n="shell.logout"
+                >
+                  Log out
+                </button>
+              </div>
             </section>
 
             <section class="card" aria-labelledby="danger-title">

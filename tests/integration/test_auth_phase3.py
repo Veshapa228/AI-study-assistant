@@ -61,6 +61,7 @@ def _register_and_verify(client: TestClient, email: str) -> dict[str, Any]:
         json={
             "email": email,
             "password": PASSWORD,
+            "accept_terms": True,
             "display_name": "User",
             "ui_language": "en",
         },

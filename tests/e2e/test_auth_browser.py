@@ -30,6 +30,8 @@ def test_register_verify_login_and_logout(
     page.goto(f"{e2e_base_url}/register.html", wait_until="networkidle")
     page.locator("#register-email").fill(email)
     page.locator("#register-display-name").fill(display_name)
+    page.locator("#register-username").fill(f"e2e_{uuid.uuid4().hex[:8]}")
+    page.locator("#register-terms").check()
     page.locator("#register-password").fill(PASSWORD)
     page.locator("#register-language").select_option("en")
     with page.expect_response(re.compile(r"/api/v1/auth/register")) as register_wait:
@@ -56,7 +58,8 @@ def test_register_verify_login_and_logout(
     expect(page).to_have_url(re.compile(rf"{re.escape(e2e_base_url)}/?$"))
     expect(page.locator("#page-title")).to_be_visible()
 
-    page.locator(".topbar__logout").click()
+    page.goto(f"{e2e_base_url}/account.html", wait_until="networkidle")
+    page.locator("#account-logout").click()
     expect(page).to_have_url(re.compile(r"/login\.html"))
 
 
@@ -67,6 +70,8 @@ def test_login_rejects_unverified_account(
     page.goto(f"{e2e_base_url}/register.html", wait_until="networkidle")
     page.locator("#register-email").fill(email)
     page.locator("#register-display-name").fill("Unverified")
+    page.locator("#register-username").fill(f"e2e_{uuid.uuid4().hex[:8]}")
+    page.locator("#register-terms").check()
     page.locator("#register-password").fill(PASSWORD)
     with page.expect_response(re.compile(r"/api/v1/auth/register")) as register_wait:
         page.locator('#register-form button[type="submit"]').click()

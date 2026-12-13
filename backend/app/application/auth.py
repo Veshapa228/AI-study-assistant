@@ -8,10 +8,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.application.usernames import is_username_taken, pick_free_username
 from app.config.settings import Settings
 from app.data.models.user import SecurityToken, User, UserSession
 from app.data.repositories.login_attempts import LoginAttemptRepository
@@ -79,6 +79,7 @@ class AuthService:
         display_name: str,
         ui_language: UiLanguage = UiLanguage.EN,
         username: str | None = None,
+        accept_terms: bool = False,
     ) -> User:
         cleaned_name = display_name.strip()
         if not cleaned_name or len(cleaned_name) > 100:
@@ -87,20 +88,26 @@ class AuthService:
                 details={"field": "display_name"},
             )
         validate_password_strength(password, min_length=self._settings.password_min_length)
-        chosen_username = None
+        if not accept_terms:
+            raise ValidationError(
+                "Please accept the Terms of Service to create an account.",
+                details={"field": "accept_terms", "reason": "terms_required"},
+            )
         if username is not None and username.strip():
             chosen_username = normalize_username(username)
-            taken = self._session.scalar(select(User.id).where(User.username == chosen_username))
-            if taken is not None:
+            if is_username_taken(self._session, chosen_username):
                 raise ConflictError(
                     "That username is already taken.",
                     details={"field": "username", "reason": "username_taken"},
                 )
+        else:
+            chosen_username = pick_free_username(self._session, cleaned_name, email)
 
         user = User(
             email=normalize_email(email),
             display_name=cleaned_name,
             username=chosen_username,
+            terms_accepted_at=datetime.now(UTC),
             password_hash=hash_password(password),
             role=UserRole.USER.value,
             ui_language=ui_language.value,

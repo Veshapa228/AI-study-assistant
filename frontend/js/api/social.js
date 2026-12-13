@@ -8,10 +8,6 @@ export function getSocialProfile() {
   return apiRequest('/social/profile');
 }
 
-export function setUsername(username) {
-  return apiRequest('/social/profile/username', { method: 'PUT', body: { username } });
-}
-
 export function resetInviteCode() {
   return apiRequest('/social/profile/invite-code', { method: 'POST' });
 }

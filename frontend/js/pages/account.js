@@ -1,4 +1,4 @@
-import { requireAuth } from '../api/auth.js';
+import { logout, requireAuth } from '../api/auth.js';
 import { apiRequest, ApiError } from '../api/client.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { setLanguage, t } from '../i18n/index.js';
@@ -14,6 +14,17 @@ const deleteMessage = document.getElementById('delete-message');
 const usageChat = document.getElementById('usage-chat');
 const usageEmbedding = document.getElementById('usage-embedding');
 const usageMessage = document.getElementById('usage-message');
+const logoutButton = document.getElementById('account-logout');
+
+logoutButton.addEventListener('click', async () => {
+  logoutButton.disabled = true;
+  try {
+    await logout();
+  } catch {
+    // The session may already be gone; go to the login page either way.
+  }
+  window.location.assign('/login.html');
+});
 
 function showFieldMessage(element, text, kind) {
   element.textContent = text;
@@ -41,6 +52,7 @@ async function deleteAccount(password) {
 
 function fillProfile(user) {
   profileEmail.value = user.email;
+  document.getElementById('profile-username').value = user.username ?? '';
   profileForm.display_name.value = user.display_name;
   profileForm.ui_language.value = user.ui_language;
 }

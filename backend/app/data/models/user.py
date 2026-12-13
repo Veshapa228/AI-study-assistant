@@ -32,7 +32,7 @@ class User(TimestampMixin, Base):
         Index("ix_users_username", "username", unique=True),
         Index("ix_users_invite_code", "invite_code", unique=True),
         CheckConstraint(
-            "username IS NULL OR username ~ '^[a-z][a-z0-9_]{2,29}$'",
+            "username ~ '^[a-z][a-z0-9_]{2,29}$'",
             name="username_format",
         ),
         CheckConstraint(
@@ -58,8 +58,10 @@ class User(TimestampMixin, Base):
     )
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Public handle for finding friends (lowercase; optional until the user picks one).
-    username: Mapped[str | None] = mapped_column(String(30))
+    # Public handle for finding friends (lowercase), chosen when registering.
+    username: Mapped[str] = mapped_column(String(30), nullable=False)
+    # When the person agreed to the Terms of Service (null for accounts made before the terms).
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Secret part of the personal invite link; created on first use and resettable.
     invite_code: Mapped[str | None] = mapped_column(String(32))
 

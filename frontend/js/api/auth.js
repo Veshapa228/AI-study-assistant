@@ -10,11 +10,23 @@ export async function login(email, password) {
   return apiRequest('/auth/login', { method: 'POST', body: { email, password } });
 }
 
-export async function register({ email, password, display_name, username, ui_language }) {
+export async function register({
+  email,
+  password,
+  display_name,
+  username,
+  ui_language,
+  accept_terms,
+}) {
   return apiRequest('/auth/register', {
     method: 'POST',
-    body: { email, password, display_name, username, ui_language },
+    body: { email, password, display_name, username, ui_language, accept_terms },
   });
+}
+
+/** Whether a username is free; reason is username_taken, username_format or username_reserved. */
+export function checkUsername(username) {
+  return apiRequest(`/auth/username-available?username=${encodeURIComponent(username)}`);
 }
 
 export async function logout() {

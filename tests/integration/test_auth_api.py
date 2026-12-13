@@ -58,6 +58,7 @@ def _register(client: TestClient, email: str, *, ui_language: str = "en") -> dic
         json={
             "email": email,
             "password": PASSWORD,
+            "accept_terms": True,
             "display_name": "Test User",
             "ui_language": ui_language,
         },
@@ -172,6 +173,7 @@ def test_duplicate_register_is_generic_conflict(auth_client: TestClient) -> None
         json={
             "email": email.upper(),
             "password": PASSWORD,
+            "accept_terms": True,
             "display_name": "Other",
             "ui_language": "ka",
         },
@@ -196,6 +198,7 @@ def test_short_password_rejected_on_register(auth_client: TestClient) -> None:
         json={
             "email": "short@example.com",
             "password": "short",
+            "accept_terms": True,
             "display_name": "Short",
             "ui_language": "en",
         },
@@ -227,6 +230,7 @@ def test_register_when_email_is_refused_explains_and_creates_no_account(
             json={
                 "email": "refused@example.com",
                 "password": PASSWORD,
+                "accept_terms": True,
                 "display_name": "Refused",
                 "ui_language": "en",
             },

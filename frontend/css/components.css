@@ -530,6 +530,11 @@ a.nav-link:hover {
   line-height: var(--text-body-md-line);
 }
 
+.form-actions--split {
+  justify-content: space-between;
+  align-items: center;
+}
+
 .form-actions {
   display: flex;
   flex-wrap: wrap;
@@ -811,9 +816,9 @@ a.nav-link:hover {
   background: rgb(255 255 255 / 18%);
 }
 
-.topbar__logout {
-  min-height: 40px;
-  padding: var(--space-xs) var(--space-md);
+.topbar__friends[aria-current='page'] {
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
 }
 
 /* Data tables (admin users, documents) */
@@ -2411,6 +2416,53 @@ a.nav-link:hover {
 
 .button--primary:active:not(:disabled) {
   transform: translateY(0) scale(0.98);
+}
+
+/* Every other button lifts the same way as the primary one, with a quieter shadow */
+.button:not(.button--primary):hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.button--secondary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+  color: var(--color-primary);
+}
+
+.button--danger:hover:not(:disabled),
+.button--danger-outline:hover:not(:disabled) {
+  border-color: var(--color-error);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-error) 22%, transparent);
+}
+
+.button:not(.button--primary):active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
+}
+
+/* Round icon buttons (theme, notifications, add friend …) grow slightly */
+.icon-button {
+  transition:
+    background-color var(--duration-state) var(--ease-state),
+    color var(--duration-state) var(--ease-state),
+    transform var(--duration-state) var(--ease-state);
+}
+
+.icon-button:hover:not(:disabled) {
+  transform: scale(1.08);
+}
+
+.icon-button:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:hover:not(:disabled),
+  .button:active:not(:disabled),
+  .icon-button:hover:not(:disabled),
+  .icon-button:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 /* Loading state for submit buttons (set by setBusy in auth-shell.js) */
@@ -4882,6 +4934,515 @@ ol.md-list {
 @media (prefers-reduced-motion: reduce) {
   .toast,
   .toast.is-leaving {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------
+   Terms of Service and other long-form pages
+   --------------------------------------------------------------------------------------- */
+.legal-body {
+  min-height: 100vh;
+  background: var(--color-background);
+}
+
+.legal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--space-md) var(--space-lg) 0;
+}
+
+.legal-header .auth-toolbar {
+  padding: 0;
+}
+
+.legal-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--color-text);
+  font-weight: 700;
+  font-size: 1.125rem;
+  text-decoration: none;
+}
+
+.legal-page {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--space-lg);
+}
+
+.legal-card {
+  padding: clamp(var(--space-lg), 4vw, var(--space-section));
+}
+
+.legal-card h1 {
+  margin-bottom: var(--space-xs);
+}
+
+.legal-card__section {
+  margin-top: var(--space-xl);
+}
+
+.legal-card__section h2 {
+  font-size: 1.125rem;
+  margin-bottom: var(--space-sm);
+}
+
+.legal-card__section p {
+  line-height: 1.7;
+  max-width: 70ch;
+}
+
+.legal-card__section p + p {
+  margin-top: var(--space-sm);
+}
+
+/* Registration: agree to the terms */
+.consent-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.consent-check input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.15rem;
+  flex: none;
+  accent-color: var(--color-primary);
+}
+
+.consent-check a {
+  font-weight: 600;
+}
+
+/* Registration: live "username is free / taken" line */
+.username-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.username-status.is-checking {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.username-status.is-ok {
+  color: var(--color-success);
+}
+
+.username-status.is-taken,
+.username-status.is-invalid {
+  color: var(--color-error);
+}
+
+/* ---------------------------------------------------------------------------------------
+   Docked chat (components/chat-dock.js): Chats button and small chat windows, bottom-right
+   --------------------------------------------------------------------------------------- */
+.chat-dock {
+  position: fixed;
+  right: var(--space-lg);
+  bottom: 0;
+  z-index: 55;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-md);
+  pointer-events: none;
+}
+
+.chat-dock[hidden] {
+  display: none;
+}
+
+.chat-dock > * {
+  pointer-events: auto;
+}
+
+.chat-dock__windows {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-md);
+}
+
+/* Pop-ups sit above the Chats button instead of covering it */
+body.has-chat-dock .toast-region {
+  bottom: calc(var(--space-lg) + 64px);
+}
+
+.dock-launcher-wrap {
+  position: relative;
+  margin-bottom: var(--space-lg);
+}
+
+.dock-launcher {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 48px;
+  padding: 0 var(--space-lg) 0 var(--space-md);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--gradient-brand);
+  box-shadow: var(--shadow-brand), var(--shadow-md);
+  color: var(--color-on-gradient);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--duration-state) var(--ease-state);
+}
+
+.dock-launcher:hover {
+  transform: translateY(-2px);
+}
+
+.dock-launcher:active {
+  transform: scale(0.97);
+}
+
+.dock-launcher .dock-launcher__count {
+  margin-left: 0;
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.dock-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-sm));
+  display: flex;
+  flex-direction: column;
+  width: 20rem;
+  max-height: min(28rem, 70vh);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+  animation: dock-rise 160ms var(--ease-enter) both;
+}
+
+.dock-panel[hidden] {
+  display: none;
+}
+
+.dock-panel__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-md) var(--space-sm);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dock-panel__header h2 {
+  font-size: 1rem;
+}
+
+.dock-panel__all {
+  font-size: var(--text-label-md-size);
+  font-weight: 600;
+}
+
+.dock-panel__list {
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-xs);
+  list-style: none;
+}
+
+.dock-panel__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  padding: var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dock-panel__row:hover,
+.dock-panel__row:focus-visible {
+  background: var(--color-surface-low);
+}
+
+.dock-panel__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dock-panel__name {
+  font-weight: 600;
+}
+
+.dock-panel__preview {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--text-body-sm-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-panel__row.is-unread .dock-panel__preview {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.dock-panel__empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  color: var(--color-text-muted);
+  font-size: var(--text-body-sm-size);
+}
+
+/* One chat window */
+.dock-chat {
+  display: flex;
+  flex-direction: column;
+  width: 20rem;
+  height: 26rem;
+  max-height: calc(100vh - 6rem);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-bottom: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+  animation: dock-rise 180ms var(--ease-enter) both;
+}
+
+.dock-chat.is-minimized {
+  height: auto;
+}
+
+.dock-chat.is-minimized .dock-chat__body {
+  display: none;
+}
+
+.dock-chat__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-sm);
+  background: var(--gradient-brand);
+  color: var(--color-on-gradient);
+}
+
+.dock-chat__title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: var(--space-xs) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dock-chat__title .avatar {
+  width: 30px;
+  height: 30px;
+  border: 2px solid rgb(255 255 255 / 55%);
+  font-size: 11px;
+}
+
+.dock-chat__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-chat__dot {
+  display: none;
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: var(--radius-full);
+  background: var(--color-streak, #f59e0b);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 70%);
+}
+
+.dock-chat.has-unread .dock-chat__dot {
+  display: inline-block;
+  animation: dock-pulse 1.4s ease-in-out infinite;
+}
+
+.dock-chat__actions {
+  display: flex;
+  flex: none;
+}
+
+.dock-chat__action.icon-button {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  color: inherit;
+}
+
+.dock-chat__action.icon-button:hover {
+  background: rgb(255 255 255 / 18%);
+  color: inherit;
+}
+
+.dock-chat__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dock-chat__messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: var(--space-sm);
+  overflow-y: auto;
+  list-style: none;
+  background: var(--color-surface-low);
+}
+
+.dock-chat__message {
+  max-width: 82%;
+  padding: 6px 10px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--text-body-sm-size);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dock-chat__message.is-mine {
+  align-self: flex-end;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.dock-chat__message.is-deleted {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+.dock-chat__empty {
+  margin: auto;
+  color: var(--color-text-muted);
+  font-size: var(--text-body-sm-size);
+}
+
+.dock-chat__error,
+.dock-chat__notice {
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: var(--text-label-md-size);
+}
+
+.dock-chat__error {
+  color: var(--color-error);
+}
+
+.dock-chat__notice {
+  color: var(--color-text-muted);
+  border-top: 1px solid var(--color-border);
+}
+
+.dock-chat__composer {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border-top: 1px solid var(--color-border);
+}
+
+.dock-chat__input {
+  flex: 1;
+  min-height: 36px;
+  max-height: 96px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface-low);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-body-sm-size);
+  line-height: 1.4;
+  resize: none;
+}
+
+.dock-chat__input:focus {
+  border-color: var(--color-primary);
+  outline: none;
+}
+
+.dock-chat__send.icon-button {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.dock-chat__send.icon-button:hover:not(:disabled) {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.dock-chat__send:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@keyframes dock-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dock-pulse {
+  50% {
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-chat,
+  .dock-panel,
+  .dock-chat.has-unread .dock-chat__dot {
     animation: none;
   }
 }

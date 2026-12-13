@@ -24,6 +24,9 @@ LICENSE_URL = "https://raw.githubusercontent.com/google/material-design-icons/ma
 ICONS = sorted(
     {
         "account_circle",
+        "expand_less",
+        "open_in_full",
+        "remove",
         "arrow_back",
         "auto_awesome",
         "block",

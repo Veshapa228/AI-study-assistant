@@ -13,9 +13,16 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
     display_name: str = Field(min_length=1, max_length=100)
-    # Optional for API clients; the registration page always asks for one.
+    # Optional for API clients (a free one is generated); the registration page asks for one.
     username: str | None = Field(default=None, max_length=40)
     ui_language: Literal["en", "ka"] = "en"
+    accept_terms: bool = False
+
+
+class UsernameAvailabilityResponse(BaseModel):
+    username: str
+    available: bool
+    reason: str | None = None
 
 
 class LoginRequest(BaseModel):
@@ -44,6 +51,7 @@ class UserResponse(BaseModel):
     id: UUID
     email: str
     display_name: str
+    username: str | None = None
     role: str
     ui_language: str
     email_verified_at: datetime | None

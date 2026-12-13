@@ -5,6 +5,7 @@ import { listThreads } from '../api/messages.js';
 import { t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
 import { avatar } from './share-dialog.js';
+import { chatDockAvailable, isThreadVisibleInDock, openChat } from './chat-dock.js';
 
 const SHOW_MS = 8000;
 const MAX_TOASTS = 3;
@@ -50,17 +51,22 @@ function showToast(thread) {
     },
     [icon('close', 'icon--sm')],
   );
-  const toast = el('div', { className: 'toast' }, [
-    el('a', { className: 'toast__link', attrs: { href } }, [
-      avatar(thread.user),
-      el('span', { className: 'toast__body' }, [
-        el('span', { className: 'toast__title', text: thread.user.display_name }),
-        el('span', { className: 'toast__text', text: preview }),
-        extra ? el('span', { className: 'toast__extra', text: extra }) : null,
-      ]),
+  const link = el('a', { className: 'toast__link', attrs: { href } }, [
+    avatar(thread.user),
+    el('span', { className: 'toast__body' }, [
+      el('span', { className: 'toast__title', text: thread.user.display_name }),
+      el('span', { className: 'toast__text', text: preview }),
+      extra ? el('span', { className: 'toast__extra', text: extra }) : null,
     ]),
-    closeButton,
   ]);
+  const toast = el('div', { className: 'toast' }, [link, closeButton]);
+  // Where the chat dock is available, answer right here instead of leaving the page.
+  link.addEventListener('click', (event) => {
+    if (!chatDockAvailable() || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    dismiss(toast);
+    void openChat({ threadId: thread.id });
+  });
   closeButton.addEventListener('click', () => dismiss(toast));
 
   // Pause the timer while the pointer or keyboard focus is on the pop-up.
@@ -110,7 +116,8 @@ export async function notifyNewMessages(me, unreadCount) {
       thread.unread_count > 0 &&
       message.sender_id !== me.id &&
       !message.deleted &&
-      thread.id !== openId
+      thread.id !== openId &&
+      !isThreadVisibleInDock(thread.id)
     ) {
       showToast(thread);
     }

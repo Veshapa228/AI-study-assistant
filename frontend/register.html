@@ -89,6 +89,12 @@
                 <p id="register-username-hint" class="form-hint" data-i18n="friends.usernameHint">
                   3–30 letters, numbers or underscores. Friends find you by this name.
                 </p>
+                <p
+                  id="register-username-status"
+                  class="username-status"
+                  aria-live="polite"
+                  hidden
+                ></p>
               </div>
               <div class="form-field">
                 <label for="register-password" data-i18n="auth.passwordLabel">Password</label>
@@ -129,6 +135,15 @@
                   <option value="ka">ქართული</option>
                 </select>
               </div>
+              <label class="consent-check" for="register-terms">
+                <input id="register-terms" name="accept_terms" type="checkbox" required />
+                <span>
+                  <span data-i18n="auth.termsAgreeBefore">I agree to the</span>
+                  <a href="/terms.html" target="_blank" rel="noopener" data-i18n="auth.termsLink"
+                    >Terms of Service</a
+                  ><span data-i18n="auth.termsAgreeAfter">.</span>
+                </span>
+              </label>
               <p id="register-message" class="form-error" role="alert" hidden></p>
               <button
                 type="submit"
