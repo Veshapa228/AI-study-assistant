@@ -133,13 +133,47 @@ export function splitMath(text, formulas = []) {
   return pieces;
 }
 
+// Plain-text notation the AI sometimes writes instead of LaTeX: x^(k), a_ij, x_i^(k+1), x^2.
+const PLAIN_TOKEN =
+  /(?<![\w\\$])[A-Za-zͰ-Ͽ](?:[_^](?:\([^()\s]{1,12}\)|\{[^{}\s]{1,12}\}|[A-Za-z0-9]{1,3}))+(?![\w(])/g;
+
+/**
+ * Turn plain notation into LaTeX: ^(k-1) becomes ^{(k-1)}, _ij becomes _{ij}.
+ * @param {string} text
+ */
+export function plainToLatex(text) {
+  return String(text)
+    .replace(/−/g, '-')
+    .replace(/\^\(([^()]*)\)/g, '^{($1)}')
+    .replace(/_\(([^()]*)\)/g, '_{$1}')
+    .replace(/([_^])([A-Za-z0-9]{2,3})(?![A-Za-z0-9])/g, '$1{$2}');
+}
+
+/**
+ * Wrap plain-text formulas in $...$ so they are drawn as math. Text that already has LaTeX
+ * is left alone. A short string that is all formula (no real words) becomes one formula;
+ * otherwise only tokens such as x^(k) or a_ij inside a sentence are converted.
+ * @param {string} text
+ */
+export function wrapPlainMath(text) {
+  const value = String(text ?? '');
+  if (!/[_^]/.test(value) || hasMath(value)) return value;
+  const allFormula =
+    value.length <= 120 &&
+    /[=<>≤≥]/.test(value) &&
+    !/[A-Za-z]{4,}/.test(value) &&
+    !/[Ⴀ-ჿ]/.test(value);
+  if (allFormula) return `$${plainToLatex(value.trim())}$`;
+  return value.replace(PLAIN_TOKEN, (token) => `$${plainToLatex(token)}$`);
+}
+
 /**
  * Plain text with formulas drawn as math (flashcards, quiz questions and answers).
  * @param {string} text
  * @returns {DocumentFragment}
  */
 export function renderMathText(text) {
-  const { text: withTokens, formulas } = extractDisplayMath(text);
+  const { text: withTokens, formulas } = extractDisplayMath(wrapPlainMath(text));
   const fragment = document.createDocumentFragment();
   const nodes = [];
   for (const piece of splitMath(withTokens, formulas)) {
