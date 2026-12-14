@@ -8,6 +8,7 @@ from typing import Any
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -101,26 +102,60 @@ class SharedItem(CreatedAtMixin, Base):
 
 
 class DirectThread(CreatedAtMixin, Base):
-    """A private one-to-one conversation between two users (pair stored ordered, once)."""
+    """A conversation: one-to-one between two users (pair stored ordered, once), or a group.
+
+    A group has no pair; its people are in ``group_members`` and it has a title and an owner.
+    """
 
     __tablename__ = "direct_threads"
     __table_args__ = (
         UniqueConstraint("user_low_id", "user_high_id", name="uq_direct_threads_pair"),
         CheckConstraint("user_low_id < user_high_id", name="direct_thread_pair_ordered"),
+        CheckConstraint(
+            "(is_group AND user_low_id IS NULL AND user_high_id IS NULL AND title IS NOT NULL)"
+            " OR (NOT is_group AND user_low_id IS NOT NULL AND user_high_id IS NOT NULL)",
+            name="direct_thread_kind",
+        ),
         Index("ix_direct_threads_user_high_id", "user_high_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    user_low_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    user_low_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE")
     )
-    user_high_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    user_high_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE")
+    )
+    is_group: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    title: Mapped[str | None] = mapped_column(String(80))
+    # Who manages a group (rename, remove people). Passed on when they leave.
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="SET NULL"), index=True
     )
     last_message_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Highest message id each side has read; unread = newer messages from the other side.
     low_read_message_id: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     high_read_message_id: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+
+
+class GroupMember(CreatedAtMixin, Base):
+    """A person in a group conversation; ``created_at`` is when they joined."""
+
+    __tablename__ = "group_members"
+    __table_args__ = (Index("ix_group_members_user_id", "user_id"),)
+
+    thread_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("direct_threads.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Highest message id this person has read; unread = newer messages from others.
+    read_message_id: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default=text("0")
+    )
 
 
 class DirectMessage(CreatedAtMixin, Base):

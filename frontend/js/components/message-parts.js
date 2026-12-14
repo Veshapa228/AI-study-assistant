@@ -4,6 +4,7 @@
 import { sendAttachment, sendMessage } from '../api/messages.js';
 import { t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
+import { avatar } from './avatar.js';
 
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 // What the file picker offers; the server checks the real type of every file again.
@@ -19,6 +20,50 @@ export function formatBytes(bytes) {
 
 function shorten(text, limit = QUOTE_CHARS) {
   return text.length > limit ? `${text.slice(0, limit)}…` : text;
+}
+
+/**
+ * Who a conversation is with, shaped like a user (display_name, avatar_url...): the other
+ * person, or for a group its name, with `members` so senders can be named.
+ */
+export function threadPeer(thread) {
+  if (!thread.is_group) return thread.user;
+  return {
+    id: thread.id,
+    display_name: thread.title,
+    username: null,
+    avatar_url: null,
+    isGroup: true,
+    members: thread.members || [],
+    ownerId: thread.owner_id,
+  };
+}
+
+/** The round picture of a conversation: the person's avatar, or a group icon. */
+export function peerAvatar(peer, extraClass = '') {
+  if (!peer.isGroup) return avatar(peer, extraClass);
+  return el(
+    'span',
+    {
+      className: `avatar avatar--group ${extraClass}`.trim(),
+      attrs: { 'aria-hidden': 'true' },
+    },
+    [icon('group')],
+  );
+}
+
+/** The name of whoever sent a message in this conversation. */
+export function senderName(senderId, me, peer) {
+  if (senderId === me.id) return t('messages.you');
+  if (peer.isGroup) {
+    return peer.members.find((m) => m.id === senderId)?.display_name ?? t('groups.formerMember');
+  }
+  return peer.display_name;
+}
+
+/** The sender of a group message, shown above other people's bubbles. */
+export function senderOf(senderId, peer) {
+  return peer.isGroup ? (peer.members.find((m) => m.id === senderId) ?? null) : null;
 }
 
 /** The text of a message for previews, or the file name when it is only a file. */
@@ -45,11 +90,11 @@ function quoteText(reply) {
  * Small quote above a reply, showing who wrote the original and what it said.
  * @param {object} reply - MessageOut.reply_to
  * @param {{ id: string }} me
- * @param {{ display_name: string }} other - The other person in the conversation.
+ * @param {{ display_name: string }} other - The conversation's peer (see threadPeer).
  * @param {(id: number) => void} [onJump] - Scroll to the original message when clicked.
  */
 export function replyQuote(reply, me, other, onJump) {
-  const author = reply.sender_id === me.id ? t('messages.you') : other.display_name;
+  const author = senderName(reply.sender_id, me, other);
   return el(
     'button',
     {
@@ -132,7 +177,7 @@ export function createComposerExtras({ onChange, onError, me, other }) {
   function render() {
     const parts = [];
     if (replyTo) {
-      const author = replyTo.sender_id === me.id ? t('messages.you') : other.display_name;
+      const author = senderName(replyTo.sender_id, me, other);
       parts.push(
         el('div', { className: 'composer-extras__row' }, [
           icon('reply', 'icon--sm'),

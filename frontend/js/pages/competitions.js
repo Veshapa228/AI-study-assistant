@@ -21,7 +21,7 @@ import { listDocuments, listSubjects } from '../api/documents.js';
 import { listFriends } from '../api/social.js';
 import { listQuizzes } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
-import { avatar, profileName } from '../components/avatar.js';
+import { avatar, avatarLink, profileName } from '../components/avatar.js';
 import { t } from '../i18n/index.js';
 import { renderMathText } from '../utils/math.js';
 import { el, icon, setBusy } from '../utils/dom.js';
@@ -529,7 +529,7 @@ function isChampion(player) {
 function playerAvatar(player, extraClass = '') {
   const champion = isChampion(player);
   return el('span', { className: `compete-avatar${champion ? ' is-champion' : ''}` }, [
-    avatar(player.user, extraClass),
+    avatarLink(player.user, extraClass),
     champion
       ? el('img', {
           className: 'compete-avatar__bird',

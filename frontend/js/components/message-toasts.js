@@ -4,8 +4,7 @@
 import { listThreads } from '../api/messages.js';
 import { t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
-import { avatar } from './share-dialog.js';
-import { messageSummary } from './message-parts.js';
+import { messageSummary, peerAvatar, senderOf, threadPeer } from './message-parts.js';
 import { chatDockAvailable, isThreadVisibleInDock, openChat } from './chat-dock.js';
 
 const SHOW_MS = 8000;
@@ -40,7 +39,13 @@ function dismiss(toast) {
 function showToast(thread) {
   const host = ensureRegion();
   const href = `/messages.html?thread=${encodeURIComponent(thread.id)}`;
-  const body = messageSummary(thread.last_message);
+  const peer = threadPeer(thread);
+  const sender = senderOf(thread.last_message.sender_id, peer);
+  const summary = messageSummary(thread.last_message);
+  // In a group, say who wrote it: "Nino: see you at 5".
+  const body = sender
+    ? t('groups.senderPrefix', { name: sender.display_name, text: summary })
+    : summary;
   const preview = body.length > PREVIEW_CHARS ? `${body.slice(0, PREVIEW_CHARS)}…` : body;
   const extra =
     thread.unread_count > 1 ? t('messages.toastMore', { count: thread.unread_count - 1 }) : '';
@@ -53,9 +58,9 @@ function showToast(thread) {
     [icon('close', 'icon--sm')],
   );
   const link = el('a', { className: 'toast__link', attrs: { href } }, [
-    avatar(thread.user),
+    peerAvatar(peer),
     el('span', { className: 'toast__body' }, [
-      el('span', { className: 'toast__title', text: thread.user.display_name }),
+      el('span', { className: 'toast__title', text: peer.display_name }),
       el('span', { className: 'toast__text', text: preview }),
       extra ? el('span', { className: 'toast__extra', text: extra }) : null,
     ]),

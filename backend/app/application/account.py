@@ -10,6 +10,7 @@ from app.data.repositories.sessions import SessionRepository
 from app.data.repositories.users import UserRepository
 from app.domain.enums import UiLanguage, UserRole
 from app.domain.exceptions import ConflictError, InvalidCurrentPasswordError, ValidationError
+from app.domain.word_filter import ensure_clean
 from app.security.passwords import hash_password, validate_password_strength, verify_password
 
 
@@ -49,6 +50,7 @@ class AccountService:
                     "Display name must be between 1 and 100 characters.",
                     details={"field": "display_name"},
                 )
+            ensure_clean(cleaned_name, field="display_name")
         self._users.update_profile(
             user,
             display_name=cleaned_name,

@@ -3953,6 +3953,19 @@ ol.md-list {
   letter-spacing: 0.3px;
 }
 
+/* An avatar that opens the person's profile */
+.avatar-link {
+  display: inline-flex;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  text-decoration: none;
+  transition: transform var(--duration-state) var(--ease-state);
+}
+
+.avatar-link:hover {
+  transform: scale(1.06);
+}
+
 .avatar--lg {
   width: 56px;
   height: 56px;
@@ -8591,4 +8604,187 @@ button.topbar__account {
 .compete-option__text .md-math--display {
   padding: 0.25rem 0.5rem;
   background: none;
+}
+
+/* ---------------------------------------------------------------------------------------
+   Group chats
+   --------------------------------------------------------------------------------------- */
+.avatar--group {
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+}
+
+.avatar--group .icon {
+  width: 55%;
+  height: 55%;
+}
+
+.messenger__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-right: var(--space-md);
+}
+
+.messenger__new-group {
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+/* Other people's messages in a group: their picture and name */
+.bubble--with-avatar > .avatar-link {
+  align-self: flex-end;
+}
+
+.bubble__sender {
+  color: var(--color-primary);
+  font-size: var(--text-label-sm-size);
+  font-weight: 700;
+}
+
+.dock-chat__sender {
+  display: block;
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.thread-header__group {
+  flex: 1;
+  align-items: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.thread-header__group:hover .thread-header__name {
+  text-decoration: underline;
+}
+
+.thread-header__members {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: var(--text-body-sm-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thread-header__info {
+  margin-left: auto;
+}
+
+/* Group dialogs: new group and members/settings */
+.group-dialog__panel {
+  width: min(28rem, 100%);
+  max-height: min(90dvh, 44rem);
+  overflow-y: auto;
+}
+
+.group-dialog__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.group-dialog__head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-title-md-size);
+  overflow-wrap: anywhere;
+}
+
+.group-dialog__heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.group-dialog__count {
+  margin: 0;
+  font-size: var(--text-body-sm-size);
+}
+
+.group-dialog__close {
+  flex-shrink: 0;
+}
+
+.group-dialog__form,
+.group-dialog__add,
+.group-dialog__rename {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.group-dialog__rename label {
+  font-weight: 600;
+}
+
+.group-dialog__rename-row {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.group-dialog__rename-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.group-dialog__label {
+  margin: 0;
+  font-size: var(--text-label-lg-size);
+  font-weight: 700;
+}
+
+.group-dialog__friends {
+  max-height: 14rem;
+}
+
+.group-dialog__members {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group-dialog__member {
+  flex-wrap: nowrap;
+}
+
+.group-dialog__tags {
+  display: flex;
+  gap: var(--space-xs);
+  font-size: var(--text-label-sm-size);
+}
+
+.group-dialog__tag {
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+  font-weight: 700;
+}
+
+.group-dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 639px) {
+  .group-dialog__member .person__actions,
+  .group-dialog__member > .button {
+    width: auto;
+    padding-left: var(--space-sm);
+  }
 }

@@ -10,13 +10,17 @@ import {
 } from '../api/messages.js';
 import { listFriends } from '../api/social.js';
 import { mountAppShell } from '../components/app-shell.js';
-import { avatar, profileName } from '../components/avatar.js';
+import { avatar, avatarLink, profileName } from '../components/avatar.js';
+import { openGroupInfoDialog, openNewGroupDialog } from '../components/group-dialog.js';
 import {
   attachmentView,
   createComposerExtras,
   messageActions,
   messageSummary,
+  peerAvatar,
   replyQuote,
+  senderOf,
+  threadPeer,
 } from '../components/message-parts.js';
 import { getLanguage, t } from '../i18n/index.js';
 import { el, icon, setBusy } from '../utils/dom.js';
@@ -35,7 +39,7 @@ const errorEl = document.getElementById('messages-error');
 let me = null;
 let threads = [];
 let friendsWithoutThread = [];
-let active = null; // { thread, messages: Map<id, msg>, lastId, firstId, hasOlder, els }
+let active = null; // { thread, peer, messages: Map<id, msg>, lastId, firstId, hasOlder, els }
 let pollTimer = 0;
 
 function showError(message) {
@@ -52,12 +56,19 @@ function timeLabel(iso) {
     : date.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
 }
 
-function preview(message) {
-  if (!message) return '';
+function preview(message, peer) {
+  if (!message) return peer?.isGroup ? t('groups.memberCount', { count: peer.members.length }) : '';
   if (message.deleted) return t('messages.deleted');
   const mine = message.sender_id === me.id;
   const text = messageSummary(message);
-  return mine ? t('messages.youPrefix', { text }) : text;
+  if (mine) return t('messages.youPrefix', { text });
+  // In a group, say who wrote it: "Nino: see you at 5".
+  const sender = senderOf(message.sender_id, peer);
+  return sender ? t('groups.senderPrefix', { name: firstName(sender), text }) : text;
+}
+
+function firstName(user) {
+  return user.display_name.split(/\s+/)[0] || user.display_name;
 }
 
 // --- thread list -------------------------------------------------------------------------
@@ -65,6 +76,7 @@ function preview(message) {
 function renderThreadList() {
   const rows = threads.map((thread) => {
     const isActive = active?.thread.id === thread.id;
+    const peer = threadPeer(thread);
     const link = el(
       'a',
       {
@@ -78,10 +90,10 @@ function renderThreadList() {
         },
       },
       [
-        avatar(thread.user),
+        peerAvatar(peer),
         el('span', { className: 'thread-row__body' }, [
           el('span', { className: 'thread-row__top' }, [
-            el('span', { className: 'thread-row__name', text: thread.user.display_name }),
+            el('span', { className: 'thread-row__name', text: peer.display_name }),
             thread.last_message
               ? el('span', {
                   className: 'thread-row__time',
@@ -91,7 +103,7 @@ function renderThreadList() {
           ]),
           el('span', {
             className: `thread-row__preview${thread.unread_count ? ' is-unread' : ''}`,
-            text: preview(thread.last_message),
+            text: preview(thread.last_message, peer),
           }),
         ]),
         thread.unread_count
@@ -153,7 +165,9 @@ function renderThreadList() {
 async function loadThreadList() {
   const [threadData, friendData] = await Promise.all([listThreads(), listFriends()]);
   threads = threadData.items;
-  const withThread = new Set(threads.map((thread) => thread.user.id));
+  const withThread = new Set(
+    threads.filter((thread) => !thread.is_group).map((thread) => thread.user.id),
+  );
   friendsWithoutThread = friendData.friends
     .map((entry) => entry.user)
     .filter((user) => !withThread.has(user.id));
@@ -184,8 +198,11 @@ function jumpTo(messageId) {
 function bubble(message) {
   const mine = message.sender_id === me.id;
   const content = [];
+  // In a group, other people's messages show who wrote them.
+  const sender = !mine && active ? senderOf(message.sender_id, active.peer) : null;
+  if (sender) content.push(el('span', { className: 'bubble__sender', text: sender.display_name }));
   if (message.reply_to && active) {
-    content.push(replyQuote(message.reply_to, me, active.thread.user, jumpTo));
+    content.push(replyQuote(message.reply_to, me, active.peer, jumpTo));
   }
   if (message.deleted) {
     content.push(el('p', { className: 'bubble__text', text: t('messages.deleted') }));
@@ -205,10 +222,11 @@ function bubble(message) {
     {
       className: `bubble ${mine ? 'bubble--mine' : 'bubble--theirs'}${
         message.deleted ? ' bubble--deleted' : ''
-      }`,
+      }${sender ? ' bubble--with-avatar' : ''}`,
       attrs: { 'data-id': String(message.id) },
     },
     [
+      sender ? avatarLink(sender, 'avatar--sm bubble__avatar') : null,
       el('div', { className: 'bubble__body' }, content),
       messageActions({
         mine,
@@ -292,16 +310,7 @@ function buildThreadView(thread) {
     },
     [icon('chevron_right', 'messenger__back-icon')],
   );
-  const header = el('header', { className: 'thread-header' }, [
-    back,
-    avatar(thread.user),
-    el('div', { className: 'thread-header__names' }, [
-      el('h2', { className: 'thread-header__name' }, [profileName(thread.user)]),
-      thread.user.username
-        ? el('span', { className: 'text-muted', text: `@${thread.user.username}` })
-        : null,
-    ]),
-  ]);
+  const header = el('header', { className: 'thread-header' }, [back, ...headerParts(thread)]);
 
   const older = el('button', {
     className: 'button button--secondary button--sm thread-older',
@@ -332,7 +341,7 @@ function buildThreadView(thread) {
   );
   const extras = createComposerExtras({
     me,
-    other: thread.user,
+    other: threadPeer(thread),
     onError: showError,
     onChange: () => {
       send.disabled = !input.value.trim() && !extras.hasFile();
@@ -427,7 +436,65 @@ function buildThreadView(thread) {
 
   extras.bar.hidden = true;
   threadView.replaceChildren(header, scroller, closed, extras.bar, form);
-  return { scroller, items: list, input, older, empty, extras };
+  return { scroller, items: list, input, older, empty, extras, header, back };
+}
+
+/** Who the conversation is with: the person (linked to their profile) or the group. */
+function headerParts(thread) {
+  if (!thread.is_group) {
+    return [
+      avatarLink(thread.user),
+      el('div', { className: 'thread-header__names' }, [
+        el('h2', { className: 'thread-header__name' }, [profileName(thread.user)]),
+        thread.user.username
+          ? el('span', { className: 'text-muted', text: `@${thread.user.username}` })
+          : null,
+      ]),
+    ];
+  }
+  const names = thread.members.filter((m) => m.id !== me.id).map(firstName);
+  const shown = names.slice(0, 3).join(', ');
+  const summary =
+    names.length > 3 ? t('groups.namesAndMore', { names: shown, count: names.length - 3 }) : shown;
+  const openInfo = () =>
+    openGroupInfoDialog(active?.thread ?? thread, me, {
+      onChange: (updated) => {
+        if (!active || active.thread.id !== updated.id) return;
+        active.thread = { ...active.thread, ...updated };
+        active.peer = threadPeer(active.thread);
+        active.els.header.replaceChildren(active.els.back, ...headerParts(active.thread));
+        void loadThreadList();
+      },
+      onGone: () => {
+        closeThread();
+        window.history.pushState(null, '', '/messages.html');
+        void loadThreadList();
+      },
+    });
+  return [
+    peerAvatar(threadPeer(thread)),
+    el(
+      'button',
+      {
+        className: 'thread-header__names thread-header__group',
+        attrs: { type: 'button', title: t('groups.info') },
+        on: { click: () => void openInfo() },
+      },
+      [
+        el('h2', { className: 'thread-header__name', text: thread.title }),
+        el('span', { className: 'text-muted thread-header__members', text: summary }),
+      ],
+    ),
+    el(
+      'button',
+      {
+        className: 'icon-button thread-header__info',
+        attrs: { type: 'button', 'aria-label': t('groups.info'), title: t('groups.info') },
+        on: { click: () => void openInfo() },
+      },
+      [icon('group', 'icon--sm')],
+    ),
+  ];
 }
 
 function closeThread() {
@@ -478,6 +545,7 @@ async function openThreadView(threadId, { push = false } = {}) {
   const els = buildThreadView(thread);
   active = {
     thread,
+    peer: threadPeer(thread),
     messages: new Map(),
     lastId: 0,
     firstId: Number.MAX_SAFE_INTEGER,
@@ -544,8 +612,36 @@ document.addEventListener('app:languagechange', () => {
   else renderEmptyView();
 });
 
+function mountNewGroupButton() {
+  const heading = document.getElementById('threads-heading');
+  const button = el(
+    'button',
+    {
+      className: 'button button--secondary button--sm messenger__new-group',
+      attrs: { type: 'button' },
+      on: {
+        click: () =>
+          void openNewGroupDialog({
+            onCreated: async (thread) => {
+              await loadThreadList();
+              await openThreadView(thread.id, { push: true });
+            },
+          }),
+      },
+    },
+    [icon('group', 'icon--sm'), el('span', { text: t('groups.new') })],
+  );
+  const top = el('div', { className: 'messenger__top' });
+  heading.replaceWith(top);
+  top.append(heading, button);
+  document.addEventListener('app:languagechange', () => {
+    button.querySelector('span').textContent = t('groups.new');
+  });
+}
+
 me = await requireAuth();
 mountAppShell({ activeNav: 'messages', titleKey: 'messages.documentTitle', user: me });
+mountNewGroupButton();
 try {
   await loadThreadList();
   await routeFromUrl();

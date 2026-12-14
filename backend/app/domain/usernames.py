@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from app.domain.exceptions import ValidationError
+from app.domain.word_filter import ensure_clean
 
 USERNAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{2,29}$")
 RESERVED_USERNAMES = frozenset(
@@ -36,6 +37,7 @@ def normalize_username(raw: str) -> str:
             "That username is reserved.",
             details={"field": "username", "reason": "username_reserved"},
         )
+    ensure_clean(username.replace("_", " "), field="username")
     return username
 
 
