@@ -159,6 +159,34 @@ class StudyToolsService:
         )
         return note
 
+    def create_note(
+        self, user_id: uuid.UUID, *, subject_id: uuid.UUID, title: str, content: str
+    ) -> Note:
+        """Save a note written elsewhere (for example by an app connected through MCP)."""
+        subject = self._subjects.get_for_user(user_id, subject_id)
+        if subject is None:
+            raise NotFoundError("Subject not found.")
+        clean_title, clean_content = " ".join(title.split()), content.strip()
+        if not clean_title or len(clean_title) > 200:
+            raise ValidationError("Title must be 1-200 characters.", details={"field": "title"})
+        if not clean_content or len(clean_content) > 100_000:
+            raise ValidationError(
+                "Content must be 1-100000 characters.", details={"field": "content"}
+            )
+        note = Note(
+            user_id=user_id, subject_id=subject.id, title=clean_title, content=clean_content
+        )
+        self._notes.add(note)
+        self._progress.record_event(
+            user_id,
+            StudyEventType.NOTE_CREATED,
+            subject_id=note.subject_id,
+            resource_type="note",
+            resource_id=note.id,
+            resource_title=note.title,
+        )
+        return note
+
     # --- Quizzes (FR-QUIZ-1 / FR-QUIZ-2) ------------------------------------
 
     def list_quizzes(
@@ -419,6 +447,51 @@ class StudyToolsService:
     def deck_card_counts(self, deck_ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple[int, int]]:
         """``(cards, due cards)`` per deck, in one query."""
         return self._flashcards.card_counts(deck_ids, now=datetime.now(UTC))
+
+    def create_deck(
+        self,
+        user_id: uuid.UUID,
+        *,
+        subject_id: uuid.UUID,
+        title: str,
+        cards: list[tuple[str, str]],
+    ) -> tuple[FlashcardDeck, list[Flashcard]]:
+        """Save a deck written elsewhere (for example by an app connected through MCP)."""
+        subject = self._subjects.get_for_user(user_id, subject_id)
+        if subject is None:
+            raise NotFoundError("Subject not found.")
+        clean_title = " ".join(title.split())
+        if not clean_title or len(clean_title) > 200:
+            raise ValidationError("Title must be 1-200 characters.", details={"field": "title"})
+        pairs = [(front.strip(), back.strip()) for front, back in cards]
+        pairs = [(front, back) for front, back in pairs if front and back]
+        if not pairs or len(pairs) > 200:
+            raise ValidationError("A deck needs 1-200 cards.", details={"field": "cards"})
+        deck = FlashcardDeck(user_id=user_id, subject_id=subject.id, title=clean_title)
+        self._flashcards.add_deck(deck)
+        now = datetime.now(UTC)
+        new_cards = [
+            Flashcard(
+                deck_id=deck.id,
+                front=front[:2000],
+                back=back[:4000],
+                status=FlashcardStatus.LEARNING.value,
+                leitner_box=1,
+                due_at=now,
+                review_count=0,
+            )
+            for front, back in pairs
+        ]
+        self._flashcards.add_cards(new_cards)
+        self._progress.record_event(
+            user_id,
+            StudyEventType.DECK_CREATED,
+            subject_id=deck.subject_id,
+            resource_type="deck",
+            resource_id=deck.id,
+            resource_title=deck.title,
+        )
+        return deck, new_cards
 
     def generate_deck(
         self,
