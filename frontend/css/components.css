@@ -2173,6 +2173,19 @@ a.nav-link:hover {
   box-shadow: var(--shadow-overlay);
 }
 
+/* Phones: the bell is not at the screen's edge, so pin the panel to the
+   viewport instead of the bell, just under the top bar */
+@media (max-width: 639px) {
+  .notif-panel {
+    position: fixed;
+    top: calc(var(--shell-offset, 7rem) + var(--space-xs));
+    left: var(--space-sm);
+    right: var(--space-sm);
+    width: auto;
+    max-height: calc(100dvh - var(--shell-offset, 7rem) - 2 * var(--space-sm));
+  }
+}
+
 .notif-panel__header {
   display: flex;
   align-items: center;
