@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 from sqlalchemy.orm import Session
 
+from app.ai.study_prompts import language_name
 from app.api.dependencies import CurrentAuthDep, DbSessionDep, SettingsDep
 from app.application.study_tools import StudyToolsService
 from app.data.models.study import Quiz, QuizQuestion
@@ -94,7 +95,7 @@ def create_quiz(
     settings: SettingsDep,
     request: Request,
 ) -> QuizDetailOut:
-    language = "Georgian" if auth.user.ui_language == "ka" else "English"
+    language = language_name(body.language or auth.user.ui_language)
     quiz, questions = _service(request, session, settings).generate_quiz(
         auth.user.id,
         subject_id=body.subject_id,

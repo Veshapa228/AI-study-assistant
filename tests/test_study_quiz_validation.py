@@ -61,6 +61,35 @@ def test_true_false_answer_is_case_insensitive() -> None:
     assert result[0]["correct_answer"] == "True"
 
 
+def test_georgian_true_false_uses_georgian_labels() -> None:
+    service = StudyToolsService.__new__(StudyToolsService)
+    item = {
+        "question_type": "tf",
+        "question_text": "ცა ლურჯია.",
+        "options": ["მართალია", "მცდარია"],
+        "correct_answer": "მცდარი",
+    }
+    result = service._validate_quiz_items(
+        [item, {**item, "correct_answer": "True"}],
+        [uuid.uuid4()],
+        expected=10,
+        language_hint="Georgian",
+    )
+    assert [row["options"] for row in result] == [["მართალია", "მცდარია"]] * 2
+    assert [row["correct_answer"] for row in result] == ["მცდარია", "მართალია"]
+
+
+def test_english_true_false_accepts_a_georgian_answer() -> None:
+    item = {
+        "question_type": "tf",
+        "question_text": "The sky is blue.",
+        "options": ["True", "False"],
+        "correct_answer": "მართალია",
+    }
+    result = _validate([item])
+    assert result[0]["correct_answer"] == "True"
+
+
 def _parse(raw: str) -> list[Any]:
     service = StudyToolsService.__new__(StudyToolsService)
     return service._parse_json_array(raw)

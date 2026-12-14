@@ -208,11 +208,10 @@ class Settings(BaseSettings):
     # Comma-separated hostnames; empty disables live search even when the toggle is on.
     web_search_allowlist: str = _DEFAULT_WEB_SEARCH_ALLOWLIST
 
-    # Study tools (Phase 8 / FR-FLASH-2 Leitner intervals in days for boxes 1–5).
+    # Study tools (Phase 8).
     study_quiz_question_min: int = Field(default=3, ge=1, le=20)
     study_quiz_question_max: int = Field(default=20, ge=1, le=50)
     study_flashcard_count_default: int = Field(default=12, ge=4, le=40)
-    leitner_intervals_days: str = "1,3,7,14,30"
 
     # In-app notifications (FR-NOTIF-1). Older rows are deleted by the worker.
     notification_retention_days: int = Field(default=90, ge=7, le=365)
@@ -295,16 +294,6 @@ class Settings(BaseSettings):
             for part in self.web_search_allowlist.split(",")
             if part.strip()
         ]
-
-    @property
-    def leitner_box_intervals_days(self) -> list[int]:
-        """Days until next review for Leitner boxes 1–5 (FR-FLASH-2)."""
-        values = [
-            int(part.strip()) for part in self.leitner_intervals_days.split(",") if part.strip()
-        ]
-        if len(values) != 5 or any(value < 1 for value in values):
-            raise ValueError("LEITNER_INTERVALS_DAYS must be five positive integers")
-        return values
 
 
 @lru_cache

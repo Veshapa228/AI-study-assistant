@@ -19,6 +19,8 @@ class CompetitionCreateIn(BaseModel):
     document_id: uuid.UUID | None = None
     topic: str | None = Field(default=None, max_length=400)
     quiz_id: uuid.UUID | None = None
+    # Language of generated questions; omitted means the user's interface language.
+    language: Literal["en", "ka"] | None = None
 
 
 class CompetitionInviteIn(BaseModel):

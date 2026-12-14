@@ -170,8 +170,38 @@ def test_notes_quiz_deck_isolation(user_a: UserClient, user_b: UserClient) -> No
     card_id = deck.json()["cards"][0]["id"]
     reviewed = user_a.patch(f"/api/v1/flashcards/{card_id}", json={"known": True})
     assert reviewed.status_code == 200
-    assert reviewed.json()["leitner_box"] == 2
     assert reviewed.json()["status"] == "known"
+
+    deck_id = deck.json()["id"]
+    all_cards = user_a.get(f"/api/v1/decks/{deck_id}/review")
+    assert all_cards.status_code == 200
+    assert len(all_cards.json()) == len(deck.json()["cards"])
+    unlearned = user_a.get(f"/api/v1/decks/{deck_id}/review", params={"only_unlearned": "true"})
+    assert unlearned.status_code == 200
+    unlearned_ids = {card["id"] for card in unlearned.json()}
+    assert card_id not in unlearned_ids
+    assert len(unlearned_ids) == len(deck.json()["cards"]) - 1
+    assert user_a.get(f"/api/v1/decks/{deck_id}").json()["unlearned_count"] == len(unlearned_ids)
+
+    georgian = user_a.post(
+        "/api/v1/quizzes",
+        json={
+            "subject_id": subject_id,
+            "document_id": document_id,
+            "question_count": 3,
+            "language": "ka",
+        },
+    )
+    assert georgian.status_code == 201, georgian.text
+    true_false = [q for q in georgian.json()["questions"] if q["question_type"] == "tf"]
+    assert true_false and all(q["options"] == ["მართალია", "მცდარია"] for q in true_false)
+    assert (
+        user_a.post(
+            "/api/v1/decks",
+            json={"subject_id": subject_id, "card_count": 4, "language": "fr"},
+        ).status_code
+        == 422
+    )
 
     assert user_b.get(f"/api/v1/notes/{note_id}").status_code == 404
     assert user_b.get(f"/api/v1/quizzes/{quiz_id}").status_code == 404

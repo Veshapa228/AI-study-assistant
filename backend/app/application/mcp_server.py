@@ -263,7 +263,7 @@ def _list_decks(ctx: McpContext, args: dict[str, Any]) -> dict[str, Any]:
                 "title": deck.title,
                 "subject_id": str(deck.subject_id),
                 "cards": counts.get(deck.id, (0, 0))[0],
-                "due_now": counts.get(deck.id, (0, 0))[1],
+                "not_learned": counts.get(deck.id, (0, 0))[1],
             }
             for deck in decks
         ]
@@ -441,7 +441,7 @@ TOOLS: tuple[Tool, ...] = (
     Tool(
         "list_flashcard_decks",
         "List flashcard decks",
-        "List flashcard decks with how many cards each has and how many are due for review.",
+        "List flashcard decks with how many cards each has and how many are not learned yet.",
         {"limit": _LIMIT},
         (),
         True,

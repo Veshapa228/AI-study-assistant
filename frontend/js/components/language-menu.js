@@ -14,9 +14,10 @@ function nextLanguage() {
  * Create the language toggle button.
  * @param {object} options
  * @param {string} options.id - Unique id prefix, e.g. 'language' or 'auth-language'.
+ * @param {(code: string) => void} [options.onChange] - Called after a press switches language.
  * @returns {HTMLElement}
  */
-export function createLanguageMenu({ id }) {
+export function createLanguageMenu({ id, onChange }) {
   const code = el('span', { className: 'lang-toggle__code' });
   const name = el('span', { className: 'lang-toggle__name' });
   const button = el(
@@ -41,6 +42,7 @@ export function createLanguageMenu({ id }) {
     void button.offsetWidth; // restart the swap animation on repeated presses
     button.classList.add('is-switching');
     setLanguage(nextLanguage().code);
+    onChange?.(getLanguage());
   });
   button.addEventListener('animationend', () => button.classList.remove('is-switching'));
 

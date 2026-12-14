@@ -6,7 +6,7 @@ import json
 import logging
 import re
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any  # noqa: TC003 — used at runtime in quiz JSON validation
 
 from sqlalchemy import select
@@ -16,10 +16,12 @@ from app.ai.chat import ChatClient, ChatMessage
 from app.ai.embeddings import EmbeddingClient
 from app.ai.prompts import PromptExcerpt, limit_excerpts_by_chars
 from app.ai.study_prompts import (
+    ENGLISH,
     build_flashcards_prompt,
     build_notes_prompt,
     build_quiz_prompt,
     build_topic_quiz_prompt,
+    true_false_options,
 )
 from app.application.notifications import NotificationService
 from app.application.progress import ProgressService
@@ -51,6 +53,22 @@ from app.domain.exceptions import NotFoundError, ServiceUnavailableError, Valida
 from app.domain.quiz_grading import answers_match
 
 logger = logging.getLogger(__name__)
+
+# Answers the model may give for a true/false question, in either language.
+_TRUE_FALSE_WORDS: dict[str, bool] = {
+    "true": True,
+    "false": False,
+    "მართალია": True,
+    "მართალი": True,
+    "ჭეშმარიტი": True,
+    "ჭეშმარიტია": True,
+    "სწორია": True,
+    "მცდარია": False,
+    "მცდარი": False,
+    "არასწორია": False,
+    "ტყუილია": False,
+    "ტყუილი": False,
+}
 
 OPTIONS_MAX = 6
 OPTION_MAX_LENGTH = 500  # same cap as quiz_answers.given_answer
@@ -256,7 +274,9 @@ class StudyToolsService:
             subject_name=subject.name,
         )
         parsed = self._parse_json_array(raw)
-        questions_data = self._validate_quiz_items(parsed, chunk_ids, question_count)
+        questions_data = self._validate_quiz_items(
+            parsed, chunk_ids, question_count, language_hint=language_hint
+        )
         quiz = Quiz(
             user_id=user_id,
             subject_id=subject.id,
@@ -341,7 +361,9 @@ class StudyToolsService:
             user_id=user_id,
             max_completion_tokens=self._settings.study_max_completion_tokens,
         )
-        items = self._validate_quiz_items(self._parse_json_array(raw), chunk_ids, question_count)
+        items = self._validate_quiz_items(
+            self._parse_json_array(raw), chunk_ids, question_count, language_hint=language_hint
+        )
         self._session.add(usage)
         return items
 
@@ -447,12 +469,9 @@ class StudyToolsService:
     def deck_cards(self, deck_id: uuid.UUID) -> list[Flashcard]:
         return self._flashcards.cards_for_deck(deck_id)
 
-    def due_count(self, deck_id: uuid.UUID) -> int:
-        return self._flashcards.count_due(deck_id, now=datetime.now(UTC))
-
     def deck_card_counts(self, deck_ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple[int, int]]:
-        """``(cards, due cards)`` per deck, in one query."""
-        return self._flashcards.card_counts(deck_ids, now=datetime.now(UTC))
+        """``(cards, not-yet-learned cards)`` per deck, in one query."""
+        return self._flashcards.card_counts(deck_ids)
 
     def create_deck(
         self,
@@ -592,14 +611,12 @@ class StudyToolsService:
         return deck, cards
 
     def review_session(
-        self, user_id: uuid.UUID, deck_id: uuid.UUID, *, practice_all: bool = False
+        self, user_id: uuid.UUID, deck_id: uuid.UUID, *, only_unlearned: bool = False
     ) -> list[Flashcard]:
+        """All cards of the deck, or only those not yet marked known (FR-FLASH-2)."""
         self.get_deck(user_id, deck_id, record_open=True)
-        return self._flashcards.due_cards_for_deck(
-            deck_id,
-            now=datetime.now(UTC),
-            include_not_due=practice_all,
-            limit=50,
+        return self._flashcards.review_cards_for_deck(
+            deck_id, only_unlearned=only_unlearned, limit=200
         )
 
     def review_card(self, user_id: uuid.UUID, card_id: uuid.UUID, *, known: bool) -> Flashcard:
@@ -608,23 +625,8 @@ class StudyToolsService:
         if card is None:
             raise NotFoundError("Flashcard not found.")
         now = datetime.now(UTC)
-        intervals = self._settings.leitner_box_intervals_days
-        was_due = card.due_at <= now
-        # Practising cards that are not due is allowed but does not change schedule
-        # (FR-FLASH-2). Still record that a review happened for UX/history.
-        if was_due:
-            if known:
-                card.leitner_box = min(5, card.leitner_box + 1)
-                # FR-FLASH-1: status follows the button; box schedule still follows Leitner.
-                card.status = FlashcardStatus.KNOWN.value
-            else:
-                card.leitner_box = 1
-                card.status = FlashcardStatus.LEARNING.value
-            card.due_at = now + timedelta(days=intervals[card.leitner_box - 1])
-        elif known:
-            card.status = FlashcardStatus.KNOWN.value
-        else:
-            card.status = FlashcardStatus.LEARNING.value
+        # FR-FLASH-1: the card's status follows the button the learner pressed.
+        card.status = (FlashcardStatus.KNOWN if known else FlashcardStatus.LEARNING).value
         card.review_count += 1
         card.last_reviewed_at = now
         deck = self._flashcards.get_deck_for_user(user_id, card.deck_id)
@@ -851,7 +853,10 @@ class StudyToolsService:
         items: list[Any],
         chunk_ids: list[uuid.UUID],
         expected: int,
+        *,
+        language_hint: str = ENGLISH,
     ) -> list[dict[str, Any]]:
+        true_label, false_label = true_false_options(language_hint)
         validated: list[dict[str, Any]] = []
         for item in items:
             if not isinstance(item, dict):
@@ -877,8 +882,10 @@ class StudyToolsService:
             if qtype == QuestionType.MCQ.value and len(option_texts) < 2:
                 continue
             if qtype == QuestionType.TRUE_FALSE.value:
-                option_texts = ["True", "False"]
-                correct = {"true": "True", "false": "False"}.get(correct.lower(), correct)
+                option_texts = [true_label, false_label]
+                truth = _TRUE_FALSE_WORDS.get(correct.casefold())
+                if truth is not None:
+                    correct = true_label if truth else false_label
             if correct not in option_texts:
                 continue
             source_index = item.get("source_index", 1)

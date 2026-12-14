@@ -324,7 +324,7 @@ SSE events from `POST .../messages`:
       "subject_name": "Biology"
     }
   ],
-  "flashcards": { "total": 12, "known": 4, "learning": 8, "due": 3 },
+  "flashcards": { "total": 12, "known": 4, "learning": 8 },
   "activity_last_7_days": [{ "date": "2026-12-10", "count": 5 }],
   "continue_studying": {
     "resource_type": "deck",

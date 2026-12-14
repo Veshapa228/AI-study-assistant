@@ -22,7 +22,7 @@ import { listFriends } from '../api/social.js';
 import { listQuizzes } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { avatar, avatarLink, profileName } from '../components/avatar.js';
-import { t } from '../i18n/index.js';
+import { getLanguage, LANGUAGES, t } from '../i18n/index.js';
 import { renderMathText } from '../utils/math.js';
 import { el, icon, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
@@ -55,6 +55,7 @@ const form = {
   quizId: '',
   count: 8,
   seconds: 20,
+  language: null, // null: the interface language
 };
 let homeData = { items: [], subjects: [], quizzes: [], documents: [] };
 
@@ -201,6 +202,21 @@ function sourceFields() {
   return [field('compete-quiz', t('compete.quizLabel'), quiz)];
 }
 
+/** Language the AI writes new questions in; a saved quiz keeps its own language. */
+function languageField() {
+  if (form.source === 'quiz') return null;
+  return field(
+    'compete-language',
+    t('generate.language'),
+    select(
+      'compete-language',
+      LANGUAGES.map(({ code, name }) => [code, name]),
+      form.language ?? getLanguage(),
+      (value) => (form.language = value),
+    ),
+  );
+}
+
 function createCard() {
   const sources = [
     ['topic', 'compete.sourceTopic', 'auto_awesome'],
@@ -251,6 +267,7 @@ function createCard() {
             question_count: form.count,
             question_seconds: form.seconds,
           };
+          if (form.source !== 'quiz') body.language = form.language ?? getLanguage();
           if (form.source === 'topic') body.topic = form.topic.trim();
           if (form.source === 'documents') {
             body.subject_id = form.subjectId || null;
@@ -272,6 +289,7 @@ function createCard() {
     [
       picker,
       ...sourceFields(),
+      languageField(),
       el('div', { className: 'compete-form__row' }, [
         field(
           'compete-count',

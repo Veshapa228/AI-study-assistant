@@ -519,24 +519,45 @@ function closePanel() {
   launcher.setAttribute('aria-expanded', 'false');
 }
 
-function conversationRow(user, { preview = '', unread = 0, onOpen }) {
-  return el('li', {}, [
+/** Short time for a conversation row: a clock time today, otherwise a date. */
+function rowTime(iso) {
+  if (!iso) return '';
+  const date = new Date(iso);
+  const sameDay = date.toDateString() === new Date().toDateString();
+  return new Intl.DateTimeFormat(
+    getLanguage(),
+    sameDay
+      ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+      : { day: 'numeric', month: 'short' },
+  ).format(date);
+}
+
+function conversationRow(user, { preview = '', unread = 0, time = '', isNew = false, onOpen }) {
+  return el('li', { attrs: { 'data-name': (user.display_name || '').toLowerCase() } }, [
     el(
       'button',
       {
-        className: `dock-panel__row${unread ? ' is-unread' : ''}`,
+        className: `dock-panel__row${unread ? ' is-unread' : ''}${isNew ? ' is-new' : ''}`,
         attrs: { type: 'button' },
         on: { click: onOpen },
       },
       [
         peerAvatar(user),
         el('span', { className: 'dock-panel__text' }, [
-          el('span', { className: 'dock-panel__name', text: user.display_name }),
-          preview ? el('span', { className: 'dock-panel__preview', text: preview }) : null,
+          el('span', { className: 'dock-panel__top' }, [
+            el('span', { className: 'dock-panel__name', text: user.display_name }),
+            time ? el('span', { className: 'dock-panel__time', text: time }) : null,
+          ]),
+          el('span', { className: 'dock-panel__bottom' }, [
+            preview ? el('span', { className: 'dock-panel__preview', text: preview }) : null,
+            unread
+              ? el('span', {
+                  className: 'dock-panel__badge',
+                  text: unread > 99 ? '99+' : String(unread),
+                })
+              : null,
+          ]),
         ]),
-        unread
-          ? el('span', { className: 'nav-count', text: unread > 99 ? '99+' : String(unread) })
-          : null,
       ],
     ),
   ]);
@@ -559,6 +580,7 @@ async function fillPanel(list) {
       return conversationRow(threadPeer(thread), {
         preview,
         unread: thread.unread_count,
+        time: rowTime(message?.created_at),
         onOpen: () => void openChat({ threadId: thread.id }),
       });
     });
@@ -567,10 +589,12 @@ async function fillPanel(list) {
       .map(({ user }) =>
         conversationRow(user, {
           preview: t('dock.startChat'),
+          isNew: true,
           onOpen: () => void openChat({ userId: user.id }),
         }),
       );
     list.replaceChildren(...rows, ...others);
+    applyFilter(list);
     if (!rows.length && !others.length) {
       list.replaceChildren(
         el('li', { className: 'dock-panel__empty' }, [
@@ -584,20 +608,48 @@ async function fillPanel(list) {
   }
 }
 
+/** Hide rows whose name does not contain the search text. */
+function applyFilter(list) {
+  const query = (panel?.querySelector('.dock-panel__search-input')?.value || '')
+    .trim()
+    .toLowerCase();
+  let shown = 0;
+  for (const row of list.querySelectorAll('li[data-name]')) {
+    const match = !query || row.dataset.name.includes(query);
+    row.hidden = !match;
+    if (match) shown += 1;
+  }
+  list.querySelector('.dock-panel__nomatch')?.remove();
+  if (query && !shown && list.querySelector('li[data-name]')) {
+    list.append(
+      el('li', { className: 'dock-panel__empty dock-panel__nomatch', text: t('dock.noMatches') }),
+    );
+  }
+}
+
 function buildLauncher() {
   const list = el('ul', { className: 'dock-panel__list', attrs: { role: 'list' } });
+  const search = el('input', {
+    className: 'dock-panel__search-input',
+    attrs: { type: 'search', placeholder: t('dock.search'), 'aria-label': t('dock.search') },
+  });
+  search.addEventListener('input', () => applyFilter(list));
   panel = el(
     'section',
     { className: 'dock-panel', attrs: { id: 'dock-panel', 'aria-labelledby': 'dock-panel-title' } },
     [
       el('header', { className: 'dock-panel__header' }, [
         el('h2', { attrs: { id: 'dock-panel-title' }, text: t('dock.title') }),
-        el('a', {
-          className: 'dock-panel__all',
-          attrs: { href: '/messages.html' },
-          text: t('dock.openMessages'),
-        }),
+        el(
+          'a',
+          {
+            className: 'dock-panel__all',
+            attrs: { href: '/messages.html', title: t('dock.openMessages') },
+          },
+          [el('span', { text: t('dock.openMessages') }), icon('open_in_new', 'icon--sm')],
+        ),
       ]),
+      el('label', { className: 'dock-panel__search' }, [icon('search', 'icon--sm'), search]),
       list,
     ],
   );
@@ -622,7 +674,10 @@ function buildLauncher() {
     const opening = panel.hidden;
     panel.hidden = !opening;
     launcher.setAttribute('aria-expanded', String(opening));
-    if (opening) void fillPanel(list);
+    if (opening) {
+      search.value = '';
+      void fillPanel(list);
+    }
   });
   document.addEventListener('click', (event) => {
     if (!panel.hidden && !event.target.closest('.dock-launcher-wrap')) closePanel();

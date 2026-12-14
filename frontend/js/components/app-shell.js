@@ -9,7 +9,14 @@ import { mountGlobalSearch } from './global-search.js';
 import { mountNotificationsPanel } from './notifications-panel.js';
 import { avatar } from './avatar.js';
 import { createLanguageMenu } from './language-menu.js';
-import { t, translatePage } from '../i18n/index.js';
+import { apiRequest } from '../api/client.js';
+import {
+  getLanguage,
+  hasLanguagePreference,
+  setLanguage,
+  t,
+  translatePage,
+} from '../i18n/index.js';
 import { followSystemTheme, getTheme, toggleTheme } from '../theme.js';
 import { el, icon } from '../utils/dom.js';
 
@@ -239,6 +246,31 @@ function createProfileLink(user, activeNav) {
   return link;
 }
 
+/**
+ * Save the interface language on the account: the server writes chat answers, diagrams and
+ * generated study material in it. Failing to save only leaves the old account language.
+ */
+async function saveAccountLanguage(user, code) {
+  if (!user || user.ui_language === code) return;
+  const previous = user.ui_language;
+  user.ui_language = code;
+  try {
+    await apiRequest('/account/profile', { method: 'PATCH', body: { ui_language: code } });
+  } catch {
+    user.ui_language = previous;
+  }
+}
+
+/**
+ * Line up the screen and account languages on page load. A language picked in this browser
+ * wins (it is what the user sees); otherwise the screen follows the account.
+ */
+function syncAccountLanguage(user) {
+  if (!user?.ui_language || user.ui_language === getLanguage()) return;
+  if (hasLanguagePreference()) void saveAccountLanguage(user, getLanguage());
+  else setLanguage(user.ui_language);
+}
+
 function buildTopbar(header, drawer, activeNav, user) {
   const menuButton = el(
     'button',
@@ -256,7 +288,10 @@ function buildTopbar(header, drawer, activeNav, user) {
   );
   drawer.setMenuButton(menuButton);
 
-  const languagePicker = createLanguageMenu({ id: 'language' });
+  const languagePicker = createLanguageMenu({
+    id: 'language',
+    onChange: (code) => void saveAccountLanguage(user, code),
+  });
 
   const themeButton = el('button', {
     className: 'icon-button',
@@ -346,6 +381,7 @@ export function mountAppShell({ activeNav, titleKey, user = null }) {
   const backdrop = el('div', { className: 'drawer-backdrop', attrs: { hidden: '' } });
   sidebar.before(backdrop);
 
+  syncAccountLanguage(user);
   const drawer = createDrawer({ sidebar, column, backdrop });
   buildSidebar(sidebar, activeNav, drawer, user);
   buildTopbar(header, drawer, activeNav, user);

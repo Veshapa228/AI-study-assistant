@@ -6,6 +6,7 @@ import uuid
 
 from fastapi import APIRouter, Request, status
 
+from app.ai.study_prompts import language_name
 from app.api.dependencies import CurrentAuthDep, DbSessionDep, SettingsDep
 from app.api.routers.messages import public_user
 from app.application.competitions import (
@@ -134,7 +135,7 @@ def create_competition(
         document_id=body.document_id,
         topic=body.topic,
         quiz_id=body.quiz_id,
-        language_hint="Georgian" if auth.user.ui_language == "ka" else "English",
+        language_hint=language_name(body.language or auth.user.ui_language),
     )
     session.commit()
     return CompetitionCreatedOut(id=competition.id)

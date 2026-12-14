@@ -1,9 +1,10 @@
 // Dialog for generating notes, quizzes and flashcard decks: the user picks the subject, an
-// optional document and (for quizzes and decks) how many items to create. While the model
-// works, the submit button shows a spinner and a status line explains the wait.
+// optional document, the language to write in and (for quizzes and decks) how many items to
+// create. While the model works, the submit button shows a spinner and a status line explains
+// the wait.
 
 import { listDocuments, listSubjects } from '../api/documents.js';
-import { t } from '../i18n/index.js';
+import { getLanguage, LANGUAGES, t } from '../i18n/index.js';
 import { el, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 
@@ -15,12 +16,15 @@ const COUNT_LIMITS = {
 
 // Remembered for the page's lifetime so a second "Generate" starts from the same subject.
 let lastSubjectId = null;
+// The output language picked last on this page; null until the user picks one.
+let lastLanguage = null;
 
 /**
  * @typedef {object} GenerateChoice
  * @property {string} subjectId
  * @property {string|null} documentId
  * @property {number|null} count - Questions or cards; null for notes.
+ * @property {'en'|'ka'} language - Language the generated text is written in.
  */
 
 /**
@@ -46,6 +50,32 @@ export function createGenerateDialog({ kind, onGenerate }) {
   const documentLabel = el('label', { attrs: { for: `${id}-document` } });
   const documentSelect = el('select', { attrs: { id: `${id}-document`, name: 'document' } });
   const scopeHint = el('p', { className: 'form-hint', attrs: { 'aria-live': 'polite' } });
+
+  const languageLabel = el('span', {
+    className: 'generate-dialog__label',
+    attrs: { id: `${id}-language` },
+  });
+  const languageInputs = LANGUAGES.map(({ code }) =>
+    el('input', { attrs: { type: 'radio', name: `${id}-language`, value: code } }),
+  );
+  const languageChoice = el(
+    'div',
+    {
+      className: 'settings-choice generate-dialog__language',
+      attrs: { role: 'radiogroup', 'aria-labelledby': `${id}-language` },
+    },
+    LANGUAGES.map(({ code, name }, index) =>
+      el('label', { className: 'settings-choice__option' }, [
+        languageInputs[index],
+        el('span', { text: name, attrs: { lang: code } }),
+      ]),
+    ),
+  );
+  for (const input of languageInputs) {
+    input.addEventListener('change', () => {
+      if (input.checked) lastLanguage = input.value;
+    });
+  }
 
   const countLabel = limits ? el('label', { attrs: { for: `${id}-count` } }) : null;
   const countInput = limits
@@ -85,6 +115,7 @@ export function createGenerateDialog({ kind, onGenerate }) {
     el('div', { className: 'generate-dialog__heading' }, [title, intro]),
     el('div', { className: 'form-field' }, [subjectLabel, subjectSelect]),
     el('div', { className: 'form-field' }, [documentLabel, documentSelect, scopeHint]),
+    el('div', { className: 'form-field' }, [languageLabel, languageChoice]),
     limits ? el('div', { className: 'form-field' }, [countLabel, countInput, countHint]) : null,
     errorEl,
     statusEl,
@@ -112,6 +143,7 @@ export function createGenerateDialog({ kind, onGenerate }) {
     intro.textContent = t(`generate.intro.${kind}`);
     subjectLabel.textContent = t('generate.subject');
     documentLabel.textContent = t('generate.document');
+    languageLabel.textContent = t('generate.language');
     submitButton.textContent = t('generate.submit');
     cancelButton.textContent = t('common.cancel');
     if (limits) {
@@ -123,6 +155,7 @@ export function createGenerateDialog({ kind, onGenerate }) {
   function setFieldsDisabled(disabled) {
     subjectSelect.disabled = disabled;
     documentSelect.disabled = disabled;
+    for (const input of languageInputs) input.disabled = disabled;
     if (countInput) countInput.disabled = disabled;
     cancelButton.disabled = disabled;
   }
@@ -208,6 +241,7 @@ export function createGenerateDialog({ kind, onGenerate }) {
         subjectId: subjectSelect.value,
         documentId: documentSelect.value || null,
         count,
+        language: languageInputs.find((input) => input.checked)?.value ?? getLanguage(),
       });
       busy = false;
       dialog.close();
@@ -223,6 +257,8 @@ export function createGenerateDialog({ kind, onGenerate }) {
 
   async function open() {
     translate();
+    const language = lastLanguage ?? getLanguage();
+    for (const input of languageInputs) input.checked = input.value === language;
     showError('');
     statusEl.textContent = '';
     scopeHint.replaceChildren();

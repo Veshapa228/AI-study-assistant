@@ -18,8 +18,8 @@ const COLLAPSE_AFTER_CHARS = 700;
 
 const generator = createGenerateDialog({
   kind: 'note',
-  onGenerate: async ({ subjectId, documentId }) => {
-    await createNote(subjectId, documentId);
+  onGenerate: async ({ subjectId, documentId, language }) => {
+    await createNote(subjectId, documentId, language);
     await load();
   },
 });

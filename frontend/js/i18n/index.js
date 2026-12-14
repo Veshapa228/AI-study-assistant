@@ -2,7 +2,8 @@
 //
 // Every interface string is looked up by key with t('key'). Static HTML marks translatable
 // text with data-i18n="key" and attributes with data-i18n-attr="attribute:key;attribute:key".
-// Before login the language comes from this browser; from Phase 3 the account setting wins.
+// Before login the language comes from this browser. Signed in, the app shell keeps the
+// account setting (which the server uses for AI answers) in step with it.
 
 import { readPreference, writePreference } from '../utils/storage.js';
 import en from './en.js';
@@ -39,6 +40,11 @@ document.documentElement.lang = current;
 
 export function getLanguage() {
   return current;
+}
+
+/** True when the user picked a language in this browser (not just the browser default). */
+export function hasLanguagePreference() {
+  return isSupported(readPreference(STORAGE_KEY));
 }
 
 export function hasTranslation(key) {
