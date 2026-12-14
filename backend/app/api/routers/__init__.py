@@ -15,6 +15,7 @@ from app.api.routers import (
     messages,
     notes,
     notifications,
+    oauth,
     profiles,
     progress,
     public,
@@ -44,3 +45,4 @@ api_router.include_router(messages.router)
 api_router.include_router(competitions.router)
 api_router.include_router(profiles.router)
 api_router.include_router(public.router)
+api_router.include_router(oauth.router)

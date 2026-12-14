@@ -9067,3 +9067,112 @@ select {
     border-radius: var(--radius-md);
   }
 }
+
+/* Settings → Connected apps and the approval page for connecting an app */
+.settings-copy {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.settings-copy input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.settings-steps {
+  display: grid;
+  gap: var(--space-xs);
+  margin: var(--space-md) 0 0;
+  padding-left: 1.25rem;
+  font-size: var(--text-body-sm-size);
+}
+
+.settings-apps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-apps__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+}
+
+.settings-apps__item + .settings-apps__item {
+  border-top: 1px solid var(--color-border);
+}
+
+.settings-apps__text {
+  display: grid;
+  min-width: 0;
+}
+
+.settings-apps__name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.connect-card__loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-xl) 0;
+}
+
+.connect-card__lead {
+  margin: 0;
+  font-weight: 700;
+}
+
+.connect-card__list {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connect-card__list li,
+.connect-card__safe {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.connect-card__list .icon {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.connect-card__safe {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container);
+  font-size: var(--text-body-sm-size);
+}
+
+.connect-card__safe .icon {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.connect-card__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-sm);
+}
+
+.connect-card__footnote {
+  margin: 0;
+  text-align: center;
+}
+
+.connect-card__body:not([hidden]) {
+  display: grid;
+  gap: var(--space-md);
+}

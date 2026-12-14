@@ -14,6 +14,7 @@ from app.data.models.competition import (
 from app.data.models.conversation import Conversation, Message, MessageSource
 from app.data.models.document import Document, DocumentChunk, ProcessingJob, Subject
 from app.data.models.notification import Notification
+from app.data.models.oauth import OAuthClient, OAuthCode, OAuthGrant, OAuthToken
 from app.data.models.social import (
     DirectMessage,
     DirectThread,
@@ -66,6 +67,10 @@ __all__ = [
     "MessageSource",
     "Note",
     "Notification",
+    "OAuthClient",
+    "OAuthCode",
+    "OAuthGrant",
+    "OAuthToken",
     "ProcessingJob",
     "Quiz",
     "QuizAnswer",

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Connect an app — GiLu</title>
+    <link rel="icon" href="/assets/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      href="/assets/fonts/noto-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/connect.js"></script>
+  </head>
+  <body class="auth-body">
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+    <div class="auth-layout">
+      <aside
+        id="auth-hero"
+        class="auth-hero"
+        aria-label="About GiLu"
+        data-i18n-attr="aria-label:app.name"
+      ></aside>
+      <div class="auth-layout__main">
+        <div id="auth-toolbar" class="auth-toolbar"></div>
+        <main id="main" class="auth-page" tabindex="-1">
+          <div class="card auth-card connect-card">
+            <div id="connect-loading" class="connect-card__loading">
+              <span class="spinner spinner--lg"></span>
+            </div>
+
+            <div id="connect-error" class="connect-card__body" hidden>
+              <div class="auth-card__header">
+                <h1 class="auth-card__title" data-i18n="connect.errorTitle">
+                  This connection request isn't valid
+                </h1>
+                <p class="text-body-sm text-muted" data-i18n="connect.errorBody">
+                  Go back to the app and try connecting GiLu again.
+                </p>
+                <p id="connect-error-detail" class="text-body-sm text-muted"></p>
+              </div>
+              <a class="button button--secondary button--block" href="/" data-i18n="connect.home"
+                >Go to GiLu</a
+              >
+            </div>
+
+            <div id="connect-request" class="connect-card__body" hidden>
+              <div class="auth-card__header">
+                <span class="auth-card__mark" aria-hidden="true">
+                  <svg class="icon icon--lg"><use href="/assets/icons.svg#add_link"></use></svg>
+                </span>
+                <h1 id="connect-title" class="auth-card__title"></h1>
+                <p id="connect-account" class="text-body-sm text-muted"></p>
+              </div>
+
+              <p class="connect-card__lead" data-i18n="connect.canDo">It will be able to:</p>
+              <ul class="connect-card__list" role="list">
+                <li>
+                  <svg class="icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#menu_book"></use>
+                  </svg>
+                  <span data-i18n="connect.read"
+                    >See your subjects, documents, notes, quizzes, flashcards and progress</span
+                  >
+                </li>
+                <li>
+                  <svg class="icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#search"></use>
+                  </svg>
+                  <span data-i18n="connect.search">Search your uploaded course materials</span>
+                </li>
+                <li>
+                  <svg class="icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#add"></use>
+                  </svg>
+                  <span data-i18n="connect.create">Save new notes and flashcard decks</span>
+                </li>
+              </ul>
+              <p class="connect-card__safe">
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#lock"></use></svg>
+                <span data-i18n="connect.cannot"
+                  >It can't see your messages, friends or password, and it can't delete
+                  anything.</span
+                >
+              </p>
+              <p id="connect-destination" class="text-body-sm text-muted"></p>
+              <p id="connect-message" class="form-error" role="alert" hidden></p>
+              <div class="connect-card__actions">
+                <button
+                  id="connect-deny"
+                  type="button"
+                  class="button button--secondary"
+                  data-i18n="connect.cancel"
+                >
+                  Cancel
+                </button>
+                <button
+                  id="connect-allow"
+                  type="button"
+                  class="button button--primary"
+                  data-i18n="connect.allow"
+                >
+                  Allow
+                </button>
+              </div>
+              <p class="text-body-sm text-muted connect-card__footnote" data-i18n="connect.revoke">
+                You can disconnect it at any time in Settings → Connected apps.
+              </p>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

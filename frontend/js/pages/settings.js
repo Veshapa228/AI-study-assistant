@@ -5,6 +5,7 @@ import { getLanguage, setLanguage, t } from '../i18n/index.js';
 import { errorMessage } from '../utils/errors.js';
 import { confirmAction } from '../components/confirm-dialog.js';
 import { initPublicProfile } from './account-public-profile.js';
+import { el } from '../utils/dom.js';
 import { getPreference, setPreference } from '../preferences.js';
 import { getThemePreference, setThemePreference } from '../theme.js';
 
@@ -101,6 +102,7 @@ async function init() {
   applyPasswordState(user);
   setUpAppearance(user);
   setUpSwitches();
+  void loadConnectedApps();
   await Promise.all([initPublicProfile(), loadUsage()]);
 }
 
@@ -190,7 +192,16 @@ deleteForm.addEventListener('submit', async (event) => {
 
 // --- sections -----------------------------------------------------------------------------
 
-const SECTIONS = ['account', 'profile', 'appearance', 'notifications', 'study', 'usage', 'about'];
+const SECTIONS = [
+  'account',
+  'profile',
+  'appearance',
+  'notifications',
+  'study',
+  'apps',
+  'usage',
+  'about',
+];
 
 /** Show one section at a time; the address (#account, #profile…) says which. */
 function setUpSections() {
@@ -265,6 +276,92 @@ function setUpSwitches() {
     const input = document.getElementById(id);
     input.checked = getPreference(name);
     input.addEventListener('change', () => setPreference(name, input.checked));
+  }
+}
+
+// --- connected apps (MCP) ------------------------------------------------------------------
+
+function formatDate(iso) {
+  return new Intl.DateTimeFormat(getLanguage(), { dateStyle: 'medium' }).format(new Date(iso));
+}
+
+async function loadConnectedApps() {
+  const urlInput = document.getElementById('mcp-url');
+  const copyButton = document.getElementById('mcp-url-copy');
+  const list = document.getElementById('apps-list');
+  const empty = document.getElementById('apps-empty');
+  const appsMessage = document.getElementById('apps-message');
+  urlInput.value = `${window.location.origin}/mcp`;
+  copyButton.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(urlInput.value);
+      copyButton.textContent = t('apps.copied');
+    } catch {
+      urlInput.select();
+    }
+  });
+
+  let items = [];
+  const render = () => {
+    empty.hidden = items.length > 0;
+    list.replaceChildren(
+      ...items.map((item) =>
+        el('li', { className: 'settings-apps__item' }, [
+          el('div', { className: 'settings-apps__text' }, [
+            el('span', { className: 'settings-apps__name', text: item.client_name }),
+            el('span', {
+              className: 'form-hint',
+              text: item.last_used_at
+                ? t('apps.connectedUsed', {
+                    date: formatDate(item.connected_at),
+                    used: formatDate(item.last_used_at),
+                  })
+                : t('apps.connectedOn', { date: formatDate(item.connected_at) }),
+            }),
+          ]),
+          el('button', {
+            className: 'button button--secondary button--sm',
+            text: t('apps.disconnect'),
+            attrs: { type: 'button' },
+            on: {
+              click: async () => {
+                const ok = await confirmAction(
+                  t('apps.disconnectConfirm', { app: item.client_name }),
+                  {
+                    confirmLabel: t('apps.disconnect'),
+                  },
+                );
+                if (!ok) return;
+                try {
+                  await apiRequest(`/oauth/connections/${item.id}`, { method: 'DELETE' });
+                  items = items.filter((other) => other.id !== item.id);
+                  render();
+                } catch (error) {
+                  showFieldMessage(
+                    appsMessage,
+                    error instanceof ApiError ? errorMessage(error) : t('error.generic'),
+                    'error',
+                  );
+                }
+              },
+            },
+          }),
+        ]),
+      ),
+    );
+  };
+  document.addEventListener('app:languagechange', render);
+  try {
+    const data = await apiRequest('/oauth/connections');
+    urlInput.value = data.mcp_url;
+    items = data.items;
+    render();
+  } catch (error) {
+    showFieldMessage(
+      appsMessage,
+      error instanceof ApiError ? errorMessage(error) : t('error.generic'),
+      'error',
+    );
   }
 }
 
