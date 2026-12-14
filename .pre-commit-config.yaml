@@ -27,9 +27,9 @@ repos:
         args: [--fix=lf]
         exclude: \.(bat|cmd|ps1)$
       - id: end-of-file-fixer
-        exclude: ^frontend/assets/
+        exclude: ^frontend/(assets|vendor)/
       - id: trailing-whitespace
-        exclude: ^frontend/assets/
+        exclude: ^frontend/(assets|vendor)/
 
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1

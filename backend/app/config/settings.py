@@ -176,6 +176,9 @@ class Settings(BaseSettings):
     chat_reasoning_effort: str = "low"
     # Shared budget for reasoning + visible tokens. 1200 is safer than 600 with effort=low.
     chat_max_completion_tokens: int = Field(default=1200, ge=64, le=8192)
+    # Notes are long-form: they get a larger output budget and more of the document as input.
+    notes_max_completion_tokens: int = Field(default=5000, ge=256, le=16384)
+    notes_max_excerpt_chars: int = Field(default=16_000, ge=1000, le=100_000)
     chat_history_messages: int = Field(
         default=6,
         ge=2,

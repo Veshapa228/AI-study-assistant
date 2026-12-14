@@ -40,6 +40,8 @@ Rules:
 6. End with one short check question to test understanding. Do not just give homework
    finals—nudge thinking.
 7. Be concise.
+8. Write every formula in LaTeX: inline as $...$ and a displayed formula as $$...$$ on its
+   own line. Never write \\( \\) or \\[ \\]. Keep the notation used in the excerpts.
 
 Optional web block: if present, AFTER the grounded answer add a section titled exactly:
 I also found this outside your provided files
@@ -61,6 +63,8 @@ Rules:
 6. End with one short Georgian check question. Do not just give homework finals—nudge
    thinking.
 7. Be concise.
+8. Write every formula in LaTeX: inline as $...$ and a displayed formula as $$...$$ on its
+   own line. Never write \\( \\) or \\[ \\]. Keep the notation used in the excerpts.
 
 Optional web block: if present, AFTER the grounded answer add a section titled exactly:
 I also found this outside your provided files

@@ -23,6 +23,7 @@ import { listQuizzes } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { avatar } from '../components/share-dialog.js';
 import { t } from '../i18n/index.js';
+import { renderMathText } from '../utils/math.js';
 import { el, icon, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { confirmAction } from '../components/confirm-dialog.js';
@@ -698,10 +699,13 @@ function questionPreview() {
   const items = state.questions.map((q) =>
     el('li', { className: 'compete-preview__item' }, [
       el('div', { className: 'compete-preview__top' }, [
-        el('p', {
-          className: 'compete-preview__question',
-          text: `${q.position + 1}. ${q.question_text}`,
-        }),
+        el(
+          'p',
+          {
+            className: 'compete-preview__question',
+          },
+          [renderMathText(`${q.position + 1}. ${q.question_text}`)],
+        ),
         state.questions.length > 1
           ? el(
               'button',
@@ -728,10 +732,13 @@ function questionPreview() {
         'ul',
         { className: 'compete-preview__options' },
         q.options.map((option) =>
-          el('li', {
-            className: option === q.correct_answer ? 'is-correct' : '',
-            text: option,
-          }),
+          el(
+            'li',
+            {
+              className: option === q.correct_answer ? 'is-correct' : '',
+            },
+            [renderMathText(option)],
+          ),
         ),
       ),
     ]),
@@ -901,7 +908,7 @@ function answerOptions() {
         },
         [
           el('span', { className: 'compete-option__key', text: OPTION_KEYS[index] ?? '' }),
-          el('span', { className: 'compete-option__text', text: option }),
+          el('span', { className: 'compete-option__text' }, [renderMathText(option)]),
         ],
       );
     }),
@@ -931,7 +938,7 @@ function questionView() {
       : el('div', { className: 'compete-timer', attrs: { 'aria-hidden': 'true' } }, [
           el('div', { className: 'compete-timer__bar' }),
         ]),
-    el('h2', { className: 'compete-question', text: q.question_text }),
+    el('h2', { className: 'compete-question' }, [renderMathText(q.question_text)]),
     answerOptions(),
   ]);
   if (reveal) {
@@ -947,7 +954,9 @@ function questionView() {
     stage.append(
       el('div', { className: `compete-result${tone}` }, [
         el('strong', { text: resultText }),
-        state.explanation ? el('p', { className: 'text-body-sm', text: state.explanation }) : null,
+        state.explanation
+          ? el('p', { className: 'text-body-sm' }, [renderMathText(state.explanation)])
+          : null,
         el('p', { className: 'text-body-sm text-muted' }, [
           el('span', { text: t('compete.nextQuestionIn') }),
           el('span', { text: ' ' }),
@@ -1010,16 +1019,19 @@ function finishedView() {
       { className: 'compete-preview__list' },
       state.questions.map((q) =>
         el('li', { className: 'compete-preview__item' }, [
-          el('p', {
-            className: 'compete-preview__question',
-            text: `${q.position + 1}. ${q.question_text}`,
-          }),
+          el(
+            'p',
+            {
+              className: 'compete-preview__question',
+            },
+            [renderMathText(`${q.position + 1}. ${q.question_text}`)],
+          ),
           el('p', { className: 'compete-preview__answer' }, [
             icon('check', 'icon--sm'),
-            el('span', { text: q.correct_answer }),
+            el('span', {}, [renderMathText(q.correct_answer)]),
           ]),
           q.explanation
-            ? el('p', { className: 'text-body-sm text-muted', text: q.explanation })
+            ? el('p', { className: 'text-body-sm text-muted' }, [renderMathText(q.explanation)])
             : null,
         ]),
       ),
