@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Settings — GiLu</title>
+    <link rel="icon" href="/assets/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      href="/assets/fonts/noto-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/settings.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+
+    <div class="app">
+      <aside
+        id="app-sidebar"
+        class="sidebar"
+        aria-label="Primary navigation"
+        data-i18n-attr="aria-label:shell.primaryNavigation"
+      ></aside>
+
+      <div class="app__column">
+        <header id="app-topbar" class="topbar"></header>
+
+        <main id="main" class="page" tabindex="-1">
+          <section class="page-header" aria-labelledby="page-title">
+            <h1 id="page-title" data-i18n="settings.title">Settings</h1>
+          </section>
+
+          <div class="settings">
+            <nav
+              class="settings__nav"
+              aria-label="Settings sections"
+              data-i18n-attr="aria-label:settings.sections"
+            >
+              <a class="settings__tab" href="#account" data-section="account">
+                <svg class="icon" aria-hidden="true">
+                  <use href="/assets/icons.svg#person"></use>
+                </svg>
+                <span data-i18n="settings.account">Account</span>
+              </a>
+              <a class="settings__tab" href="#profile" data-section="profile">
+                <svg class="icon" aria-hidden="true">
+                  <use href="/assets/icons.svg#badge"></use>
+                </svg>
+                <span data-i18n="settings.profile">Public profile</span>
+              </a>
+              <a class="settings__tab" href="#appearance" data-section="appearance">
+                <svg class="icon" aria-hidden="true">
+                  <use href="/assets/icons.svg#dark_mode"></use>
+                </svg>
+                <span data-i18n="settings.appearance">Appearance</span>
+              </a>
+              <a class="settings__tab" href="#notifications" data-section="notifications">
+                <svg class="icon" aria-hidden="true">
+                  <use href="/assets/icons.svg#notifications"></use>
+                </svg>
+                <span data-i18n="settings.notifications">Notifications</span>
+              </a>
+              <a class="settings__tab" href="#study" data-section="study">
+                <svg class="icon" aria-hidden="true">
+                  <use href="/assets/icons.svg#auto_awesome"></use>
+                </svg>
+                <span data-i18n="settings.study">Chat & study</span>
+              </a>
+              <a class="settings__tab" href="#usage" data-section="usage">
+                <svg class="icon" aria-hidden="true">
+                  <use href="/assets/icons.svg#insights"></use>
+                </svg>
+                <span data-i18n="settings.usage">Usage</span>
+              </a>
+              <a class="settings__tab" href="#about" data-section="about">
+                <svg class="icon" aria-hidden="true">
+                  <use href="/assets/icons.svg#verified_user"></use>
+                </svg>
+                <span data-i18n="settings.about">About</span>
+              </a>
+            </nav>
+
+            <div id="settings-account" class="settings__panel" data-section="account" hidden>
+              <h2 class="settings__panel-title" data-i18n="settings.account">Account</h2>
+              <div class="settings__cards">
+                <section class="card" aria-labelledby="profile-title">
+                  <h3
+                    class="settings__card-title"
+                    id="profile-title"
+                    data-i18n="settings.accountDetails"
+                  >
+                    Account details
+                  </h3>
+                  <form id="profile-form" class="auth-form">
+                    <div class="form-field">
+                      <label for="profile-email" data-i18n="auth.emailLabel">Email</label>
+                      <input id="profile-email" type="email" readonly />
+                    </div>
+                    <div class="form-field">
+                      <label for="profile-username" data-i18n="auth.usernameLabel">Username</label>
+                      <div class="input-row">
+                        <span class="input-row__prefix" aria-hidden="true">@</span>
+                        <input
+                          id="profile-username"
+                          type="text"
+                          readonly
+                          aria-describedby="profile-username-hint"
+                        />
+                      </div>
+                      <p
+                        id="profile-username-hint"
+                        class="form-hint"
+                        data-i18n="account.usernameHint"
+                      >
+                        Friends find you by this name. It was chosen when you registered.
+                      </p>
+                    </div>
+                    <div class="form-field">
+                      <label for="profile-display-name" data-i18n="account.displayNameLabel"
+                        >Display name</label
+                      >
+                      <input
+                        id="profile-display-name"
+                        name="display_name"
+                        type="text"
+                        maxlength="100"
+                        required
+                      />
+                    </div>
+                    <p id="profile-message" role="status" hidden></p>
+                    <div class="form-actions">
+                      <button
+                        type="submit"
+                        class="button button--primary"
+                        data-i18n="account.saveProfile"
+                      >
+                        Save profile
+                      </button>
+                    </div>
+                  </form>
+                </section>
+
+                <section class="card" aria-labelledby="password-title">
+                  <h3
+                    class="settings__card-title"
+                    id="password-title"
+                    data-i18n="account.passwordTitle"
+                  >
+                    Password
+                  </h3>
+                  <p id="password-google-note" class="text-body-sm text-muted" hidden>
+                    <span data-i18n="account.googleNoPassword"
+                      >You sign in with Google. Set a password if you also want to log in with your
+                      email.</span
+                    >
+                  </p>
+                  <form id="password-form" class="auth-form">
+                    <div class="form-field" id="password-current-field">
+                      <label for="password-current" data-i18n="account.currentPasswordLabel"
+                        >Current password</label
+                      >
+                      <input
+                        id="password-current"
+                        name="current_password"
+                        type="password"
+                        autocomplete="current-password"
+                        required
+                      />
+                    </div>
+                    <div class="form-field">
+                      <label for="password-new" data-i18n="auth.newPasswordLabel"
+                        >New password</label
+                      >
+                      <input
+                        id="password-new"
+                        name="new_password"
+                        type="password"
+                        autocomplete="new-password"
+                        required
+                      />
+                    </div>
+                    <p id="password-message" role="alert" hidden></p>
+                    <div class="form-actions">
+                      <button
+                        type="submit"
+                        class="button button--secondary"
+                        data-i18n="account.changePassword"
+                      >
+                        Change password
+                      </button>
+                    </div>
+                  </form>
+                </section>
+
+                <section class="card" aria-labelledby="signout-title">
+                  <h3
+                    class="settings__card-title"
+                    id="signout-title"
+                    data-i18n="account.signOutTitle"
+                  >
+                    Sign out
+                  </h3>
+                  <p class="text-body-sm text-muted" data-i18n="account.signOutDescription">
+                    Sign out of GiLu on this device.
+                  </p>
+                  <div class="form-actions">
+                    <button
+                      id="account-logout"
+                      type="button"
+                      class="button button--secondary"
+                      data-i18n="shell.logout"
+                    >
+                      Log out
+                    </button>
+                  </div>
+                </section>
+
+                <section class="card" aria-labelledby="danger-title">
+                  <h3 class="settings__card-title" id="danger-title" data-i18n="account.dangerZone">
+                    Danger zone
+                  </h3>
+                  <h4 class="text-title-md" data-i18n="account.deleteTitle">Delete account</h4>
+                  <p class="text-body-sm text-muted" data-i18n="account.deleteDescription">
+                    Permanently delete your account and all associated data. This cannot be undone.
+                  </p>
+                  <form id="delete-form" class="auth-form">
+                    <div class="form-field" id="delete-password-field">
+                      <label for="delete-password" data-i18n="account.deletePasswordLabel"
+                        >Confirm with your password</label
+                      >
+                      <input
+                        id="delete-password"
+                        name="password"
+                        type="password"
+                        autocomplete="current-password"
+                        required
+                      />
+                    </div>
+                    <p id="delete-message" role="alert" hidden></p>
+                    <div class="form-actions">
+                      <button
+                        type="submit"
+                        class="button button--secondary"
+                        data-i18n="account.deleteSubmit"
+                      >
+                        Delete my account
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              </div>
+            </div>
+            <div id="settings-profile" class="settings__panel" data-section="profile" hidden>
+              <h2
+                id="settings-profile-title"
+                class="settings__panel-title"
+                data-i18n="settings.profile"
+              >
+                Public profile
+              </h2>
+              <div class="settings__cards">
+                <section class="card public-profile-card" aria-labelledby="settings-profile-title">
+                  <div class="public-profile-card__head">
+                    <div>
+                      <p class="text-body-sm text-muted" data-i18n="account.publicSubtitle">
+                        What other GiLu users see when they open your profile.
+                      </p>
+                    </div>
+                    <a
+                      id="public-profile-view"
+                      class="button button--secondary button--sm"
+                      href="/profile.html"
+                      data-i18n="account.viewProfile"
+                      >View my profile</a
+                    >
+                  </div>
+                  <form id="public-profile-form" class="auth-form" novalidate>
+                    <div class="avatar-editor">
+                      <div id="avatar-preview" class="avatar-editor__preview"></div>
+                      <div class="avatar-editor__controls">
+                        <p class="avatar-editor__label" data-i18n="account.photoLabel">
+                          Profile picture
+                        </p>
+                        <p class="form-hint" data-i18n="account.photoHint">
+                          JPEG, PNG, WebP or GIF, up to 5 MB. It is cropped to a square.
+                        </p>
+                        <div class="avatar-editor__buttons">
+                          <label class="button button--secondary button--sm" for="avatar-file">
+                            <span data-i18n="account.photoUpload">Upload picture</span>
+                          </label>
+                          <input
+                            id="avatar-file"
+                            class="visually-hidden"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif"
+                          />
+                          <button
+                            id="avatar-remove"
+                            class="button button--secondary button--sm"
+                            type="button"
+                            data-i18n="account.photoRemove"
+                            hidden
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="form-field">
+                      <label for="profile-bio" data-i18n="account.bioLabel">About me</label>
+                      <textarea
+                        id="profile-bio"
+                        rows="3"
+                        maxlength="300"
+                        aria-describedby="profile-bio-count"
+                        data-i18n-attr="placeholder:account.bioPlaceholder"
+                      ></textarea>
+                      <p id="profile-bio-count" class="form-hint public-profile-card__count">
+                        0/300
+                      </p>
+                    </div>
+                    <div class="form-field">
+                      <label for="profile-visibility" data-i18n="account.visibilityLabel"
+                        >Who can see my profile</label
+                      >
+                      <select id="profile-visibility">
+                        <option value="everyone" data-i18n="account.visibilityEveryone">
+                          Everyone on GiLu
+                        </option>
+                        <option value="friends" data-i18n="account.visibilityFriends">
+                          Only my friends
+                        </option>
+                      </select>
+                      <p class="form-hint" data-i18n="account.visibilityHint">
+                        Your name and picture are always visible to people you study with.
+                      </p>
+                    </div>
+                    <fieldset class="form-field profile-subject-picker">
+                      <legend data-i18n="account.subjectsLabel">Subjects I'm studying</legend>
+                      <p class="form-hint" data-i18n="account.subjectsHint">
+                        Pick up to 12 subjects to show on your profile.
+                      </p>
+                      <ul
+                        id="profile-subjects"
+                        class="profile-subject-picker__list"
+                        role="list"
+                      ></ul>
+                    </fieldset>
+                    <p id="public-profile-message" role="status" hidden></p>
+                    <div class="form-actions">
+                      <button
+                        id="public-profile-save"
+                        type="submit"
+                        class="button button--primary"
+                        data-i18n="account.savePublic"
+                      >
+                        Save public profile
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              </div>
+            </div>
+            <div id="settings-appearance" class="settings__panel" data-section="appearance" hidden>
+              <h2 class="settings__panel-title" data-i18n="settings.appearance">Appearance</h2>
+              <div class="settings__cards">
+                <section class="card" aria-labelledby="appearance-title">
+                  <h3
+                    id="appearance-title"
+                    class="settings__card-title"
+                    data-i18n="settings.themeTitle"
+                  >
+                    Theme
+                  </h3>
+                  <div class="settings-choice" role="radiogroup" aria-labelledby="appearance-title">
+                    <label class="settings-choice__option">
+                      <input type="radio" name="theme" value="system" />
+                      <span data-i18n="settings.themeSystem">Same as device</span>
+                    </label>
+                    <label class="settings-choice__option">
+                      <input type="radio" name="theme" value="light" />
+                      <span data-i18n="settings.themeLight">Light</span>
+                    </label>
+                    <label class="settings-choice__option">
+                      <input type="radio" name="theme" value="dark" />
+                      <span data-i18n="settings.themeDark">Dark</span>
+                    </label>
+                  </div>
+                </section>
+                <section class="card" aria-labelledby="language-title">
+                  <h3
+                    id="language-title"
+                    class="settings__card-title"
+                    data-i18n="account.languageLabel"
+                  >
+                    Interface language
+                  </h3>
+                  <div class="form-field">
+                    <label
+                      class="visually-hidden"
+                      for="settings-language"
+                      data-i18n="account.languageLabel"
+                      >Interface language</label
+                    >
+                    <select id="settings-language">
+                      <option value="en">English</option>
+                      <option value="ka">ქართული</option>
+                    </select>
+                  </div>
+                  <p id="language-message" role="status" hidden></p>
+                </section>
+              </div>
+            </div>
+            <div
+              id="settings-notifications"
+              class="settings__panel"
+              data-section="notifications"
+              hidden
+            >
+              <h2 class="settings__panel-title" data-i18n="settings.notifications">
+                Notifications
+              </h2>
+              <div class="settings__cards">
+                <section class="card" aria-labelledby="notif-title">
+                  <h3
+                    id="notif-title"
+                    class="settings__card-title"
+                    data-i18n="settings.messagesTitle"
+                  >
+                    Messages
+                  </h3>
+                  <div class="settings-switch">
+                    <div class="settings-switch__text">
+                      <label for="pref-message-popups" data-i18n="settings.popups"
+                        >Pop-ups for new messages</label
+                      >
+                      <p
+                        class="form-hint"
+                        id="pref-message-popups-hint"
+                        data-i18n="settings.popupsHint"
+                      >
+                        A small card in the corner when a friend writes to you.
+                      </p>
+                    </div>
+                    <input
+                      id="pref-message-popups"
+                      class="settings-switch__input"
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="pref-message-popups-hint"
+                    />
+                  </div>
+                  <div class="settings-switch">
+                    <div class="settings-switch__text">
+                      <label for="pref-chat-windows" data-i18n="settings.chatWindows"
+                        >Open chats in small windows</label
+                      >
+                      <p
+                        class="form-hint"
+                        id="pref-chat-windows-hint"
+                        data-i18n="settings.chatWindowsHint"
+                      >
+                        Chat with friends from any page. When off, chats open on the Messages page.
+                      </p>
+                    </div>
+                    <input
+                      id="pref-chat-windows"
+                      class="settings-switch__input"
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="pref-chat-windows-hint"
+                    />
+                  </div>
+                  <p class="form-hint settings__saved-note" data-i18n="settings.deviceNote">
+                    Saved on this device.
+                  </p>
+                </section>
+              </div>
+            </div>
+            <div id="settings-study" class="settings__panel" data-section="study" hidden>
+              <h2 class="settings__panel-title" data-i18n="settings.study">Chat & study</h2>
+              <div class="settings__cards">
+                <section class="card" aria-labelledby="study-title">
+                  <h3 id="study-title" class="settings__card-title" data-i18n="settings.chatTitle">
+                    AI chat
+                  </h3>
+                  <div class="settings-switch">
+                    <div class="settings-switch__text">
+                      <label for="pref-web-search-default" data-i18n="settings.webDefault"
+                        >Search the web by default</label
+                      >
+                      <p
+                        class="form-hint"
+                        id="pref-web-search-default-hint"
+                        data-i18n="settings.webDefaultHint"
+                      >
+                        New chats start with “Search the web too” turned on.
+                      </p>
+                    </div>
+                    <input
+                      id="pref-web-search-default"
+                      class="settings-switch__input"
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="pref-web-search-default-hint"
+                    />
+                  </div>
+                  <p class="form-hint settings__saved-note" data-i18n="settings.deviceNote">
+                    Saved on this device.
+                  </p>
+                </section>
+              </div>
+            </div>
+            <div id="settings-usage" class="settings__panel" data-section="usage" hidden>
+              <h2 class="settings__panel-title" data-i18n="settings.usage">Usage</h2>
+              <div class="settings__cards">
+                <section class="card" aria-labelledby="usage-title">
+                  <h3 class="settings__card-title" id="usage-title" data-i18n="account.usageTitle">
+                    AI usage this month
+                  </h3>
+                  <p class="text-body-sm text-muted" data-i18n="account.usageDescription">
+                    Monthly token budgets for chat tools and document indexing. Other features keep
+                    working when a limit is reached.
+                  </p>
+                  <dl class="status-list" id="usage-list">
+                    <div class="status-list__row">
+                      <dt class="status-list__label" data-i18n="account.usageChat">
+                        Chat &amp; study tools
+                      </dt>
+                      <dd class="status-list__value" id="usage-chat">—</dd>
+                    </div>
+                    <div class="status-list__row">
+                      <dt class="status-list__label" data-i18n="account.usageEmbedding">
+                        Document indexing
+                      </dt>
+                      <dd class="status-list__value" id="usage-embedding">—</dd>
+                    </div>
+                    <div class="status-list__row">
+                      <dt class="status-list__label" data-i18n="account.usageWebSearch">
+                        Web searches this month
+                      </dt>
+                      <dd class="status-list__value" id="usage-web-search">—</dd>
+                    </div>
+                  </dl>
+                  <p id="usage-message" class="text-body-sm text-muted" role="status" hidden></p>
+                </section>
+              </div>
+            </div>
+            <div id="settings-about" class="settings__panel" data-section="about" hidden>
+              <h2 class="settings__panel-title" data-i18n="settings.about">About</h2>
+              <div class="settings__cards">
+                <section class="card" aria-labelledby="about-title">
+                  <h3 id="about-title" class="settings__card-title" data-i18n="settings.legalTitle">
+                    Legal
+                  </h3>
+                  <ul class="settings-links" role="list">
+                    <li><a href="/terms.html" data-i18n="auth.termsLink">Terms of Service</a></li>
+                    <li><a href="/privacy.html" data-i18n="privacy.title">Privacy Policy</a></li>
+                  </ul>
+                </section>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

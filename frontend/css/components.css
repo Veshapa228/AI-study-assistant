@@ -7968,97 +7968,22 @@ select {
 }
 
 /* ---------------------------------------------------------------------------------------
-   Top bar account menu
+   Top bar: profile picture (links to the public profile) and Settings
    --------------------------------------------------------------------------------------- */
-.topbar__account-wrap {
-  position: relative;
-}
-
-button.topbar__account {
-  padding: 0;
-  border: 0;
-  cursor: pointer;
-  background: transparent;
-}
-
 .topbar__account .topbar__avatar {
   width: 36px;
   height: 36px;
 }
 
-.topbar__account.is-current,
-.topbar__account[aria-expanded='true'] {
+.topbar__account.is-current {
   box-shadow:
     0 0 0 2px var(--color-surface),
     0 0 0 4px var(--color-primary);
 }
 
-.account-menu {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  z-index: 60;
-  display: grid;
-  gap: 2px;
-  min-width: 15rem;
-  padding: var(--space-xs);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-overlay);
-  animation: account-menu-in var(--duration-enter) var(--ease-enter);
-}
-
-.account-menu[hidden] {
-  display: none;
-}
-
-@keyframes account-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-}
-
-.account-menu__header {
-  display: grid;
-  padding: var(--space-sm) var(--space-sm) var(--space-sm);
-  margin-bottom: var(--space-2xs);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.account-menu__name {
-  font-weight: 700;
-}
-
-.account-menu__handle {
-  color: var(--color-text-muted);
-  font-size: var(--text-body-sm-size);
-}
-
-.account-menu__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-height: 40px;
-  padding: 0 var(--space-sm);
-  border-radius: var(--radius-md);
-  color: var(--color-text);
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.account-menu__item:hover,
-.account-menu__item:focus-visible {
-  background: var(--color-surface-container);
-}
-
-.account-menu__item[aria-current='page'] {
-  color: var(--color-primary);
-}
-
-.account-menu__item .icon {
-  color: var(--color-text-muted);
+.topbar__settings[aria-current='page'] {
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
 }
 
 /* ---------------------------------------------------------------------------------------
@@ -8932,5 +8857,213 @@ button.topbar__account {
   .group-dialog__member > .button {
     width: auto;
     padding-left: var(--space-sm);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------
+   Settings: sections menu (side list on wide screens, scrolling tabs on phones) and panels
+   --------------------------------------------------------------------------------------- */
+.settings {
+  display: grid;
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.settings__nav {
+  display: flex;
+  gap: var(--space-xs);
+  margin: 0 calc(-1 * var(--space-md));
+  padding: 2px var(--space-md);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.settings__nav::-webkit-scrollbar {
+  display: none;
+}
+
+.settings__tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 40px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.settings__tab .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--color-text-muted);
+}
+
+.settings__tab:hover {
+  background: var(--color-surface-container);
+}
+
+.settings__tab.is-current {
+  border-color: transparent;
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+}
+
+.settings__tab.is-current .icon {
+  color: inherit;
+}
+
+.settings__panel {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.settings__panel[hidden] {
+  display: none;
+}
+
+.settings__panel-title {
+  margin: 0;
+  font-size: var(--text-title-lg-size, 1.375rem);
+}
+
+.settings__cards {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.settings__card-title {
+  margin: 0 0 var(--space-sm);
+  font-size: var(--text-title-md-size);
+}
+
+.settings-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+}
+
+.settings-switch + .settings-switch {
+  border-top: 1px solid var(--color-border);
+}
+
+.settings-switch__text label {
+  font-weight: 600;
+}
+
+.settings-switch__text .form-hint {
+  margin: 2px 0 0;
+}
+
+/* A plain checkbox drawn as an on/off switch */
+.settings-switch__input {
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 26px;
+  margin: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong, var(--color-border));
+  cursor: pointer;
+  appearance: none;
+  transition: background var(--duration-enter) var(--ease-enter);
+}
+
+.settings-switch__input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+  transition: transform var(--duration-enter) var(--ease-enter);
+}
+
+.settings-switch__input:checked {
+  background: var(--color-primary);
+}
+
+.settings-switch__input:checked::after {
+  transform: translateX(20px);
+}
+
+.settings-switch__input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.settings__saved-note {
+  margin: var(--space-xs) 0 0;
+}
+
+.settings-choice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.settings-choice__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 48px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-choice__option:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+}
+
+.settings-choice__option input {
+  accent-color: var(--color-primary);
+}
+
+.settings-links {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 479px) {
+  .settings-choice {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 900px) {
+  .settings {
+    grid-template-columns: 14rem minmax(0, 46rem);
+  }
+
+  .settings__nav {
+    position: sticky;
+    top: calc(var(--shell-offset) + var(--space-md));
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .settings__tab {
+    border-color: transparent;
+    border-radius: var(--radius-md);
   }
 }

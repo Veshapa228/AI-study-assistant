@@ -12,6 +12,7 @@ import { el, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { renderMarkdown } from '../utils/markdown.js';
 import { confirmAction } from '../components/confirm-dialog.js';
+import { getPreference } from '../preferences.js';
 
 const newChatButton = document.getElementById('new-chat');
 const listLoading = document.getElementById('chat-list-loading');
@@ -26,6 +27,7 @@ const input = document.getElementById('chat-input');
 const sendButton = document.getElementById('chat-send');
 const clearButton = document.getElementById('chat-clear');
 const webSearchToggle = document.getElementById('chat-web-search');
+if (webSearchToggle) webSearchToggle.checked = getPreference('webSearchDefault');
 const followupsEl = document.getElementById('chat-followups');
 const simplerButton = document.getElementById('chat-simpler');
 const deeperButton = document.getElementById('chat-deeper');

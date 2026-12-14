@@ -58,7 +58,7 @@ def test_register_verify_login_and_logout(
     expect(page).to_have_url(re.compile(rf"{re.escape(e2e_base_url)}/?$"))
     expect(page.locator("#page-title")).to_be_visible()
 
-    page.goto(f"{e2e_base_url}/account.html", wait_until="networkidle")
+    page.goto(f"{e2e_base_url}/settings.html", wait_until="networkidle")
     page.locator("#account-logout").click()
     expect(page).to_have_url(re.compile(r"/login\.html"))
 

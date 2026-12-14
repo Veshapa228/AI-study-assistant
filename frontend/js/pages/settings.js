@@ -1,10 +1,12 @@
 import { logout, requireAuth } from '../api/auth.js';
 import { apiRequest, ApiError } from '../api/client.js';
 import { mountAppShell } from '../components/app-shell.js';
-import { setLanguage, t } from '../i18n/index.js';
+import { getLanguage, setLanguage, t } from '../i18n/index.js';
 import { errorMessage } from '../utils/errors.js';
 import { confirmAction } from '../components/confirm-dialog.js';
 import { initPublicProfile } from './account-public-profile.js';
+import { getPreference, setPreference } from '../preferences.js';
+import { getThemePreference, setThemePreference } from '../theme.js';
 
 const profileForm = document.getElementById('profile-form');
 const passwordForm = document.getElementById('password-form');
@@ -42,11 +44,8 @@ async function changePassword(current_password, new_password) {
   });
 }
 
-async function updateProfile(display_name, ui_language) {
-  return apiRequest('/account/profile', {
-    method: 'PATCH',
-    body: { display_name, ui_language },
-  });
+async function updateProfile(changes) {
+  return apiRequest('/account/profile', { method: 'PATCH', body: changes });
 }
 
 async function deleteAccount(password) {
@@ -57,7 +56,6 @@ function fillProfile(user) {
   profileEmail.value = user.email;
   document.getElementById('profile-username').value = user.username ?? '';
   profileForm.display_name.value = user.display_name;
-  profileForm.ui_language.value = user.ui_language;
 }
 
 function formatTokens(value) {
@@ -97,9 +95,12 @@ async function loadUsage() {
 
 async function init() {
   const user = await requireAuth();
-  mountAppShell({ activeNav: 'account', titleKey: 'account.documentTitle', user });
+  mountAppShell({ activeNav: 'settings', titleKey: 'settings.documentTitle', user });
+  setUpSections();
   fillProfile(user);
   applyPasswordState(user);
+  setUpAppearance(user);
+  setUpSwitches();
   await Promise.all([initPublicProfile(), loadUsage()]);
 }
 
@@ -125,13 +126,11 @@ profileForm.addEventListener('submit', async (event) => {
   showFieldMessage(profileMessage, '', 'success');
 
   const display_name = profileForm.display_name.value.trim();
-  const ui_language = profileForm.ui_language.value;
   const button = profileForm.querySelector('[type="submit"]');
   button.disabled = true;
   try {
-    const data = await updateProfile(display_name, ui_language);
+    const data = await updateProfile({ display_name });
     fillProfile(data.user);
-    setLanguage(data.user.ui_language);
     showFieldMessage(profileMessage, t('account.profileSaved'), 'success');
   } catch (error) {
     showFieldMessage(
@@ -188,5 +187,85 @@ deleteForm.addEventListener('submit', async (event) => {
     button.disabled = false;
   }
 });
+
+// --- sections -----------------------------------------------------------------------------
+
+const SECTIONS = ['account', 'profile', 'appearance', 'notifications', 'study', 'usage', 'about'];
+
+/** Show one section at a time; the address (#account, #profile…) says which. */
+function setUpSections() {
+  const show = () => {
+    const wanted = window.location.hash.slice(1);
+    const section = SECTIONS.includes(wanted) ? wanted : 'account';
+    for (const panel of document.querySelectorAll('.settings__panel')) {
+      panel.hidden = panel.dataset.section !== section;
+    }
+    for (const tab of document.querySelectorAll('.settings__tab')) {
+      const current = tab.dataset.section === section;
+      tab.classList.toggle('is-current', current);
+      if (current) {
+        tab.setAttribute('aria-current', 'page');
+        tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      } else tab.removeAttribute('aria-current');
+    }
+  };
+  window.addEventListener('hashchange', () => {
+    show();
+    window.scrollTo({ top: 0 });
+  });
+  show();
+}
+
+// --- appearance -----------------------------------------------------------------------------
+
+function setUpAppearance(user) {
+  const themeInputs = document.querySelectorAll('input[name="theme"]');
+  const renderTheme = () => {
+    const choice = getThemePreference();
+    for (const input of themeInputs) input.checked = input.value === choice;
+  };
+  for (const input of themeInputs) {
+    input.addEventListener('change', () => setThemePreference(input.value));
+  }
+  document.addEventListener('app:themechange', renderTheme);
+  renderTheme();
+
+  const select = document.getElementById('settings-language');
+  const languageMessage = document.getElementById('language-message');
+  select.value = getLanguage();
+  document.addEventListener('app:languagechange', () => {
+    select.value = getLanguage();
+  });
+  select.addEventListener('change', async () => {
+    const ui_language = select.value;
+    setLanguage(ui_language);
+    showFieldMessage(languageMessage, '', 'success');
+    try {
+      const data = await updateProfile({ ui_language });
+      user.ui_language = data.user.ui_language;
+    } catch (error) {
+      showFieldMessage(
+        languageMessage,
+        error instanceof ApiError ? errorMessage(error) : t('error.generic'),
+        'error',
+      );
+    }
+  });
+}
+
+// --- device preferences ---------------------------------------------------------------------
+
+function setUpSwitches() {
+  const switches = {
+    'pref-message-popups': 'messagePopups',
+    'pref-chat-windows': 'chatWindows',
+    'pref-web-search-default': 'webSearchDefault',
+  };
+  for (const [id, name] of Object.entries(switches)) {
+    const input = document.getElementById(id);
+    input.checked = getPreference(name);
+    input.addEventListener('change', () => setPreference(name, input.checked));
+  }
+}
 
 init();

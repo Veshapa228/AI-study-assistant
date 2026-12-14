@@ -6,6 +6,7 @@ import { t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
 import { messageSummary, peerAvatar, senderOf, threadPeer } from './message-parts.js';
 import { chatDockAvailable, isThreadVisibleInDock, openChat } from './chat-dock.js';
+import { getPreference } from '../preferences.js';
 
 const SHOW_MS = 8000;
 const MAX_TOASTS = 3;
@@ -123,7 +124,8 @@ export async function notifyNewMessages(me, unreadCount) {
       message.sender_id !== me.id &&
       !message.deleted &&
       thread.id !== openId &&
-      !isThreadVisibleInDock(thread.id)
+      !isThreadVisibleInDock(thread.id) &&
+      getPreference('messagePopups')
     ) {
       showToast(thread);
     }

@@ -23,7 +23,7 @@ const NAV_ITEMS = [
   { id: 'messages', href: '/messages.html', icon: 'chat', countId: 'messages' },
   { id: 'competitions', href: '/competitions.html', icon: 'emoji_events' },
 ];
-const ACCOUNT_ITEM = { id: 'account', href: '/account.html', icon: 'account_circle' };
+const SETTINGS_ITEM = { id: 'settings', href: '/settings.html', icon: 'settings' };
 const PROFILE_ITEM = { id: 'profile', href: '/profile.html', icon: 'badge' };
 // Friends lives behind the add-friend icon in the top bar instead of the page menu.
 const FRIENDS_ITEM = { id: 'friends', href: '/friends.html', icon: 'group' };
@@ -199,86 +199,44 @@ function buildSidebar(sidebar, activeNav, drawer, user) {
     el('div', { className: 'sidebar__section sidebar__section--bottom' }, [
       el('ul', { className: 'nav-list' }, [
         navItem(FRIENDS_ITEM, activeNav),
-        navItem(PROFILE_ITEM, activeNav),
-        navItem(ACCOUNT_ITEM, activeNav),
+        navItem({ ...PROFILE_ITEM, href: ownProfileHref(user) }, activeNav),
+        navItem(SETTINGS_ITEM, activeNav),
       ]),
     ]),
   );
 }
 
-/** The person's picture in the top bar, opening a small menu: profile and account settings. */
-function createAccountMenu(user, activeNav) {
-  const wrap = el('div', { className: 'topbar__account-wrap' });
-  const button = el('button', {
-    className: `topbar__account${[ACCOUNT_ITEM.id, PROFILE_ITEM.id].includes(activeNav) ? ' is-current' : ''}`,
-    attrs: {
-      type: 'button',
-      'aria-haspopup': 'menu',
-      'aria-expanded': 'false',
-      'data-i18n-attr': 'aria-label:shell.accountMenu;title:shell.accountMenu',
-    },
+/** Address of the signed-in person's own public profile page. */
+function ownProfileHref(user) {
+  return user?.username
+    ? `${PROFILE_ITEM.href}?u=${encodeURIComponent(user.username)}`
+    : PROFILE_ITEM.href;
+}
+
+/** The person's picture in the top bar: a link straight to their public profile. */
+function createProfileLink(user, activeNav) {
+  const attrs = {
+    href: ownProfileHref(user),
+    'data-i18n-attr': 'aria-label:shell.myProfile;title:shell.myProfile',
+  };
+  if (activeNav === PROFILE_ITEM.id) attrs['aria-current'] = 'page';
+  const link = el('a', {
+    className: `topbar__account${activeNav === PROFILE_ITEM.id ? ' is-current' : ''}`,
+    attrs,
   });
-  const renderButton = (person) => {
-    button.replaceChildren(
+  const render = (person) => {
+    link.replaceChildren(
       person ? avatar(person, 'avatar--sm topbar__avatar') : icon('account_circle'),
     );
   };
-  renderButton(user);
+  render(user);
   document.addEventListener('app:avatarchange', (event) => {
     if (user) {
       user.avatar_url = event.detail.avatar_url;
-      renderButton(user);
+      render(user);
     }
   });
-
-  const profileHref = user?.username
-    ? `${PROFILE_ITEM.href}?u=${encodeURIComponent(user.username)}`
-    : PROFILE_ITEM.href;
-  const menuItem = (href, iconName, key, id) =>
-    el(
-      'a',
-      {
-        className: 'account-menu__item',
-        attrs: { href, role: 'menuitem', ...(activeNav === id ? { 'aria-current': 'page' } : {}) },
-      },
-      [icon(iconName), el('span', { attrs: { 'data-i18n': key } })],
-    );
-  const menu = el('div', { className: 'account-menu', attrs: { role: 'menu', hidden: '' } }, [
-    user
-      ? el('div', { className: 'account-menu__header' }, [
-          el('span', { className: 'account-menu__name', text: user.display_name }),
-          user.username
-            ? el('span', { className: 'account-menu__handle', text: `@${user.username}` })
-            : null,
-        ])
-      : null,
-    menuItem(profileHref, PROFILE_ITEM.icon, 'shell.myProfile', PROFILE_ITEM.id),
-    menuItem(ACCOUNT_ITEM.href, 'settings', 'shell.accountSettings', ACCOUNT_ITEM.id),
-    menuItem(FRIENDS_ITEM.href, FRIENDS_ITEM.icon, 'nav.friends', FRIENDS_ITEM.id),
-  ]);
-
-  const close = ({ focus = false } = {}) => {
-    menu.hidden = true;
-    button.setAttribute('aria-expanded', 'false');
-    if (focus) button.focus();
-  };
-  button.addEventListener('click', () => {
-    const opening = menu.hidden;
-    menu.hidden = !opening;
-    button.setAttribute('aria-expanded', String(opening));
-    if (opening) menu.querySelector('a')?.focus();
-  });
-  document.addEventListener('click', (event) => {
-    if (!menu.hidden && !wrap.contains(event.target)) close();
-  });
-  wrap.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !menu.hidden) {
-      event.stopPropagation();
-      close({ focus: true });
-    }
-  });
-  wrap.append(button, menu);
-  return wrap;
+  return link;
 }
 
 function buildTopbar(header, drawer, activeNav, user) {
@@ -321,7 +279,17 @@ function buildTopbar(header, drawer, activeNav, user) {
   const notifMount = el('div', { className: 'topbar__notifications' });
   mountNotificationsPanel(notifMount);
 
-  const accountLink = createAccountMenu(user, activeNav);
+  const profileLink = createProfileLink(user, activeNav);
+  const settingsAttrs = {
+    href: SETTINGS_ITEM.href,
+    'data-i18n-attr': 'aria-label:nav.settings;title:nav.settings',
+  };
+  if (activeNav === SETTINGS_ITEM.id) settingsAttrs['aria-current'] = 'page';
+  const settingsLink = el(
+    'a',
+    { className: 'icon-button topbar__settings', attrs: settingsAttrs },
+    [icon('settings')],
+  );
 
   const friendsAttrs = {
     href: FRIENDS_ITEM.href,
@@ -356,7 +324,8 @@ function buildTopbar(header, drawer, activeNav, user) {
         notifMount,
         languagePicker,
         themeButton,
-        accountLink,
+        settingsLink,
+        profileLink,
       ]),
     ]),
     topNav,
