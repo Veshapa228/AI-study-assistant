@@ -41,64 +41,191 @@
             <h1 id="page-title" data-i18n="settings.title">Settings</h1>
           </section>
 
-          <div class="settings">
+          <div class="settings" data-view="detail">
             <nav
               class="settings__nav"
               aria-label="Settings sections"
               data-i18n-attr="aria-label:settings.sections"
             >
-              <a class="settings__tab" href="#account" data-section="account">
-                <svg class="icon" aria-hidden="true">
-                  <use href="/assets/icons.svg#person"></use>
-                </svg>
-                <span data-i18n="settings.account">Account</span>
+              <a id="settings-me" class="settings__me" href="/profile.html">
+                <span id="settings-me-avatar" class="settings__me-avatar" aria-hidden="true"></span>
+                <span class="settings__me-text">
+                  <span id="settings-me-name" class="settings__me-name"></span>
+                  <span id="settings-me-handle" class="settings__me-handle"></span>
+                </span>
+                <span class="settings__me-link" data-i18n="account.viewProfile"
+                  >View my profile</span
+                >
               </a>
-              <a class="settings__tab" href="#profile" data-section="profile">
-                <svg class="icon" aria-hidden="true">
-                  <use href="/assets/icons.svg#badge"></use>
-                </svg>
-                <span data-i18n="settings.profile">Public profile</span>
-              </a>
-              <a class="settings__tab" href="#appearance" data-section="appearance">
-                <svg class="icon" aria-hidden="true">
-                  <use href="/assets/icons.svg#dark_mode"></use>
-                </svg>
-                <span data-i18n="settings.appearance">Appearance</span>
-              </a>
-              <a class="settings__tab" href="#notifications" data-section="notifications">
-                <svg class="icon" aria-hidden="true">
-                  <use href="/assets/icons.svg#notifications"></use>
-                </svg>
-                <span data-i18n="settings.notifications">Notifications</span>
-              </a>
-              <a class="settings__tab" href="#study" data-section="study">
-                <svg class="icon" aria-hidden="true">
-                  <use href="/assets/icons.svg#auto_awesome"></use>
-                </svg>
-                <span data-i18n="settings.study">Chat & study</span>
-              </a>
-              <a class="settings__tab" href="#apps" data-section="apps">
-                <svg class="icon" aria-hidden="true">
-                  <use href="/assets/icons.svg#add_link"></use>
-                </svg>
-                <span data-i18n="settings.apps">Connected apps</span>
-              </a>
-              <a class="settings__tab" href="#usage" data-section="usage">
-                <svg class="icon" aria-hidden="true">
-                  <use href="/assets/icons.svg#insights"></use>
-                </svg>
-                <span data-i18n="settings.usage">Usage</span>
-              </a>
-              <a class="settings__tab" href="#about" data-section="about">
-                <svg class="icon" aria-hidden="true">
-                  <use href="/assets/icons.svg#verified_user"></use>
-                </svg>
-                <span data-i18n="settings.about">About</span>
-              </a>
+              <div class="settings__group">
+                <p class="settings__group-title" data-i18n="settings.groupAccount">Your account</p>
+                <ul class="settings__list" role="list">
+                  <li>
+                    <a class="settings__tab" href="#account" data-section="account">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="/assets/icons.svg#person"></use>
+                      </svg>
+                      <span data-i18n="settings.account">Account</span>
+                      <svg class="icon settings__chevron" aria-hidden="true">
+                        <use href="/assets/icons.svg#chevron_right"></use>
+                      </svg>
+                    </a>
+                  </li>
+                  <li>
+                    <a class="settings__tab" href="#profile" data-section="profile">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="/assets/icons.svg#badge"></use>
+                      </svg>
+                      <span data-i18n="settings.profile">Public profile</span>
+                      <svg class="icon settings__chevron" aria-hidden="true">
+                        <use href="/assets/icons.svg#chevron_right"></use>
+                      </svg>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+              <div class="settings__group">
+                <p class="settings__group-title" data-i18n="settings.groupPreferences">
+                  Preferences
+                </p>
+                <ul class="settings__list" role="list">
+                  <li>
+                    <a class="settings__tab" href="#appearance" data-section="appearance">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="/assets/icons.svg#dark_mode"></use>
+                      </svg>
+                      <span data-i18n="settings.appearance">Appearance</span>
+                      <svg class="icon settings__chevron" aria-hidden="true">
+                        <use href="/assets/icons.svg#chevron_right"></use>
+                      </svg>
+                    </a>
+                  </li>
+                  <li>
+                    <a class="settings__tab" href="#notifications" data-section="notifications">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="/assets/icons.svg#notifications"></use>
+                      </svg>
+                      <span data-i18n="settings.notifications">Notifications</span>
+                      <svg class="icon settings__chevron" aria-hidden="true">
+                        <use href="/assets/icons.svg#chevron_right"></use>
+                      </svg>
+                    </a>
+                  </li>
+                  <li>
+                    <a class="settings__tab" href="#study" data-section="study">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="/assets/icons.svg#auto_awesome"></use>
+                      </svg>
+                      <span data-i18n="settings.study">Chat & study</span>
+                      <svg class="icon settings__chevron" aria-hidden="true">
+                        <use href="/assets/icons.svg#chevron_right"></use>
+                      </svg>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+              <div class="settings__group">
+                <p class="settings__group-title" data-i18n="settings.groupApps">Apps and usage</p>
+                <ul class="settings__list" role="list">
+                  <li>
+                    <a class="settings__tab" href="#apps" data-section="apps">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="/assets/icons.svg#add_link"></use>
+                      </svg>
+                      <span data-i18n="settings.apps">Connected apps</span>
+                      <svg class="icon settings__chevron" aria-hidden="true">
+                        <use href="/assets/icons.svg#chevron_right"></use>
+                      </svg>
+                    </a>
+                  </li>
+                  <li>
+                    <a class="settings__tab" href="#usage" data-section="usage">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="/assets/icons.svg#insights"></use>
+                      </svg>
+                      <span data-i18n="settings.usage">Usage</span>
+                      <svg class="icon settings__chevron" aria-hidden="true">
+                        <use href="/assets/icons.svg#chevron_right"></use>
+                      </svg>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+              <div class="settings__group">
+                <p class="settings__group-title" data-i18n="settings.groupSupport">
+                  Privacy and support
+                </p>
+                <ul class="settings__list" role="list">
+                  <li>
+                    <a class="settings__tab" href="#privacy" data-section="privacy">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="/assets/icons.svg#lock"></use>
+                      </svg>
+                      <span data-i18n="settings.privacy">Privacy</span>
+                      <svg class="icon settings__chevron" aria-hidden="true">
+                        <use href="/assets/icons.svg#chevron_right"></use>
+                      </svg>
+                    </a>
+                  </li>
+                  <li>
+                    <a class="settings__tab" href="#contact" data-section="contact">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="/assets/icons.svg#forum"></use>
+                      </svg>
+                      <span data-i18n="settings.contact">Contact us</span>
+                      <svg class="icon settings__chevron" aria-hidden="true">
+                        <use href="/assets/icons.svg#chevron_right"></use>
+                      </svg>
+                    </a>
+                  </li>
+                  <li>
+                    <a class="settings__tab" href="#about" data-section="about">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="/assets/icons.svg#verified_user"></use>
+                      </svg>
+                      <span data-i18n="settings.about">About</span>
+                      <svg class="icon settings__chevron" aria-hidden="true">
+                        <use href="/assets/icons.svg#chevron_right"></use>
+                      </svg>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+              <button
+                id="settings-logout"
+                type="button"
+                class="settings__logout"
+                data-i18n="shell.logout"
+              >
+                Log out
+              </button>
             </nav>
 
             <div id="settings-account" class="settings__panel" data-section="account" hidden>
-              <h2 class="settings__panel-title" data-i18n="settings.account">Account</h2>
+              <div class="settings__panel-head">
+                <a
+                  class="settings__back"
+                  href="/settings.html"
+                  data-i18n-attr="aria-label:settings.back"
+                  aria-label="Back to settings"
+                >
+                  <svg class="icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#arrow_back"></use>
+                  </svg>
+                </a>
+                <div>
+                  <h2
+                    id="settings-account-title"
+                    class="settings__panel-title"
+                    data-i18n="settings.account"
+                  >
+                    Account
+                  </h2>
+                  <p class="settings__panel-lead" data-i18n="settings.accountLead">
+                    Your sign-in details, password and account.
+                  </p>
+                </div>
+              </div>
               <div class="settings__cards">
                 <section class="card" aria-labelledby="profile-title">
                   <h3
@@ -209,30 +336,7 @@
                   </form>
                 </section>
 
-                <section class="card" aria-labelledby="signout-title">
-                  <h3
-                    class="settings__card-title"
-                    id="signout-title"
-                    data-i18n="account.signOutTitle"
-                  >
-                    Sign out
-                  </h3>
-                  <p class="text-body-sm text-muted" data-i18n="account.signOutDescription">
-                    Sign out of GiLu on this device.
-                  </p>
-                  <div class="form-actions">
-                    <button
-                      id="account-logout"
-                      type="button"
-                      class="button button--secondary"
-                      data-i18n="shell.logout"
-                    >
-                      Log out
-                    </button>
-                  </div>
-                </section>
-
-                <section class="card" aria-labelledby="danger-title">
+                <section class="card settings-danger" aria-labelledby="danger-title">
                   <h3 class="settings__card-title" id="danger-title" data-i18n="account.dangerZone">
                     Danger zone
                   </h3>
@@ -257,7 +361,7 @@
                     <div class="form-actions">
                       <button
                         type="submit"
-                        class="button button--secondary"
+                        class="button button--danger"
                         data-i18n="account.deleteSubmit"
                       >
                         Delete my account
@@ -268,13 +372,30 @@
               </div>
             </div>
             <div id="settings-profile" class="settings__panel" data-section="profile" hidden>
-              <h2
-                id="settings-profile-title"
-                class="settings__panel-title"
-                data-i18n="settings.profile"
-              >
-                Public profile
-              </h2>
+              <div class="settings__panel-head">
+                <a
+                  class="settings__back"
+                  href="/settings.html"
+                  data-i18n-attr="aria-label:settings.back"
+                  aria-label="Back to settings"
+                >
+                  <svg class="icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#arrow_back"></use>
+                  </svg>
+                </a>
+                <div>
+                  <h2
+                    id="settings-profile-title"
+                    class="settings__panel-title"
+                    data-i18n="settings.profile"
+                  >
+                    Public profile
+                  </h2>
+                  <p class="settings__panel-lead" data-i18n="settings.profileLead">
+                    What other people see when they open your profile.
+                  </p>
+                </div>
+              </div>
               <div class="settings__cards">
                 <section class="card public-profile-card" aria-labelledby="settings-profile-title">
                   <div class="public-profile-card__head">
@@ -379,7 +500,30 @@
               </div>
             </div>
             <div id="settings-appearance" class="settings__panel" data-section="appearance" hidden>
-              <h2 class="settings__panel-title" data-i18n="settings.appearance">Appearance</h2>
+              <div class="settings__panel-head">
+                <a
+                  class="settings__back"
+                  href="/settings.html"
+                  data-i18n-attr="aria-label:settings.back"
+                  aria-label="Back to settings"
+                >
+                  <svg class="icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#arrow_back"></use>
+                  </svg>
+                </a>
+                <div>
+                  <h2
+                    id="settings-appearance-title"
+                    class="settings__panel-title"
+                    data-i18n="settings.appearance"
+                  >
+                    Appearance
+                  </h2>
+                  <p class="settings__panel-lead" data-i18n="settings.appearanceLead">
+                    How GiLu looks on this device.
+                  </p>
+                </div>
+              </div>
               <div class="settings__cards">
                 <section class="card" aria-labelledby="appearance-title">
                   <h3
@@ -434,9 +578,30 @@
               data-section="notifications"
               hidden
             >
-              <h2 class="settings__panel-title" data-i18n="settings.notifications">
-                Notifications
-              </h2>
+              <div class="settings__panel-head">
+                <a
+                  class="settings__back"
+                  href="/settings.html"
+                  data-i18n-attr="aria-label:settings.back"
+                  aria-label="Back to settings"
+                >
+                  <svg class="icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#arrow_back"></use>
+                  </svg>
+                </a>
+                <div>
+                  <h2
+                    id="settings-notifications-title"
+                    class="settings__panel-title"
+                    data-i18n="settings.notifications"
+                  >
+                    Notifications
+                  </h2>
+                  <p class="settings__panel-lead" data-i18n="settings.notificationsLead">
+                    Choose how GiLu tells you about new messages.
+                  </p>
+                </div>
+              </div>
               <div class="settings__cards">
                 <section class="card" aria-labelledby="notif-title">
                   <h3
@@ -495,7 +660,30 @@
               </div>
             </div>
             <div id="settings-study" class="settings__panel" data-section="study" hidden>
-              <h2 class="settings__panel-title" data-i18n="settings.study">Chat & study</h2>
+              <div class="settings__panel-head">
+                <a
+                  class="settings__back"
+                  href="/settings.html"
+                  data-i18n-attr="aria-label:settings.back"
+                  aria-label="Back to settings"
+                >
+                  <svg class="icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#arrow_back"></use>
+                  </svg>
+                </a>
+                <div>
+                  <h2
+                    id="settings-study-title"
+                    class="settings__panel-title"
+                    data-i18n="settings.study"
+                  >
+                    Chat & study
+                  </h2>
+                  <p class="settings__panel-lead" data-i18n="settings.studyLead">
+                    Defaults for the AI tutor.
+                  </p>
+                </div>
+              </div>
               <div class="settings__cards">
                 <section class="card" aria-labelledby="study-title">
                   <h3 id="study-title" class="settings__card-title" data-i18n="settings.chatTitle">
@@ -529,7 +717,30 @@
               </div>
             </div>
             <div id="settings-apps" class="settings__panel" data-section="apps" hidden>
-              <h2 class="settings__panel-title" data-i18n="settings.apps">Connected apps</h2>
+              <div class="settings__panel-head">
+                <a
+                  class="settings__back"
+                  href="/settings.html"
+                  data-i18n-attr="aria-label:settings.back"
+                  aria-label="Back to settings"
+                >
+                  <svg class="icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#arrow_back"></use>
+                  </svg>
+                </a>
+                <div>
+                  <h2
+                    id="settings-apps-title"
+                    class="settings__panel-title"
+                    data-i18n="settings.apps"
+                  >
+                    Connected apps
+                  </h2>
+                  <p class="settings__panel-lead" data-i18n="settings.appsLead">
+                    AI apps that can use your study materials.
+                  </p>
+                </div>
+              </div>
               <div class="settings__cards">
                 <section class="card" aria-labelledby="mcp-title">
                   <h3 id="mcp-title" class="settings__card-title" data-i18n="apps.connectTitle">
@@ -578,7 +789,30 @@
               </div>
             </div>
             <div id="settings-usage" class="settings__panel" data-section="usage" hidden>
-              <h2 class="settings__panel-title" data-i18n="settings.usage">Usage</h2>
+              <div class="settings__panel-head">
+                <a
+                  class="settings__back"
+                  href="/settings.html"
+                  data-i18n-attr="aria-label:settings.back"
+                  aria-label="Back to settings"
+                >
+                  <svg class="icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#arrow_back"></use>
+                  </svg>
+                </a>
+                <div>
+                  <h2
+                    id="settings-usage-title"
+                    class="settings__panel-title"
+                    data-i18n="settings.usage"
+                  >
+                    Usage
+                  </h2>
+                  <p class="settings__panel-lead" data-i18n="settings.usageLead">
+                    How much of this month's AI allowance you have used.
+                  </p>
+                </div>
+              </div>
               <div class="settings__cards">
                 <section class="card" aria-labelledby="usage-title">
                   <h3 class="settings__card-title" id="usage-title" data-i18n="account.usageTitle">
@@ -612,16 +846,380 @@
                 </section>
               </div>
             </div>
-            <div id="settings-about" class="settings__panel" data-section="about" hidden>
-              <h2 class="settings__panel-title" data-i18n="settings.about">About</h2>
+            <div id="settings-privacy" class="settings__panel" data-section="privacy" hidden>
+              <div class="settings__panel-head">
+                <a
+                  class="settings__back"
+                  href="/settings.html"
+                  data-i18n-attr="aria-label:settings.back"
+                  aria-label="Back to settings"
+                >
+                  <svg class="icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#arrow_back"></use>
+                  </svg>
+                </a>
+                <div>
+                  <h2
+                    id="settings-privacy-title"
+                    class="settings__panel-title"
+                    data-i18n="settings.privacy"
+                  >
+                    Privacy
+                  </h2>
+                  <p class="settings__panel-lead" data-i18n="settings.privacyLead">
+                    What GiLu keeps about you and who can see it.
+                  </p>
+                </div>
+              </div>
               <div class="settings__cards">
-                <section class="card" aria-labelledby="about-title">
+                <section class="card" aria-labelledby="privacy-glance-title">
+                  <h3
+                    id="privacy-glance-title"
+                    class="settings__card-title"
+                    data-i18n="settings.privacyGlance"
+                  >
+                    At a glance
+                  </h3>
+                  <ul class="settings-facts" role="list">
+                    <li data-i18n="settings.privacyFact1">
+                      Your documents, notes, quizzes and flashcards are private to you unless you
+                      share them.
+                    </li>
+                    <li data-i18n="settings.privacyFact2">
+                      We never sell your information, show ads, or use your material to train AI
+                      models.
+                    </li>
+                    <li data-i18n="settings.privacyFact3">
+                      AI providers receive only the parts of your material needed to answer you.
+                    </li>
+                    <li data-i18n="settings.privacyFact4">
+                      Your password is stored only as a one-way hash that nobody can read.
+                    </li>
+                  </ul>
+                </section>
+                <section class="card settings-card--list" aria-labelledby="privacy-controls-title">
+                  <h3
+                    id="privacy-controls-title"
+                    class="settings__card-title"
+                    data-i18n="settings.privacyControls"
+                  >
+                    Your controls
+                  </h3>
+                  <ul class="settings-rows" role="list">
+                    <li>
+                      <a class="settings-row" href="#profile">
+                        <svg class="icon" aria-hidden="true">
+                          <use href="/assets/icons.svg#public"></use>
+                        </svg>
+                        <span class="settings-row__text">
+                          <span class="settings-row__label" data-i18n="account.visibilityLabel"
+                            >Who can see my profile</span
+                          >
+                          <span class="settings-row__hint" data-i18n="settings.visibilityHint"
+                            >Everyone on GiLu, or only your friends</span
+                          >
+                        </span>
+                        <svg class="icon settings__chevron" aria-hidden="true">
+                          <use href="/assets/icons.svg#chevron_right"></use>
+                        </svg>
+                      </a>
+                    </li>
+                    <li>
+                      <a class="settings-row" href="#apps">
+                        <svg class="icon" aria-hidden="true">
+                          <use href="/assets/icons.svg#add_link"></use>
+                        </svg>
+                        <span class="settings-row__text">
+                          <span class="settings-row__label" data-i18n="settings.apps"
+                            >Connected apps</span
+                          >
+                          <span class="settings-row__hint" data-i18n="settings.appsHint"
+                            >See and disconnect AI apps</span
+                          >
+                        </span>
+                        <svg class="icon settings__chevron" aria-hidden="true">
+                          <use href="/assets/icons.svg#chevron_right"></use>
+                        </svg>
+                      </a>
+                    </li>
+                    <li>
+                      <a class="settings-row" href="#account">
+                        <svg class="icon" aria-hidden="true">
+                          <use href="/assets/icons.svg#delete"></use>
+                        </svg>
+                        <span class="settings-row__text">
+                          <span class="settings-row__label" data-i18n="account.deleteTitle"
+                            >Delete account</span
+                          >
+                          <span class="settings-row__hint" data-i18n="settings.deleteHint"
+                            >Remove your account and all your data</span
+                          >
+                        </span>
+                        <svg class="icon settings__chevron" aria-hidden="true">
+                          <use href="/assets/icons.svg#chevron_right"></use>
+                        </svg>
+                      </a>
+                    </li>
+                  </ul>
+                </section>
+                <section class="card settings-card--list" aria-labelledby="privacy-docs-title">
+                  <h3
+                    id="privacy-docs-title"
+                    class="settings__card-title"
+                    data-i18n="settings.legalTitle"
+                  >
+                    Legal
+                  </h3>
+                  <ul class="settings-rows" role="list">
+                    <li>
+                      <a class="settings-row" href="/privacy.html">
+                        <svg class="icon" aria-hidden="true">
+                          <use href="/assets/icons.svg#lock"></use>
+                        </svg>
+                        <span class="settings-row__text">
+                          <span class="settings-row__label" data-i18n="privacy.title"
+                            >Privacy Policy</span
+                          >
+                          <span class="settings-row__hint" data-i18n="settings.privacyPolicyHint"
+                            >Everything we collect and why, in full</span
+                          >
+                        </span>
+                        <svg class="icon settings__chevron" aria-hidden="true">
+                          <use href="/assets/icons.svg#chevron_right"></use>
+                        </svg>
+                      </a>
+                    </li>
+                    <li>
+                      <a class="settings-row" href="/terms.html">
+                        <svg class="icon" aria-hidden="true">
+                          <use href="/assets/icons.svg#description"></use>
+                        </svg>
+                        <span class="settings-row__text">
+                          <span class="settings-row__label" data-i18n="auth.termsLink"
+                            >Terms of Service</span
+                          >
+                          <span class="settings-row__hint" data-i18n="settings.termsHint"
+                            >The rules for using GiLu</span
+                          >
+                        </span>
+                        <svg class="icon settings__chevron" aria-hidden="true">
+                          <use href="/assets/icons.svg#chevron_right"></use>
+                        </svg>
+                      </a>
+                    </li>
+                  </ul>
+                </section>
+              </div>
+            </div>
+            <div id="settings-contact" class="settings__panel" data-section="contact" hidden>
+              <div class="settings__panel-head">
+                <a
+                  class="settings__back"
+                  href="/settings.html"
+                  data-i18n-attr="aria-label:settings.back"
+                  aria-label="Back to settings"
+                >
+                  <svg class="icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#arrow_back"></use>
+                  </svg>
+                </a>
+                <div>
+                  <h2
+                    id="settings-contact-title"
+                    class="settings__panel-title"
+                    data-i18n="settings.contact"
+                  >
+                    Contact us
+                  </h2>
+                  <p class="settings__panel-lead" data-i18n="settings.contactLead">
+                    Questions, problems or requests about your data.
+                  </p>
+                </div>
+              </div>
+              <div class="settings__cards">
+                <section class="card settings-contact" aria-labelledby="contact-title">
+                  <span class="settings-contact__icon" aria-hidden="true">
+                    <svg class="icon"><use href="/assets/icons.svg#forum"></use></svg>
+                  </span>
+                  <h3
+                    id="contact-title"
+                    class="settings__card-title"
+                    data-i18n="settings.contactTitle"
+                  >
+                    Write to us
+                  </h3>
+                  <p class="text-body-sm text-muted" data-i18n="settings.contactBody">
+                    Questions, a problem with GiLu, or a request about your data: email us and we
+                    will get back to you.
+                  </p>
+                  <a
+                    id="contact-email"
+                    class="settings-contact__email"
+                    href="mailto:aistudyassistant3@gmail.com"
+                    >aistudyassistant3@gmail.com</a
+                  >
+                  <div class="settings-contact__actions">
+                    <a
+                      id="contact-write"
+                      class="button button--primary"
+                      href="mailto:aistudyassistant3@gmail.com"
+                      data-i18n="settings.contactWrite"
+                      >Send an email</a
+                    >
+                    <button
+                      id="contact-copy"
+                      type="button"
+                      class="button button--secondary"
+                      data-i18n="settings.contactCopy"
+                    >
+                      Copy address
+                    </button>
+                  </div>
+                  <p id="contact-message" class="form-hint" role="status" hidden></p>
+                </section>
+                <section class="card settings-card--list" aria-labelledby="contact-topics-title">
+                  <h3
+                    id="contact-topics-title"
+                    class="settings__card-title"
+                    data-i18n="settings.contactTopics"
+                  >
+                    Common requests
+                  </h3>
+                  <ul class="settings-rows" role="list">
+                    <li>
+                      <a
+                        class="settings-row"
+                        href="mailto:aistudyassistant3@gmail.com?subject=GiLu%20problem"
+                      >
+                        <svg class="icon" aria-hidden="true">
+                          <use href="/assets/icons.svg#flag"></use>
+                        </svg>
+                        <span class="settings-row__text">
+                          <span class="settings-row__label" data-i18n="settings.contactProblem"
+                            >Report a problem</span
+                          >
+                          <span class="settings-row__hint" data-i18n="settings.contactProblemHint"
+                            >Tell us what happened and on which page</span
+                          >
+                        </span>
+                        <svg class="icon settings__chevron" aria-hidden="true">
+                          <use href="/assets/icons.svg#chevron_right"></use>
+                        </svg>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        class="settings-row"
+                        href="mailto:aistudyassistant3@gmail.com?subject=GiLu%20data%20request"
+                      >
+                        <svg class="icon" aria-hidden="true">
+                          <use href="/assets/icons.svg#database"></use>
+                        </svg>
+                        <span class="settings-row__text">
+                          <span class="settings-row__label" data-i18n="settings.contactData"
+                            >Ask about my data</span
+                          >
+                          <span class="settings-row__hint" data-i18n="settings.contactDataHint"
+                            >A copy of your data, or a correction</span
+                          >
+                        </span>
+                        <svg class="icon settings__chevron" aria-hidden="true">
+                          <use href="/assets/icons.svg#chevron_right"></use>
+                        </svg>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        class="settings-row"
+                        href="mailto:aistudyassistant3@gmail.com?subject=GiLu%20idea"
+                      >
+                        <svg class="icon" aria-hidden="true">
+                          <use href="/assets/icons.svg#auto_awesome"></use>
+                        </svg>
+                        <span class="settings-row__text">
+                          <span class="settings-row__label" data-i18n="settings.contactIdea"
+                            >Suggest an idea</span
+                          >
+                          <span class="settings-row__hint" data-i18n="settings.contactIdeaHint"
+                            >Features you would like to see</span
+                          >
+                        </span>
+                        <svg class="icon settings__chevron" aria-hidden="true">
+                          <use href="/assets/icons.svg#chevron_right"></use>
+                        </svg>
+                      </a>
+                    </li>
+                  </ul>
+                </section>
+              </div>
+            </div>
+            <div id="settings-about" class="settings__panel" data-section="about" hidden>
+              <div class="settings__panel-head">
+                <a
+                  class="settings__back"
+                  href="/settings.html"
+                  data-i18n-attr="aria-label:settings.back"
+                  aria-label="Back to settings"
+                >
+                  <svg class="icon" aria-hidden="true">
+                    <use href="/assets/icons.svg#arrow_back"></use>
+                  </svg>
+                </a>
+                <div>
+                  <h2
+                    id="settings-about-title"
+                    class="settings__panel-title"
+                    data-i18n="settings.about"
+                  >
+                    About
+                  </h2>
+                  <p class="settings__panel-lead" data-i18n="settings.aboutLead">
+                    Terms and policies for using GiLu.
+                  </p>
+                </div>
+              </div>
+              <div class="settings__cards">
+                <section class="card settings-card--list" aria-labelledby="about-title">
                   <h3 id="about-title" class="settings__card-title" data-i18n="settings.legalTitle">
                     Legal
                   </h3>
-                  <ul class="settings-links" role="list">
-                    <li><a href="/terms.html" data-i18n="auth.termsLink">Terms of Service</a></li>
-                    <li><a href="/privacy.html" data-i18n="privacy.title">Privacy Policy</a></li>
+                  <ul class="settings-rows" role="list">
+                    <li>
+                      <a class="settings-row" href="/terms.html">
+                        <svg class="icon" aria-hidden="true">
+                          <use href="/assets/icons.svg#description"></use>
+                        </svg>
+                        <span class="settings-row__text">
+                          <span class="settings-row__label" data-i18n="auth.termsLink"
+                            >Terms of Service</span
+                          >
+                          <span class="settings-row__hint" data-i18n="settings.termsHint"
+                            >The rules for using GiLu</span
+                          >
+                        </span>
+                        <svg class="icon settings__chevron" aria-hidden="true">
+                          <use href="/assets/icons.svg#chevron_right"></use>
+                        </svg>
+                      </a>
+                    </li>
+                    <li>
+                      <a class="settings-row" href="/privacy.html">
+                        <svg class="icon" aria-hidden="true">
+                          <use href="/assets/icons.svg#lock"></use>
+                        </svg>
+                        <span class="settings-row__text">
+                          <span class="settings-row__label" data-i18n="privacy.title"
+                            >Privacy Policy</span
+                          >
+                          <span class="settings-row__hint" data-i18n="settings.privacyPolicyHint"
+                            >Everything we collect and why, in full</span
+                          >
+                        </span>
+                        <svg class="icon settings__chevron" aria-hidden="true">
+                          <use href="/assets/icons.svg#chevron_right"></use>
+                        </svg>
+                      </a>
+                    </li>
                   </ul>
                 </section>
               </div>

@@ -5,7 +5,10 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+import pytest
+
 from app.application.study_tools import OPTION_MAX_LENGTH, OPTIONS_MAX, StudyToolsService
+from app.domain.exceptions import ValidationError
 
 
 def _validate(items: list[Any]) -> list[dict[str, Any]]:
@@ -56,3 +59,21 @@ def test_true_false_answer_is_case_insensitive() -> None:
     result = _validate([item])
     assert result[0]["options"] == ["True", "False"]
     assert result[0]["correct_answer"] == "True"
+
+
+def _parse(raw: str) -> list[Any]:
+    service = StudyToolsService.__new__(StudyToolsService)
+    return service._parse_json_array(raw)
+
+
+def test_answer_cut_off_mid_card_keeps_the_whole_cards() -> None:
+    raw = (
+        '```json\n[{"front": "Euler step", "back": "$y_{n+1} = y_n + h f(x_n, y_n)$"},\n'
+        ' {"front": "Error order", "back": "Local $O(h^2)$"},\n {"front": "Newton\'s me'
+    )
+    assert [card["front"] for card in _parse(raw)] == ["Euler step", "Error order"]
+
+
+def test_answer_with_no_whole_card_is_still_an_error() -> None:
+    with pytest.raises(ValidationError):
+        _parse('[{"front": "Newton\'s me')
