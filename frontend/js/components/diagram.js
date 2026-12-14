@@ -12,6 +12,7 @@ import { compileExpression, samplePoints } from '../utils/plot-expression.js';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PAD = 12; // room around the diagram for arrowheads and focus rings
 const PLOT = { width: 168, height: 104, inset: 6 };
+const COMPACT_BELOW = 560; // px of diagram width: phones get the compact boxes
 let markerCount = 0;
 
 function svg(tag, attrs = {}) {
@@ -233,14 +234,27 @@ export function renderDiagram(diagram, { onExpand, large = false } = {}) {
 
   const sizer = el('div', { className: 'diagram__sizer' }, [stage]);
   const viewport = el('div', { className: 'diagram__viewport' }, [sizer]);
-  const minScale = large ? 0.5 : 0.6;
+  let figure = null;
+  let compact = false;
 
   let frame = 0;
   let natural = { width: 0, height: 0 };
-  // Shrink a wide diagram to fit (down to minScale; past that the viewport scrolls).
+  // Shrink a wide diagram to fit (down to a minimum scale; past that the viewport scrolls).
+  // Under a chat answer it always fits the width, so nothing is cut off on a phone; the
+  // full-screen view keeps the text readable and scrolls instead.
   const fit = () => {
     const available = viewport.clientWidth;
-    if (!available || !natural.width) return;
+    if (!available) return;
+    // Narrow screens: smaller boxes and gaps (the boxes resize, which triggers a relayout).
+    const narrow = available < COMPACT_BELOW;
+    if (narrow !== compact) {
+      compact = narrow;
+      figure?.classList.toggle('diagram--compact', compact);
+      // The gaps change too, so lay out again even if no box changes size.
+      if (!frame) frame = requestAnimationFrame(relayout);
+    }
+    if (!natural.width) return;
+    const minScale = large ? (compact ? 0.75 : 0.5) : 0.3;
     const scale = Math.max(minScale, Math.min(1, available / natural.width));
     stage.style.setProperty('transform', scale < 1 ? `scale(${scale})` : 'none');
     sizer.style.setProperty('width', `${natural.width * scale}px`);
@@ -259,8 +273,8 @@ export function renderDiagram(diagram, { onExpand, large = false } = {}) {
       labelWidth: labels[edge.index] ? labels[edge.index].offsetWidth + 8 : 0,
     }));
     const { positions, routes, labelPoints, width, height } = layoutDiagram(sizes, withLabels, {
-      gapX: large ? 40 : 28,
-      gapY: large ? 72 : 56,
+      gapX: compact ? 14 : large ? 40 : 28,
+      gapY: compact ? 44 : large ? 72 : 56,
     });
     const shift = (point) => ({ ...point, x: point.x + PAD, y: point.y + PAD });
     for (const [id, position] of positions) positions.set(id, shift(position));
@@ -336,7 +350,7 @@ export function renderDiagram(diagram, { onExpand, large = false } = {}) {
     ),
   );
 
-  return el(
+  figure = el(
     'figure',
     { className: `diagram${large ? ' diagram--large' : ''}`, attrs: { 'aria-label': title } },
     [
@@ -359,6 +373,7 @@ export function renderDiagram(diagram, { onExpand, large = false } = {}) {
       connections,
     ],
   );
+  return figure;
 }
 
 /**

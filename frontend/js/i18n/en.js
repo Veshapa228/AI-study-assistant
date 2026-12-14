@@ -274,6 +274,8 @@ export default {
   'chat.title': 'Chat',
   'chat.historyTitle': 'Conversations',
   'chat.newChat': 'New chat',
+  'chat.openList': 'Show conversations',
+  'chat.closeList': 'Close conversations',
   'chat.emptyHistory': 'No conversations yet. Start a new chat to ask about your materials.',
   'chat.readyTitle': 'Ask about your study materials',
   'chat.readySubtitle': 'Answers come only from your uploaded documents, with citations.',
