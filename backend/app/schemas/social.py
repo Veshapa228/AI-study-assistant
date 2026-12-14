@@ -123,10 +123,16 @@ class MessageOut(BaseModel):
 
 class ThreadOut(BaseModel):
     id: uuid.UUID
-    user: PublicUserOut
+    # The other person in a one-to-one conversation; null for a group.
+    user: PublicUserOut | None
     last_message: MessageOut | None
     unread_count: int
     can_send: bool
+    is_group: bool = False
+    # Groups only: name, owner and everyone in it (you included), oldest member first.
+    title: str | None = None
+    owner_id: uuid.UUID | None = None
+    members: list[PublicUserOut] = Field(default_factory=list)
 
 
 class ThreadListOut(BaseModel):
@@ -135,6 +141,19 @@ class ThreadListOut(BaseModel):
 
 class OpenThreadIn(BaseModel):
     user_id: uuid.UUID
+
+
+class CreateGroupIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    member_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
+
+
+class RenameGroupIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+class AddGroupMembersIn(BaseModel):
+    user_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
 
 
 class MessageListOut(BaseModel):

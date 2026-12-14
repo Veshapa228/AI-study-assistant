@@ -31,6 +31,7 @@ from app.domain.enums import (
     ProfileVisibility,
 )
 from app.domain.exceptions import NotFoundError, UnsupportedFileTypeError, ValidationError
+from app.domain.word_filter import ensure_clean
 
 AVATAR_MAX_BYTES = 5 * 1024 * 1024
 AVATAR_SIZE = 400
@@ -122,6 +123,7 @@ class ProfileService:
                     f"About me can be at most {BIO_MAX_CHARS} characters.",
                     details={"field": "bio"},
                 )
+            ensure_clean(cleaned, field="bio")
             user.bio = cleaned or None
         if visibility is not None:
             user.profile_visibility = visibility.value

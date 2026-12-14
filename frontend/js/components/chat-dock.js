@@ -16,13 +16,15 @@ import { listFriends } from '../api/social.js';
 import { getLanguage, t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
-import { avatar } from './share-dialog.js';
 import {
   attachmentView,
   createComposerExtras,
   messageActions,
   messageSummary,
+  peerAvatar,
   replyQuote,
+  senderOf,
+  threadPeer,
 } from './message-parts.js';
 import { confirmAction, showNotice } from './confirm-dialog.js';
 
@@ -145,6 +147,9 @@ async function removeMessage(chat, message) {
 function messageBubble(chat, message) {
   const mine = message.sender_id === me.id;
   const content = [];
+  const sender = mine ? null : senderOf(message.sender_id, chat.user);
+  if (sender)
+    content.push(el('span', { className: 'dock-chat__sender', text: sender.display_name }));
   if (message.reply_to) {
     content.push(replyQuote(message.reply_to, me, chat.user, (id) => jumpTo(chat, id)));
   }
@@ -270,6 +275,7 @@ function resizeInput(input) {
 }
 
 function buildWindow(thread, draft) {
+  const peer = threadPeer(thread);
   const titleId = `dock-chat-title-${thread.id}`;
   const list = el('ol', {
     className: 'dock-chat__messages',
@@ -281,7 +287,7 @@ function buildWindow(thread, draft) {
       rows: '1',
       maxlength: String(MESSAGE_MAX),
       placeholder: t('messages.placeholder'),
-      'aria-label': t('dock.writeTo', { name: thread.user.display_name }),
+      'aria-label': t('dock.writeTo', { name: peer.display_name }),
     },
   });
   input.value = draft || '';
@@ -323,15 +329,15 @@ function buildWindow(thread, draft) {
     'button',
     { className: 'dock-chat__title', attrs: { type: 'button', id: titleId } },
     [
-      avatar(thread.user, 'avatar--sm'),
-      el('span', { className: 'dock-chat__name', text: thread.user.display_name }),
+      peerAvatar(peer, 'avatar--sm'),
+      el('span', { className: 'dock-chat__name', text: peer.display_name }),
       el('span', { className: 'dock-chat__dot', attrs: { 'aria-hidden': 'true' } }),
     ],
   );
   const chatRef = {};
   const extras = createComposerExtras({
     me,
-    other: thread.user,
+    other: peer,
     onChange: () => chatRef.chat && updateSendButton(chatRef.chat),
     onError: (text) => {
       error.textContent = text;
@@ -364,7 +370,7 @@ function buildWindow(thread, draft) {
 
   const chat = {
     id: thread.id,
-    user: thread.user,
+    user: peer,
     canSend: thread.can_send,
     element,
     list,
@@ -522,7 +528,7 @@ function conversationRow(user, { preview = '', unread = 0, onOpen }) {
         on: { click: onOpen },
       },
       [
-        avatar(user),
+        peerAvatar(user),
         el('span', { className: 'dock-panel__text' }, [
           el('span', { className: 'dock-panel__name', text: user.display_name }),
           preview ? el('span', { className: 'dock-panel__preview', text: preview }) : null,
@@ -539,7 +545,9 @@ async function fillPanel(list) {
   list.replaceChildren(el('li', { className: 'dock-panel__empty', text: t('common.loading') }));
   try {
     const [{ items: threads }, friends] = await Promise.all([listThreads(), listFriends()]);
-    const withThread = new Set(threads.map((thread) => thread.user.id));
+    const withThread = new Set(
+      threads.filter((thread) => !thread.is_group).map((thread) => thread.user.id),
+    );
     const rows = threads.map((thread) => {
       const message = thread.last_message;
       let preview = '';
@@ -547,7 +555,7 @@ async function fillPanel(list) {
         const text = messageSummary(message);
         preview = message.sender_id === me.id ? t('messages.youPrefix', { text }) : text;
       }
-      return conversationRow(thread.user, {
+      return conversationRow(threadPeer(thread), {
         preview,
         unread: thread.unread_count,
         onOpen: () => void openChat({ threadId: thread.id }),

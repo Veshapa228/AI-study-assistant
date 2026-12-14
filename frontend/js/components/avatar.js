@@ -42,6 +42,24 @@ export function profileHref(user) {
   return user?.username ? `/profile.html?u=${encodeURIComponent(user.username)}` : null;
 }
 
+/**
+ * The avatar as a link to the person's profile (a plain avatar without a username).
+ * The name next to it is the keyboard/screen-reader link, so this one is mouse/touch only.
+ */
+export function avatarLink(user, extraClass = '') {
+  const picture = avatar(user, extraClass);
+  const href = profileHref(user);
+  if (!href) return picture;
+  return el(
+    'a',
+    {
+      className: 'avatar-link',
+      attrs: { href, tabindex: '-1', 'aria-hidden': 'true', title: user.display_name },
+    },
+    [picture],
+  );
+}
+
 /** The person's name as a link to their profile (plain text without a username). */
 export function profileName(user, className = '') {
   const href = profileHref(user);
