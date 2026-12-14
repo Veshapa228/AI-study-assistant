@@ -477,7 +477,8 @@ def test_question_with_a_picture_is_saved_and_served_privately(
     names = [name for name, _payload in _parse_sse(response.text)]
     assert "done" in names and "error" not in names
     question = sent[0][-1]
-    assert getattr(question, "images", ())[0].data == PNG_BYTES
+    images = getattr(question, "images", None) or ()
+    assert images and images[0].data == PNG_BYTES
     assert any(getattr(m, "content", "") == ATTACHMENT_RULE for m in sent[0])
 
     items = user_a.get(f"/api/v1/conversations/{conversation_id}/messages").json()["items"]
