@@ -77,6 +77,12 @@
                 </svg>
                 <span data-i18n="settings.study">Chat & study</span>
               </a>
+              <a class="settings__tab" href="#apps" data-section="apps">
+                <svg class="icon" aria-hidden="true">
+                  <use href="/assets/icons.svg#add_link"></use>
+                </svg>
+                <span data-i18n="settings.apps">Connected apps</span>
+              </a>
               <a class="settings__tab" href="#usage" data-section="usage">
                 <svg class="icon" aria-hidden="true">
                   <use href="/assets/icons.svg#insights"></use>
@@ -519,6 +525,55 @@
                   <p class="form-hint settings__saved-note" data-i18n="settings.deviceNote">
                     Saved on this device.
                   </p>
+                </section>
+              </div>
+            </div>
+            <div id="settings-apps" class="settings__panel" data-section="apps" hidden>
+              <h2 class="settings__panel-title" data-i18n="settings.apps">Connected apps</h2>
+              <div class="settings__cards">
+                <section class="card" aria-labelledby="mcp-title">
+                  <h3 id="mcp-title" class="settings__card-title" data-i18n="apps.connectTitle">
+                    Use GiLu from an AI app
+                  </h3>
+                  <p class="text-body-sm text-muted" data-i18n="apps.connectBody">
+                    Connect Claude, ChatGPT or another app that supports MCP. It can then search
+                    your course materials, read your notes and quizzes, and save notes and
+                    flashcards for you.
+                  </p>
+                  <div class="form-field">
+                    <label for="mcp-url" data-i18n="apps.urlLabel">Server address</label>
+                    <div class="settings-copy">
+                      <input id="mcp-url" type="text" readonly />
+                      <button
+                        id="mcp-url-copy"
+                        type="button"
+                        class="button button--secondary"
+                        data-i18n="apps.copy"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                  </div>
+                  <ol class="settings-steps">
+                    <li data-i18n="apps.step1">
+                      In the app, open its connector settings and add a custom connector (in Claude:
+                      Settings → Connectors → Add custom connector).
+                    </li>
+                    <li data-i18n="apps.step2">Paste the server address above.</li>
+                    <li data-i18n="apps.step3">
+                      Sign in to GiLu when the app asks, and press Allow.
+                    </li>
+                  </ol>
+                </section>
+                <section class="card" aria-labelledby="apps-list-title">
+                  <h3 id="apps-list-title" class="settings__card-title" data-i18n="apps.listTitle">
+                    Apps with access
+                  </h3>
+                  <p id="apps-empty" class="text-body-sm text-muted" data-i18n="apps.none" hidden>
+                    No apps are connected.
+                  </p>
+                  <ul id="apps-list" class="settings-apps" role="list"></ul>
+                  <p id="apps-message" role="status" hidden></p>
                 </section>
               </div>
             </div>

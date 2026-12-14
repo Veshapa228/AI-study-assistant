@@ -19,7 +19,7 @@ from app.ai.embeddings import create_embedding_client
 from app.ai.web_search import create_web_search_client
 from app.api.errors import register_exception_handlers
 from app.api.middleware import RequestIdMiddleware, SecurityHeadersMiddleware
-from app.api.routers import api_router
+from app.api.routers import api_router, mcp, oauth
 from app.config.logging import configure_logging
 from app.config.settings import Settings, get_settings
 from app.data.db import Database
@@ -105,6 +105,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.add_middleware(RequestIdMiddleware)
     app.include_router(api_router, prefix=API_PREFIX)
+    # Apps connecting through MCP expect OAuth discovery and /mcp at the site root.
+    app.include_router(oauth.public_router)
+    app.include_router(mcp.router)
 
     # Mounted last: API routes take precedence, every other path is looked up in frontend/.
     if FRONTEND_DIR.is_dir():
