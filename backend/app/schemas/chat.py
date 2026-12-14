@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -57,6 +58,8 @@ class MessageOut(BaseModel):
     web_search_used: bool
     created_at: datetime
     sources: list[MessageSourceOut] = Field(default_factory=list)
+    # Concept diagram saved for this answer (ADR 0013), shaped like app.schemas.diagram.Diagram.
+    diagram: dict[str, Any] | None = None
 
 
 class MessageListOut(BaseModel):

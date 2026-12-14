@@ -47,6 +47,19 @@ export function listMessages(conversationId, { limit = 100, offset = 0 } = {}) {
 }
 
 /**
+ * Draw a concept diagram for one assistant answer, or get the one already saved (ADR 0013).
+ * @param {string} conversationId
+ * @param {string} messageId
+ * @returns {Promise<{message_id: string, diagram: object}>}
+ */
+export function visualizeMessage(conversationId, messageId) {
+  return apiRequest(
+    `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/diagram`,
+    { method: 'POST' },
+  );
+}
+
+/**
  * @typedef {{rank: number, source_type: string, source_label: string, chunk_id: string|null, url: string|null}} ChatSource
  * @typedef {{onToken?: (text: string) => void, onSources?: (items: ChatSource[]) => void, onDone?: (payload: object) => void, onError?: (error: {code: string, message: string, details?: object}) => void, signal?: AbortSignal}} StreamHandlers
  */

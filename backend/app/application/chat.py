@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import re
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Any, Literal
 
+from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy.orm import Session
 
 from app.ai.chat import ChatClient, ChatMessage
+from app.ai.diagram_prompts import build_diagram_prompt
 from app.ai.embeddings import EmbeddingClient
 from app.ai.prompts import (
     PromptExcerpt,
@@ -35,8 +39,10 @@ from app.domain.enums import ConversationScope, MessageRole, SourceType, UiLangu
 from app.domain.exceptions import (
     DomainError,
     NotFoundError,
+    ServiceUnavailableError,
     ValidationError,
 )
+from app.schemas.diagram import Diagram
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +54,23 @@ _TRUNCATED_KA = (
     "პასუხი შეწყდა სიგრძის ლიმიტის გამო. "
     "გთხოვთ, დასვათ უფრო მოკლე ან უფრო კონკრეტული კითხვა და სცადოთ თავიდან."
 )
+
+
+def parse_diagram(raw: str) -> dict[str, Any]:
+    """Check the model's diagram JSON and return the stored shape, or raise ValidationError."""
+    cleaned = raw.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    try:
+        diagram = Diagram.model_validate(json.loads(cleaned))
+    except (json.JSONDecodeError, PydanticValidationError) as exc:
+        logger.warning("Model returned an unusable diagram: %s", exc)
+        raise ValidationError(
+            "The assistant could not draw a diagram for this answer. Please try again.",
+            details={"reason": "generation_failed"},
+        ) from exc
+    return diagram.to_storage()
 
 
 @dataclass(frozen=True, slots=True)
@@ -373,6 +396,62 @@ class ChatService:
         except Exception as exc:
             logger.exception("Chat generation failed for conversation %s", conversation_id)
             yield exc
+
+    def visualize_message(
+        self, user_id: uuid.UUID, conversation_id: uuid.UUID, message_id: uuid.UUID
+    ) -> dict[str, Any]:
+        """Draw a concept diagram for one assistant answer (ADR 0013).
+
+        The diagram is stored on the message, so asking again (or reopening the chat) costs
+        nothing. The caller commits.
+        """
+        conversation = self.get_conversation(user_id, conversation_id)
+        message = self._messages.get_in_conversation(conversation.id, message_id)
+        if message is None or message.role != MessageRole.ASSISTANT.value:
+            raise NotFoundError("Message not found.")
+        if message.diagram is not None:
+            return message.diagram
+
+        UsageQuotaService(self._session, self._settings).ensure_chat_quota(user_id)
+        question = self._messages.question_before(message)
+        language_hint = (
+            "Georgian" if self._ui_language(user_id) == UiLanguage.KA.value else "English"
+        )
+        prompt = build_diagram_prompt(
+            question.content if question is not None else "",
+            message.content,
+            language_hint=language_hint,
+        )
+        try:
+            raw, usage = self._chat.complete(
+                [
+                    ChatMessage(role="system", content=prompt),
+                    ChatMessage(role="user", content="Draw the diagram now."),
+                ],
+                max_completion_tokens=self._settings.diagram_max_completion_tokens,
+            )
+        except ServiceUnavailableError:
+            raise
+        except Exception as exc:
+            logger.exception("Diagram generation failed for message %s", message_id)
+            raise ServiceUnavailableError(
+                "The study assistant is temporarily unavailable. Please try again later."
+            ) from exc
+
+        # Tokens are spent even when the result cannot be used, so record usage first.
+        self._session.add(
+            LlmUsage(
+                user_id=user_id,
+                operation="diagram",
+                provider=usage.provider,
+                model=usage.model,
+                input_tokens=usage.input_tokens,
+                output_tokens=usage.output_tokens,
+            )
+        )
+        diagram = parse_diagram(raw)
+        message.diagram = diagram
+        return diagram
 
     def _ui_language(self, user_id: uuid.UUID) -> str:
         user = self._session.get(User, user_id)

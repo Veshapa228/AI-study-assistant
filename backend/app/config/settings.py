@@ -179,6 +179,8 @@ class Settings(BaseSettings):
     # Notes are long-form: they get a larger output budget and more of the document as input.
     notes_max_completion_tokens: int = Field(default=5000, ge=256, le=16384)
     notes_max_excerpt_chars: int = Field(default=16_000, ge=1000, le=100_000)
+    # Concept diagrams (ADR 0013): JSON for up to 12 nodes plus reasoning tokens.
+    diagram_max_completion_tokens: int = Field(default=2500, ge=256, le=8192)
     chat_history_messages: int = Field(
         default=6,
         ge=2,

@@ -276,14 +276,20 @@ caller's own resources (`404` otherwise).
       "chunk_id": "uuid",
       "url": null
     }
-  ]
+  ],
+  "diagram": null
 }
 ```
+
+`diagram` is `null` until the user asks for one (ADR 0013), then a Diagram:
+`{ "title", "nodes": [{ "id", "kind": "concept"|"formula"|"graph"|"text", "label", "detail"?,
+"latex"? (formula), "fn"? and "domain"? (graph) }], "edges": [{ "from", "to", "label" }] }`.
 
 | Method | Path | Body | Success |
 |---|---|---|---|
 | `GET` | `/conversations/{id}/messages?limit&offset` | — | `200` `{ "items": [Message], "total" }` |
 | `POST` | `/conversations/{id}/messages` | `{ content, web_search? }` (`web_search` default `false`) | `200` `text/event-stream` |
+| `POST` | `/conversations/{id}/messages/{message_id}/diagram` | — | `200` `{ "message_id", "diagram": Diagram }`; `404` for user messages; `422` `reason: generation_failed` when the model's diagram is unusable |
 
 SSE events from `POST .../messages`:
 

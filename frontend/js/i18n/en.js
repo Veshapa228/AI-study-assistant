@@ -296,6 +296,11 @@ export default {
   'chat.copied': 'Copied',
   'chat.role.user': 'You',
   'chat.role.assistant': 'GiLu',
+  'chat.visualize': 'Visualize',
+  'chat.visualizing': 'Drawing diagram…',
+  'diagram.defaultTitle': 'How the ideas connect',
+  'diagram.expand': 'Full screen',
+  'diagram.connections': 'Connections in this diagram',
 
   'notes.documentTitle': 'Notes — GiLu',
   'notes.title': 'Notes',
