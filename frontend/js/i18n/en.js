@@ -690,6 +690,8 @@ export default {
   'dock.expand': 'Expand chat',
   'dock.close': 'Close chat',
   'dock.openFull': 'Open in Messages',
+  'dock.search': 'Search chats',
+  'dock.noMatches': 'No chats match your search.',
   'dock.writeTo': 'Message {name}',
   'messages.reply': 'Reply',
   'messages.you': 'You',

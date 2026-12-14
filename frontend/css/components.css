@@ -5622,17 +5622,22 @@ body.has-chat-dock .toast-region {
 .dock-panel {
   position: absolute;
   right: 0;
-  bottom: calc(100% + var(--space-sm));
+  bottom: calc(100% + var(--space-md));
   display: flex;
   flex-direction: column;
-  width: 20rem;
-  max-height: min(28rem, 70vh);
+  width: 22rem;
+  max-height: min(32rem, 72vh);
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-overlay);
-  animation: dock-rise 160ms var(--ease-enter) both;
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 4%) inset,
+    var(--shadow-overlay),
+    0 0 0 1px rgb(0 0 0 / 3%);
+  transform-origin: bottom right;
+  animation: dock-pop 200ms var(--ease-enter) both;
 }
 
 .dock-panel[hidden] {
@@ -5641,61 +5646,163 @@ body.has-chat-dock .toast-region {
 
 .dock-panel__header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
-  padding: var(--space-md) var(--space-md) var(--space-sm);
-  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-md) var(--space-md) var(--space-sm) 20px;
 }
 
 .dock-panel__header h2 {
-  font-size: 1rem;
+  font-size: var(--text-headline-md-size);
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .dock-panel__all {
-  font-size: var(--text-label-md-size);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+  font-size: var(--text-label-sm-size);
   font-weight: 600;
+  text-decoration: none;
+  transition:
+    background var(--duration-state) var(--ease-state),
+    transform var(--duration-state) var(--ease-state);
+}
+
+.dock-panel__all:hover {
+  background: color-mix(in srgb, var(--color-primary-soft) 80%, var(--color-primary));
+  text-decoration: none;
+}
+
+.dock-panel__all:active {
+  transform: scale(0.96);
+}
+
+.dock-panel__search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 var(--space-md) var(--space-sm);
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-low);
+  color: var(--color-text-muted);
+  transition:
+    border-color var(--duration-state) var(--ease-state),
+    background var(--duration-state) var(--ease-state);
+}
+
+.dock-panel__search:focus-within {
+  border-color: var(--color-primary);
+  background: var(--color-surface);
+}
+
+.dock-panel__search-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-body-sm-size);
+}
+
+.dock-panel__search-input::placeholder {
+  color: var(--color-text-muted);
 }
 
 .dock-panel__list {
   overflow-y: auto;
   margin: 0;
-  padding: var(--space-xs);
+  padding: 0 var(--space-sm) var(--space-sm);
   list-style: none;
+  scrollbar-width: thin;
+}
+
+.dock-panel__list > li[hidden] {
+  display: none;
 }
 
 .dock-panel__row {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: 12px;
   width: 100%;
-  padding: var(--space-sm);
+  padding: 10px 12px;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: 14px;
   background: none;
   color: var(--color-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background var(--duration-state) var(--ease-state);
 }
 
-.dock-panel__row:hover,
-.dock-panel__row:focus-visible {
+.dock-panel__row:hover {
   background: var(--color-surface-low);
+}
+
+.dock-panel__row:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+  background: var(--color-surface-low);
+}
+
+.dock-panel__row .avatar {
+  width: 44px;
+  height: 44px;
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+.dock-panel__row.is-new .avatar {
+  opacity: 0.85;
 }
 
 .dock-panel__text {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.dock-panel__top,
+.dock-panel__bottom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
   min-width: 0;
 }
 
 .dock-panel__name {
+  flex: 1;
+  overflow: hidden;
+  font-size: var(--text-label-lg-size);
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-panel__time {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-label-sm-size);
+  font-variant-numeric: tabular-nums;
 }
 
 .dock-panel__preview {
+  flex: 1;
   overflow: hidden;
   color: var(--color-text-muted);
   font-size: var(--text-body-sm-size);
@@ -5703,18 +5810,57 @@ body.has-chat-dock .toast-region {
   white-space: nowrap;
 }
 
+.dock-panel__row.is-new .dock-panel__preview {
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.dock-panel__badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-cta-bright);
+  color: var(--color-on-cta-bright);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.dock-panel__row.is-unread .dock-panel__name,
 .dock-panel__row.is-unread .dock-panel__preview {
   color: var(--color-text);
+  font-weight: 700;
+}
+
+.dock-panel__row.is-unread .dock-panel__time {
+  color: var(--color-cta-bright);
   font-weight: 600;
 }
 
 .dock-panel__empty {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--space-xs);
-  padding: var(--space-md);
+  padding: var(--space-lg) var(--space-md);
   color: var(--color-text-muted);
   font-size: var(--text-body-sm-size);
+  text-align: center;
+}
+
+@keyframes dock-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* One chat window */

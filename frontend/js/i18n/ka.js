@@ -687,6 +687,8 @@ export default {
   'dock.expand': 'ჩატის გაშლა',
   'dock.close': 'ჩატის დახურვა',
   'dock.openFull': 'შეტყობინებებში გახსნა',
+  'dock.search': 'ჩატების ძებნა',
+  'dock.noMatches': 'ასეთი ჩატი ვერ მოიძებნა.',
   'dock.writeTo': 'მიწერა: {name}',
   'messages.reply': 'პასუხი',
   'messages.you': 'თქვენ',
