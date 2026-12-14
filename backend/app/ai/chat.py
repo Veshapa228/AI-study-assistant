@@ -54,10 +54,17 @@ class ChatClient(Protocol):
     @property
     def provider(self) -> str: ...
 
-    def stream(self, messages: list[ChatMessage]) -> ChatStream:
-        """Yield text deltas; attach final ``usage`` (incl. finish_reason) on the stream."""
+    def stream(
+        self, messages: list[ChatMessage], *, max_completion_tokens: int | None = None
+    ) -> ChatStream:
+        """Yield text deltas; attach final ``usage`` (incl. finish_reason) on the stream.
 
-    def complete(self, messages: list[ChatMessage]) -> tuple[str, ChatUsage]:
+        ``max_completion_tokens`` overrides the client's default output budget for one call.
+        """
+
+    def complete(
+        self, messages: list[ChatMessage], *, max_completion_tokens: int | None = None
+    ) -> tuple[str, ChatUsage]:
         """Non-streaming completion used by study tools and tests."""
 
 

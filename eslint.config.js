@@ -7,7 +7,7 @@ const UNSAFE_HTML =
   'Builds HTML from strings (XSS risk). Use el() / textContent from utils/dom.js.';
 
 export default defineConfig([
-  { ignores: ['node_modules/', '.venv/', 'frontend/assets/'] },
+  { ignores: ['node_modules/', '.venv/', 'frontend/assets/', 'frontend/vendor/'] },
   js.configs.recommended,
   {
     files: ['frontend/js/**/*.js'],

@@ -49,7 +49,9 @@ class OpenAIChatClient:
     def provider(self) -> str:
         return "openai"
 
-    def stream(self, messages: list[ChatMessage]) -> ChatStream:
+    def stream(
+        self, messages: list[ChatMessage], *, max_completion_tokens: int | None = None
+    ) -> ChatStream:
         stream = ChatStream(_deltas=iter(()))
 
         def deltas() -> Iterator[str]:
@@ -59,7 +61,7 @@ class OpenAIChatClient:
                 "stream": True,
                 "stream_options": {"include_usage": True},
                 "reasoning_effort": self._reasoning_effort,
-                "max_completion_tokens": self._max_completion_tokens,
+                "max_completion_tokens": max_completion_tokens or self._max_completion_tokens,
             }
             input_tokens = 0
             output_tokens = 0
@@ -152,8 +154,10 @@ class OpenAIChatClient:
         stream._deltas = deltas()  # noqa: SLF001 — wire generator after stream exists
         return stream
 
-    def complete(self, messages: list[ChatMessage]) -> tuple[str, ChatUsage]:
-        stream = self.stream(messages)
+    def complete(
+        self, messages: list[ChatMessage], *, max_completion_tokens: int | None = None
+    ) -> tuple[str, ChatUsage]:
+        stream = self.stream(messages, max_completion_tokens=max_completion_tokens)
         parts = list(stream)
         text = "".join(parts)
         usage = stream.usage or ChatUsage(

@@ -15,6 +15,7 @@ from pptx.shapes.graphfrm import GraphicFrame
 from pptx.shapes.group import GroupShape
 from pypdf import PasswordType, PdfReader
 
+from app.documents.omml import paragraph_text
 from app.documents.preprocessing import preprocess_text
 from app.documents.types import DocumentFormat, ExtractedDocument, ExtractedSection
 from app.domain.exceptions import EmptyDocumentError, UnreadableDocumentError
@@ -83,9 +84,15 @@ def _extract_docx(data: bytes) -> list[ExtractedSection]:
     blocks: list[str] = []
     for block in document.iter_inner_content():
         if isinstance(block, Table):
-            blocks.extend(_table_rows(cell.text for cell in row.cells) for row in block.rows)
+            blocks.extend(
+                _table_rows(
+                    "\n".join(paragraph_text(p._p) for p in cell.paragraphs) for cell in row.cells
+                )
+                for row in block.rows
+            )
         else:
-            blocks.append(block.text)
+            # paragraph.text would drop equations; paragraph_text keeps them as LaTeX.
+            blocks.append(paragraph_text(block._p))
     return [ExtractedSection(text="\n\n".join(blocks), page_number=None)]
 
 

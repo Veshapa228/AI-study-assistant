@@ -11,6 +11,7 @@ import { mountAppShell } from '../components/app-shell.js';
 import { shareButton } from '../components/share-dialog.js';
 import { createGenerateDialog } from '../components/generate-dialog.js';
 import { t } from '../i18n/index.js';
+import { renderMathText } from '../utils/math.js';
 import { el, emptyState, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { confirmAction } from '../components/confirm-dialog.js';
@@ -203,7 +204,7 @@ async function takeQuiz(quizId) {
             },
           }),
           el('span', { className: 'quiz-option__letter', text: LETTERS[optionIndex] || '•' }),
-          el('span', { className: 'quiz-option__text', text: String(option) }),
+          el('span', { className: 'quiz-option__text' }, [renderMathText(String(option))]),
           el('span', { className: 'quiz-option__check' }, [icon('check_circle', 'icon--sm')]),
         ]),
       ),
@@ -217,11 +218,14 @@ async function takeQuiz(quizId) {
           question.topic
             ? el('span', { className: 'quiz-question__topic', text: question.topic })
             : null,
-          el('h3', {
-            className: 'quiz-question__text',
-            attrs: { id: 'quiz-question' },
-            text: question.question_text,
-          }),
+          el(
+            'h3',
+            {
+              className: 'quiz-question__text',
+              attrs: { id: 'quiz-question' },
+            },
+            [renderMathText(question.question_text)],
+          ),
           optionList,
         ]),
         el('div', { className: 'quiz-nav' }, [
@@ -319,13 +323,18 @@ function renderResults(quiz, result) {
                 icon(answer.is_correct ? 'check_circle' : 'error', 'icon--sm'),
               ]),
               el('div', { className: 'quiz-review__body' }, [
-                el('p', {
-                  className: 'quiz-review__question',
-                  text: question?.question_text || '',
-                }),
+                el(
+                  'p',
+                  {
+                    className: 'quiz-review__question',
+                  },
+                  [renderMathText(question?.question_text || '')],
+                ),
                 el('p', { className: 'quiz-review__line' }, [
                   el('span', { className: 'text-muted', text: `${t('quizzes.yourAnswer')} ` }),
-                  el('span', { className: 'quiz-review__given', text: answer.given_answer }),
+                  el('span', { className: 'quiz-review__given' }, [
+                    renderMathText(answer.given_answer),
+                  ]),
                 ]),
                 answer.is_correct
                   ? null
@@ -334,13 +343,18 @@ function renderResults(quiz, result) {
                         className: 'text-muted',
                         text: `${t('quizzes.correctAnswer')} `,
                       }),
-                      el('span', {
-                        className: 'quiz-review__correct',
-                        text: answer.correct_answer,
-                      }),
+                      el(
+                        'span',
+                        {
+                          className: 'quiz-review__correct',
+                        },
+                        [renderMathText(answer.correct_answer)],
+                      ),
                     ]),
                 answer.explanation
-                  ? el('p', { className: 'quiz-review__explanation', text: answer.explanation })
+                  ? el('p', { className: 'quiz-review__explanation' }, [
+                      renderMathText(answer.explanation),
+                    ])
                   : null,
               ]),
             ],

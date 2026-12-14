@@ -33,7 +33,9 @@ class FakeChatClient:
     def provider(self) -> str:
         return "fake"
 
-    def stream(self, messages: list[ChatMessage]) -> ChatStream:
+    def stream(
+        self, messages: list[ChatMessage], *, max_completion_tokens: int | None = None
+    ) -> ChatStream:
         text, usage = self.complete(messages)
         stream = ChatStream(_deltas=iter(()))
 
@@ -47,7 +49,9 @@ class FakeChatClient:
         stream._deltas = deltas()  # noqa: SLF001
         return stream
 
-    def complete(self, messages: list[ChatMessage]) -> tuple[str, ChatUsage]:
+    def complete(
+        self, messages: list[ChatMessage], *, max_completion_tokens: int | None = None
+    ) -> tuple[str, ChatUsage]:
         user = next((m.content for m in reversed(messages) if m.role == "user"), "")
         # Fake study prompts and RAG may split static + context across system messages.
         context = "\n\n".join(m.content for m in messages if m.role == "system")
