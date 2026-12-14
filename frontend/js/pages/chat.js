@@ -67,13 +67,15 @@ function setFollowupsVisible(visible) {
 
 function conversationItem(conversation) {
   const isActive = conversation.id === activeId;
-  const button = el(
+  // Two sibling buttons in one pill: a button inside a button is invalid HTML.
+  const select = el(
     'button',
     {
-      className: `chat-list__item${isActive ? ' is-active' : ''}`,
+      className: 'chat-list__select',
       attrs: {
         type: 'button',
         'aria-current': isActive ? 'true' : 'false',
+        title: conversation.title,
       },
       on: {
         click: () => {
@@ -81,29 +83,29 @@ function conversationItem(conversation) {
         },
       },
     },
-    [
-      el('span', { className: 'chat-list__item-title', text: conversation.title }),
-      el(
-        'button',
-        {
-          className: 'icon-button chat-list__delete',
-          attrs: {
-            type: 'button',
-            'aria-label': t('chat.delete'),
-            title: t('chat.delete'),
-          },
-          on: {
-            click: (event) => {
-              event.stopPropagation();
-              void removeConversation(conversation.id);
-            },
-          },
-        },
-        [icon('close', 'icon--sm')],
-      ),
-    ],
+    [el('span', { className: 'chat-list__item-title', text: conversation.title })],
   );
-  return el('li', {}, [button]);
+  const remove = el(
+    'button',
+    {
+      className: 'chat-list__delete',
+      attrs: {
+        type: 'button',
+        'aria-label': t('chat.delete'),
+        title: t('chat.delete'),
+      },
+      on: {
+        click: () => {
+          void removeConversation(conversation.id);
+        },
+      },
+    },
+    [icon('close', 'icon--sm')],
+  );
+  return el('li', { className: `chat-list__item${isActive ? ' is-active' : ''}` }, [
+    select,
+    remove,
+  ]);
 }
 
 function renderConversationList() {
@@ -303,6 +305,7 @@ async function handleSubmit(event) {
   setFollowupsVisible(false);
   appendMessage({ role: 'user', content });
   input.value = '';
+  fitInput();
   const assistantBubble = appendMessage({ role: 'assistant', content: '' });
   let answer = '';
   /** @type {import('../api/chat.js').ChatSource[]} */
@@ -398,6 +401,13 @@ copyButton?.addEventListener('click', async () => {
 form.addEventListener('submit', (event) => {
   void handleSubmit(event);
 });
+// The box grows with the question up to a few lines, then scrolls (style set from JS: CSP).
+const INPUT_MAX_HEIGHT = 160;
+function fitInput() {
+  input.style.height = 'auto';
+  input.style.height = `${Math.min(input.scrollHeight + 2, INPUT_MAX_HEIGHT)}px`;
+}
+input.addEventListener('input', fitInput);
 input.addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault();
