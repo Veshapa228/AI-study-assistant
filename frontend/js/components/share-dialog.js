@@ -191,6 +191,7 @@ function createDialog() {
     const linkable = current?.itemType === 'note';
     linkSection.hidden = !linkable;
     friendsTitle.hidden = !linkable;
+    listLabel.hidden = linkable; // the "Send a copy to friends" title says it already
     friendsTitle.textContent = t('share.friendsTitle');
     if (linkable) renderLink();
     messageLabel.textContent = t('share.messageLabel');

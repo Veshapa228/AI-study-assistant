@@ -15,10 +15,11 @@ const root = document.getElementById('profile-root');
 const errorEl = document.getElementById('profile-error');
 
 const user = await requireAuth();
-mountAppShell({ activeNav: 'profile', titleKey: 'profile.documentTitle', user });
-
 const requested = new URLSearchParams(window.location.search).get('u');
 const username = (requested ?? user.username ?? '').replace(/^@/, '');
+// "My profile" is the current page only on your own profile.
+const ownProfile = username.toLowerCase() === (user.username ?? '').toLowerCase();
+mountAppShell({ activeNav: ownProfile ? 'profile' : '', titleKey: 'profile.documentTitle', user });
 
 let profile = null;
 let loadError = null;
