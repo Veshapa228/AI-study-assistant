@@ -62,7 +62,8 @@ def carol(app: FastAPI) -> Iterator[UserClient]:
 
 
 def _username(client: UserClient, prefix: str) -> str:
-    name = f"{prefix}_{uuid.uuid4().hex[:8]}"
+    # Digits only after the prefix: hex suffixes can randomly contain banned substrings.
+    name = f"{prefix}_{uuid.uuid4().int % 10**8:08d}"
     response = client.put("/api/v1/social/profile/username", json={"username": f"@{name.upper()}"})
     assert response.status_code == 200, response.text
     assert response.json()["username"] == name
