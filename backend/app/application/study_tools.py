@@ -9,6 +9,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any  # noqa: TC003 — used at runtime in quiz JSON validation
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.chat import ChatClient, ChatMessage
@@ -25,7 +26,7 @@ from app.application.progress import ProgressService
 from app.application.retrieval import RetrievalService
 from app.application.usage_quotas import UsageQuotaService
 from app.config.settings import Settings
-from app.data.models.document import Document, Subject
+from app.data.models.document import Document, DocumentChunk, Subject
 from app.data.models.study import (
     Flashcard,
     FlashcardDeck,
@@ -112,7 +113,7 @@ class StudyToolsService:
         self._quotas.ensure_chat_quota(user_id)
         self._quotas.ensure_embedding_quota(user_id)
         subject, document = self._resolve_scope(user_id, subject_id, document_id)
-        excerpts, _chunk_ids = self._gather_excerpts(
+        excerpts = self._gather_note_excerpts(
             user_id, subject_id=subject.id, document_id=document.id if document else None
         )
         if not excerpts:
@@ -128,6 +129,7 @@ class StudyToolsService:
             user_id=user_id,
             subject_id=subject.id,
             subject_name=subject.name,
+            max_completion_tokens=self._settings.notes_max_completion_tokens,
         )
         title = self._title_from_markdown(text) or f"Notes — {subject.name}"
         note = Note(
@@ -615,6 +617,55 @@ class StudyToolsService:
         chunk_ids = [label_to_id[item.label] for item in excerpts if item.label in label_to_id]
         return excerpts, chunk_ids
 
+    def _gather_note_excerpts(
+        self,
+        user_id: uuid.UUID,
+        *,
+        subject_id: uuid.UUID,
+        document_id: uuid.UUID | None,
+    ) -> list[PromptExcerpt]:
+        """Much more of the material than chat gets, so notes can cover it in depth.
+
+        Notes for one document read it in order from the start; notes for a whole subject
+        use the passages most related to its key concepts.
+        """
+        budget = self._settings.notes_max_excerpt_chars
+        if document_id is None:
+            hits = self._retrieval.search(
+                user_id,
+                "Key concepts, definitions, formulas, theorems, methods and examples.",
+                limit=min(50, max(self._settings.retrieval_default_limit, budget // 1200)),
+                subject_id=subject_id,
+            )
+            max_distance = self._settings.retrieval_max_cosine_distance
+            raw = []
+            for rank, hit in enumerate(
+                [item for item in hits if item.distance <= max_distance], start=1
+            ):
+                document = self._session.get(Document, hit.chunk.document_id)
+                label = document.original_filename if document else "Document"
+                if hit.chunk.page_start is not None:
+                    label = f"{label} · p.{hit.chunk.page_start}"
+                raw.append(PromptExcerpt(index=rank, label=label, content=hit.chunk.content))
+            return limit_excerpts_by_chars(raw, budget)
+
+        document = self._session.get(Document, document_id)
+        name = document.original_filename if document else "Document"
+        chunks = self._session.scalars(
+            select(DocumentChunk)
+            .where(DocumentChunk.document_id == document_id, DocumentChunk.user_id == user_id)
+            .order_by(DocumentChunk.chunk_index)
+        )
+        ordered = [
+            PromptExcerpt(
+                index=number,
+                label=f"{name} · p.{chunk.page_start}" if chunk.page_start is not None else name,
+                content=chunk.content,
+            )
+            for number, chunk in enumerate(chunks, start=1)
+        ]
+        return limit_excerpts_by_chars(ordered, budget)
+
     def _complete(
         self,
         system_prompt: str,
@@ -623,13 +674,15 @@ class StudyToolsService:
         user_id: uuid.UUID,
         subject_id: uuid.UUID | None = None,
         subject_name: str | None = None,
+        max_completion_tokens: int | None = None,
     ) -> tuple[str, LlmUsage]:
         try:
             text, chat_usage = self._chat.complete(
                 [
                     ChatMessage(role="system", content=system_prompt),
                     ChatMessage(role="user", content="Generate now."),
-                ]
+                ],
+                max_completion_tokens=max_completion_tokens,
             )
         except Exception as exc:
             fail_type = {

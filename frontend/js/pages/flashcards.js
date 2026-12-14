@@ -4,6 +4,7 @@ import { mountAppShell } from '../components/app-shell.js';
 import { shareButton } from '../components/share-dialog.js';
 import { createGenerateDialog } from '../components/generate-dialog.js';
 import { t } from '../i18n/index.js';
+import { renderMathText } from '../utils/math.js';
 import { el, emptyState, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { confirmAction } from '../components/confirm-dialog.js';
@@ -202,7 +203,7 @@ function renderCard() {
   );
   const front = el('span', { className: 'flashcard__face flashcard__face--front' }, [
     el('span', { className: 'flashcard__label', text: t('flashcards.question') }),
-    el('span', { className: 'flashcard__text', text: card.front }),
+    el('span', { className: 'flashcard__text' }, [renderMathText(card.front)]),
     el('span', { className: 'flashcard__hint' }, [
       icon('refresh', 'icon--sm'),
       el('span', { text: t('flashcards.tapToFlip') }),
@@ -211,7 +212,7 @@ function renderCard() {
   const back = el('span', { className: 'flashcard__face flashcard__face--back' }, [
     logoBird('flashcard__bird'),
     el('span', { className: 'flashcard__label', text: t('flashcards.answer') }),
-    el('span', { className: 'flashcard__text', text: card.back }),
+    el('span', { className: 'flashcard__text' }, [renderMathText(card.back)]),
   ]);
   front.setAttribute('aria-hidden', String(showingBack));
   back.setAttribute('aria-hidden', String(!showingBack));

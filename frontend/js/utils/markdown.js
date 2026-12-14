@@ -1,21 +1,42 @@
 // Safe Markdown → DOM (ADR 0008) for AI-written notes and chat answers. Nodes are built with
 // createElement/textContent only (never innerHTML), so model output can never inject HTML.
 // Supported: headings, paragraphs, bullet and numbered lists, fenced code blocks, and inline
-// **bold**, *italic* / _italic_, `code` and [n] citation markers.
+// **bold**, *italic* / _italic_, `code`, [n] citation markers, and formulas in LaTeX
+// ($...$, \(...\), $$...$$, \[...\]) drawn as math by utils/math.js.
 
 import { el } from './dom.js';
+import { extractDisplayMath, mathNode, splitMath, typesetMath } from './math.js';
 
-const INLINE = /(\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\*[^*\s][^*\n]*\*|_[^_\s][^_\n]*_|\[\d+\])/g;
+// Underscore emphasis only at word edges, so snake_case_names stay plain text.
+const INLINE =
+  /(\*\*[^*\n]+\*\*|(?<!\w)__[^_\n]+__(?!\w)|`[^`\n]+`|\*[^*\s][^*\n]*\*|(?<!\w)_[^_\s][^_\n]*_(?!\w)|\[\d+\])/g;
 const BULLET = /^[-*+]\s+(.*)$/;
 const NUMBERED = /^\d+[.)]\s+(.*)$/;
 const HEADING = /^(#{1,6})\s+(.*)$/;
 
+const DISPLAY_TOKEN = /^\uE000(\d+)\uE000$/;
+
 /**
- * Split a line into text and inline-formatted nodes.
+ * Split a line into text, formulas and inline-formatted nodes. Formulas are taken out first,
+ * so underscores and asterisks inside them are never read as Markdown.
+ * @param {string} text
+ * @param {string[]} formulas - display formulas taken out of the source
+ * @returns {Array<Node|string>}
+ */
+function inline(text, formulas) {
+  const nodes = [];
+  for (const piece of splitMath(text, formulas)) {
+    if (typeof piece === 'string') nodes.push(...formatted(piece));
+    else nodes.push(piece.node);
+  }
+  return nodes;
+}
+
+/**
  * @param {string} text
  * @returns {Array<Node|string>}
  */
-function inline(text) {
+function formatted(text) {
   const nodes = [];
   let last = 0;
   for (const match of text.matchAll(INLINE)) {
@@ -50,8 +71,12 @@ export function renderMarkdown(source, { skipTitle } = {}) {
   let list = null;
   let first = true;
 
+  const { text: prepared, formulas } = extractDisplayMath(source);
+
   const flushParagraph = () => {
-    if (paragraph.length) root.append(el('p', { className: 'md-p' }, inline(paragraph.join(' '))));
+    if (paragraph.length) {
+      root.append(el('p', { className: 'md-p' }, inline(paragraph.join(' '), formulas)));
+    }
     paragraph = [];
   };
   const flushList = () => {
@@ -59,9 +84,7 @@ export function renderMarkdown(source, { skipTitle } = {}) {
     list = null;
   };
 
-  const lines = String(source ?? '')
-    .replace(/\r\n?/g, '\n')
-    .split('\n');
+  const lines = prepared.replace(/\r\n?/g, '\n').split('\n');
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i].trim();
     if (!line) {
@@ -87,6 +110,15 @@ export function renderMarkdown(source, { skipTitle } = {}) {
       continue;
     }
 
+    const display = DISPLAY_TOKEN.exec(line);
+    if (display) {
+      flushParagraph();
+      flushList();
+      root.append(mathNode(formulas[Number(display[1])] ?? '', true));
+      first = false;
+      continue;
+    }
+
     const heading = HEADING.exec(line);
     if (heading) {
       flushParagraph();
@@ -98,7 +130,7 @@ export function renderMarkdown(source, { skipTitle } = {}) {
       }
       // Pages and cards own h1/h2, so Markdown headings start at h3.
       const level = Math.min(6, heading[1].length + 2);
-      root.append(el(`h${level}`, { className: 'md-heading' }, inline(text)));
+      root.append(el(`h${level}`, { className: 'md-heading' }, inline(text, formulas)));
       first = false;
       continue;
     }
@@ -113,7 +145,7 @@ export function renderMarkdown(source, { skipTitle } = {}) {
         flushList();
         list = el(tag, { className: 'md-list' });
       }
-      list.append(el('li', {}, inline((bullet || numbered)[1])));
+      list.append(el('li', {}, inline((bullet || numbered)[1], formulas)));
       continue;
     }
     flushList();
@@ -121,5 +153,6 @@ export function renderMarkdown(source, { skipTitle } = {}) {
   }
   flushParagraph();
   flushList();
+  typesetMath(root);
   return root;
 }

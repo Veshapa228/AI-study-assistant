@@ -8559,3 +8559,38 @@ button.topbar__account {
 .profile-subject-picker__empty {
   color: var(--color-text-muted);
 }
+
+/* ---------------------------------------------------------------------------
+   Formulas (utils/math.js, drawn with KaTeX)
+   --------------------------------------------------------------------------- */
+.md-math:not([data-done]) {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.92em;
+  color: var(--color-text-muted);
+}
+
+.md-math .katex {
+  font-size: 1.08em;
+}
+
+.md-math--display {
+  display: block;
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.9rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: var(--radius-md, 10px);
+  background: color-mix(in srgb, var(--color-primary) 6%, transparent);
+  text-align: center;
+}
+
+.md-math--display .katex-display {
+  margin: 0;
+}
+
+.flashcard__text .md-math--display,
+.quiz-option__text .md-math--display,
+.compete-option__text .md-math--display {
+  padding: 0.25rem 0.5rem;
+  background: none;
+}
