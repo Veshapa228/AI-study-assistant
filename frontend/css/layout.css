@@ -105,7 +105,7 @@
 }
 
 .topbar__account {
-  display: none;
+  display: inline-flex;
 }
 
 .topbar__search {
@@ -178,6 +178,11 @@
     order: 10;
     flex-basis: 100%;
     max-width: none;
+  }
+
+  /* Room for the profile picture: Friends is also in its menu and in the drawer */
+  .topbar__friends {
+    display: none !important;
   }
 }
 

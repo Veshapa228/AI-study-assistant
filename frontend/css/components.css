@@ -1827,6 +1827,73 @@ a.nav-link:hover {
   }
 }
 
+/* Phones and small tablets: conversations become one swipeable row of chips above the
+   chat, so the messages get most of the screen (the vertical list collapsed to 0px) */
+@media (max-width: 767px) {
+  .chat-layout {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .chat-sidebar {
+    max-height: none;
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .chat-list {
+    flex: none;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin: 0 calc(-1 * var(--space-md));
+    padding: 0 var(--space-md) 2px;
+  }
+
+  .chat-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chat-list > li {
+    flex: none;
+  }
+
+  .chat-list__item {
+    max-width: 13rem;
+    padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-md);
+    border-color: var(--color-border);
+    border-radius: var(--radius-full);
+  }
+
+  .chat-list__item.is-active {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+  }
+
+  .chat-panel {
+    padding: var(--space-sm) var(--space-md);
+    gap: var(--space-sm);
+  }
+
+  /* The subtitle repeats what the page is for; the mistakes disclaimer stays */
+  .chat-panel__header > p:not(.chat-disclaimer) {
+    display: none;
+  }
+
+  .chat-panel__header .chat-disclaimer {
+    margin: 0;
+    font-size: var(--text-label-sm-size);
+  }
+
+  .chat-composer textarea {
+    min-height: 3rem;
+  }
+
+  .chat-composer__actions {
+    gap: var(--space-sm);
+  }
+}
+
 /* Progress dashboard (FR-PROG-1 / FR-PROG-2) */
 .continue-card {
   flex-direction: row;
@@ -4735,6 +4802,28 @@ ol.md-list {
 .compete-board .person__actions {
   flex-shrink: 0;
   flex-wrap: nowrap;
+  align-items: center;
+}
+
+/* Phones: the generic people-list rule moves actions to their own full-width row,
+   which pushed scores past the screen edge; keep the score on the player's row */
+@media (max-width: 639px) {
+  .compete-board .person {
+    gap: var(--space-sm);
+  }
+
+  .compete-board .person__actions {
+    width: auto;
+    padding-left: 0;
+  }
+
+  .compete-board .compete-champion-tag {
+    padding: 2px 8px;
+  }
+
+  .compete-board .compete-score {
+    min-width: 0;
+  }
 }
 
 .compete-rank {
@@ -6870,6 +6959,8 @@ body.has-chat-dock .toast-region {
 .flash-actions .button {
   justify-content: center;
   min-height: 48px;
+  padding-inline: var(--space-sm);
+  white-space: nowrap;
 }
 
 .flash-review--done {
@@ -7224,7 +7315,7 @@ body.has-chat-dock .toast-region {
 
 .compete-finished__grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-lg);
   align-items: start;
 }
@@ -8318,6 +8409,12 @@ button.topbar__account {
   .profile-hero__main {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  /* In a column the 14rem flex-basis became a 14rem-tall empty block */
+  .profile-hero__names {
+    flex: none;
+    width: 100%;
   }
 }
 
