@@ -28,6 +28,7 @@ from app.domain.exceptions import (
     ValidationError,
 )
 from app.domain.usernames import normalize_username
+from app.domain.word_filter import ensure_clean
 from app.email.sender import EmailMessage, EmailSender
 from app.email.templates import password_reset_email, verification_email
 from app.security.emails import normalize_email
@@ -106,6 +107,7 @@ class AuthService:
                 "Display name must be between 1 and 100 characters.",
                 details={"field": "display_name"},
             )
+        ensure_clean(cleaned_name, field="display_name")
         validate_password_strength(password, min_length=self._settings.password_min_length)
         if not accept_terms:
             raise ValidationError(

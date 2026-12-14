@@ -101,10 +101,12 @@ export function mountNotificationsPanel(mountPoint) {
   function messageFor(item) {
     const marker = '\u0000';
     const count = item.count ?? 1;
-    const key =
-      count > 1 && item.event_type === 'message_received'
-        ? 'notif.event.message_received_many'
+    // Group messages name the group: "New messages in Biology finals".
+    const base =
+      item.event_type === 'message_received' && item.resource_type === 'group_thread'
+        ? 'notif.event.group_message'
         : `notif.event.${item.event_type}`;
+    const key = count > 1 && item.event_type === 'message_received' ? `${base}_many` : base;
     const template = t(key, { title: marker, count: countLabel(count) });
     const title = item.resource_title || t('notif.untitled');
     const [before, after = ''] = template.split(marker);

@@ -1,4 +1,4 @@
-// Direct messages between friends, and the admin review of reported messages.
+// Direct and group messages between friends, and the admin review of reported messages.
 
 import { apiRequest } from './client.js';
 
@@ -11,6 +11,36 @@ export function listThreads() {
 
 export function openThread(userId) {
   return apiRequest(`${BASE}/threads`, { method: 'POST', body: { user_id: userId } });
+}
+
+/** Start a group with some of your friends. */
+export function createGroup(title, memberIds) {
+  return apiRequest(`${BASE}/groups`, {
+    method: 'POST',
+    body: { title, member_ids: memberIds },
+  });
+}
+
+export function renameGroup(threadId, title) {
+  return apiRequest(`${BASE}/groups/${enc(threadId)}`, { method: 'PATCH', body: { title } });
+}
+
+export function addGroupMembers(threadId, userIds) {
+  return apiRequest(`${BASE}/groups/${enc(threadId)}/members`, {
+    method: 'POST',
+    body: { user_ids: userIds },
+  });
+}
+
+/** Leave the group (your own id) or, as its owner, remove someone. */
+export function removeGroupMember(threadId, userId) {
+  return apiRequest(`${BASE}/groups/${enc(threadId)}/members/${enc(userId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function deleteGroup(threadId) {
+  return apiRequest(`${BASE}/groups/${enc(threadId)}`, { method: 'DELETE' });
 }
 
 export function getThread(threadId) {

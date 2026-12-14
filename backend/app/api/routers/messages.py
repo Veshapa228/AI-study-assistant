@@ -17,11 +17,14 @@ from app.data.models.user import User
 from app.domain.attachments import ATTACHMENT_MAX_BYTES, IMAGE_TYPES
 from app.domain.exceptions import NotFoundError
 from app.schemas.social import (
+    AddGroupMembersIn,
     AttachmentOut,
+    CreateGroupIn,
     MessageListOut,
     MessageOut,
     OpenThreadIn,
     PublicUserOut,
+    RenameGroupIn,
     ReplyPreviewOut,
     ReportMessageIn,
     SendMessageIn,
@@ -84,12 +87,17 @@ def public_user(user: User) -> PublicUserOut:
 
 
 def _thread(summary: ThreadSummary) -> ThreadOut:
+    thread = summary.thread
     return ThreadOut(
-        id=summary.thread.id,
-        user=public_user(summary.other),
+        id=thread.id,
+        user=public_user(summary.other) if summary.other is not None else None,
         last_message=message_out(summary.last_message) if summary.last_message else None,
         unread_count=summary.unread,
         can_send=summary.can_send,
+        is_group=thread.is_group,
+        title=thread.title,
+        owner_id=thread.owner_id,
+        members=[public_user(member) for member in summary.members],
     )
 
 
@@ -106,6 +114,55 @@ def open_thread(body: OpenThreadIn, auth: CurrentAuthDep, session: DbSessionDep)
     thread = service.open_thread(auth.user, body.user_id)
     session.commit()
     return _thread(service.summary(auth.user, thread.id))
+
+
+@router.post("/groups", response_model=ThreadOut, status_code=status.HTTP_201_CREATED)
+def create_group(body: CreateGroupIn, auth: CurrentAuthDep, session: DbSessionDep) -> ThreadOut:
+    """Start a group conversation with some of your friends."""
+    service = MessageService(session)
+    thread = service.create_group(auth.user, body.title, body.member_ids)
+    session.commit()
+    return _thread(service.summary(auth.user, thread.id))
+
+
+@router.patch("/groups/{thread_id}", response_model=ThreadOut)
+def rename_group(
+    thread_id: uuid.UUID, body: RenameGroupIn, auth: CurrentAuthDep, session: DbSessionDep
+) -> ThreadOut:
+    service = MessageService(session)
+    service.rename_group(auth.user, thread_id, body.title)
+    session.commit()
+    return _thread(service.summary(auth.user, thread_id))
+
+
+@router.post("/groups/{thread_id}/members", response_model=ThreadOut)
+def add_group_members(
+    thread_id: uuid.UUID, body: AddGroupMembersIn, auth: CurrentAuthDep, session: DbSessionDep
+) -> ThreadOut:
+    service = MessageService(session)
+    service.add_members(auth.user, thread_id, body.user_ids)
+    session.commit()
+    return _thread(service.summary(auth.user, thread_id))
+
+
+@router.delete("/groups/{thread_id}/members/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_group_member(
+    thread_id: uuid.UUID, user_id: uuid.UUID, auth: CurrentAuthDep, session: DbSessionDep
+) -> None:
+    """Leave the group (your own id) or, as its owner, remove someone."""
+    MessageService(session).remove_member(auth.user, thread_id, user_id)
+    session.commit()
+
+
+@router.delete("/groups/{thread_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_group(
+    thread_id: uuid.UUID, auth: CurrentAuthDep, session: DbSessionDep, storage: StorageDep
+) -> None:
+    """The owner deletes the group and all its messages."""
+    keys = MessageService(session).delete_group(auth.user, thread_id)
+    session.commit()
+    for key in keys:
+        storage.delete(key)
 
 
 @router.get("/threads/{thread_id}", response_model=ThreadOut)
