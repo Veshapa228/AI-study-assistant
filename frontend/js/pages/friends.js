@@ -17,7 +17,7 @@ import {
   unblockUser,
 } from '../api/social.js';
 import { mountAppShell } from '../components/app-shell.js';
-import { avatar } from '../components/share-dialog.js';
+import { avatar, profileName } from '../components/avatar.js';
 import { chatDockAvailable, openChat } from '../components/chat-dock.js';
 import { t } from '../i18n/index.js';
 import { el, icon, setBusy } from '../utils/dom.js';
@@ -89,7 +89,7 @@ function personRow(user, actions, extra = null) {
   return el('li', { className: 'person' }, [
     avatar(user),
     el('div', { className: 'person__names' }, [
-      el('span', { className: 'person__name', text: user.display_name }),
+      profileName(user, 'person__name'),
       user.username ? el('span', { className: 'person__handle', text: `@${user.username}` }) : null,
       extra,
     ]),

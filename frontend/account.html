@@ -42,6 +42,106 @@
           </section>
 
           <div class="grid">
+            <section
+              id="public-profile"
+              class="card public-profile-card"
+              aria-labelledby="public-profile-title"
+            >
+              <div class="public-profile-card__head">
+                <div>
+                  <h2 id="public-profile-title" data-i18n="account.publicTitle">Public profile</h2>
+                  <p class="text-body-sm text-muted" data-i18n="account.publicSubtitle">
+                    What other GiLu users see when they open your profile.
+                  </p>
+                </div>
+                <a
+                  id="public-profile-view"
+                  class="button button--secondary button--sm"
+                  href="/profile.html"
+                  data-i18n="account.viewProfile"
+                  >View my profile</a
+                >
+              </div>
+              <form id="public-profile-form" class="auth-form" novalidate>
+                <div class="avatar-editor">
+                  <div id="avatar-preview" class="avatar-editor__preview"></div>
+                  <div class="avatar-editor__controls">
+                    <p class="avatar-editor__label" data-i18n="account.photoLabel">
+                      Profile picture
+                    </p>
+                    <p class="form-hint" data-i18n="account.photoHint">
+                      JPEG, PNG, WebP or GIF, up to 5 MB. It is cropped to a square.
+                    </p>
+                    <div class="avatar-editor__buttons">
+                      <label class="button button--secondary button--sm" for="avatar-file">
+                        <span data-i18n="account.photoUpload">Upload picture</span>
+                      </label>
+                      <input
+                        id="avatar-file"
+                        class="visually-hidden"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                      />
+                      <button
+                        id="avatar-remove"
+                        class="button button--secondary button--sm"
+                        type="button"
+                        data-i18n="account.photoRemove"
+                        hidden
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-field">
+                  <label for="profile-bio" data-i18n="account.bioLabel">About me</label>
+                  <textarea
+                    id="profile-bio"
+                    rows="3"
+                    maxlength="300"
+                    aria-describedby="profile-bio-count"
+                    data-i18n-attr="placeholder:account.bioPlaceholder"
+                  ></textarea>
+                  <p id="profile-bio-count" class="form-hint public-profile-card__count">0/300</p>
+                </div>
+                <div class="form-field">
+                  <label for="profile-visibility" data-i18n="account.visibilityLabel"
+                    >Who can see my profile</label
+                  >
+                  <select id="profile-visibility">
+                    <option value="everyone" data-i18n="account.visibilityEveryone">
+                      Everyone on GiLu
+                    </option>
+                    <option value="friends" data-i18n="account.visibilityFriends">
+                      Only my friends
+                    </option>
+                  </select>
+                  <p class="form-hint" data-i18n="account.visibilityHint">
+                    Your name and picture are always visible to people you study with.
+                  </p>
+                </div>
+                <fieldset class="form-field profile-subject-picker">
+                  <legend data-i18n="account.subjectsLabel">Subjects I'm studying</legend>
+                  <p class="form-hint" data-i18n="account.subjectsHint">
+                    Pick up to 12 subjects to show on your profile.
+                  </p>
+                  <ul id="profile-subjects" class="profile-subject-picker__list" role="list"></ul>
+                </fieldset>
+                <p id="public-profile-message" role="status" hidden></p>
+                <div class="form-actions">
+                  <button
+                    id="public-profile-save"
+                    type="submit"
+                    class="button button--primary"
+                    data-i18n="account.savePublic"
+                  >
+                    Save public profile
+                  </button>
+                </div>
+              </form>
+            </section>
+
             <section class="card" aria-labelledby="profile-title">
               <h2 id="profile-title" data-i18n="account.profileTitle">Profile</h2>
               <form id="profile-form" class="auth-form">

@@ -8,6 +8,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Query, status
 
 from app.api.dependencies import CurrentAuthDep, DbSessionDep
+from app.api.users_http import public_user
 from app.application.social import FriendEntry, SocialService
 from app.data.models.social import SharedItem
 from app.data.models.user import User
@@ -34,7 +35,7 @@ router = APIRouter(prefix="/social", tags=["social"])
 
 
 def _user(user: User) -> PublicUserOut:
-    return PublicUserOut(id=user.id, display_name=user.display_name, username=user.username)
+    return public_user(user)
 
 
 def _friend(entry: FriendEntry) -> FriendOut:

@@ -17,6 +17,7 @@ class PublicUserOut(BaseModel):
     id: uuid.UUID
     display_name: str
     username: str | None
+    avatar_url: str | None = None
 
 
 class SocialProfileOut(BaseModel):

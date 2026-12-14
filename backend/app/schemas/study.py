@@ -22,6 +22,8 @@ class NoteOut(BaseModel):
     content: str
     created_at: datetime
     updated_at: datetime
+    # Secret part of the public link (/shared-note.html?t=...); null while not shared by link.
+    share_token: str | None = None
 
 
 class NoteListOut(BaseModel):

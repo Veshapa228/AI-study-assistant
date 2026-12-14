@@ -95,7 +95,7 @@ def test_search_never_exposes_email(alice: UserClient, bob: UserClient) -> None:
     assert results.status_code == 200
     items = results.json()["items"]
     assert [item["username"] for item in items] == [bob_name]
-    assert set(items[0]) == {"id", "display_name", "username"}
+    assert set(items[0]) == {"id", "display_name", "username", "avatar_url"}
     # The searcher never finds themself, and one letter is too short to search.
     alice_name = _username(alice, "searchme")
     names = [

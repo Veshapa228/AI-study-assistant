@@ -149,3 +149,10 @@ class CompetitionPlayerStatus(StrEnum):
     INVITED = "invited"
     JOINED = "joined"
     LEFT = "left"
+
+
+class ProfileVisibility(StrEnum):
+    """Who may open a person's profile page (their name and picture are always shown)."""
+
+    EVERYONE = "everyone"
+    FRIENDS = "friends"

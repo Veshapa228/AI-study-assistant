@@ -120,6 +120,9 @@ class ProgressService:
             if topic
         ]
 
+    def streak_days(self, user_id: uuid.UUID) -> int:
+        return self._streak_days(user_id)
+
     def _streak_days(self, user_id: uuid.UUID) -> int:
         """Consecutive UTC days with any study activity, ending today (or yesterday).
 

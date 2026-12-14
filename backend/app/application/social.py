@@ -539,6 +539,9 @@ class SocialService:
             self._session.flush()
         return subject
 
+    def hidden_user_ids(self, user_id: uuid.UUID) -> set[uuid.UUID]:
+        return self._hidden_user_ids(user_id)
+
     def _hidden_user_ids(self, user_id: uuid.UUID) -> set[uuid.UUID]:
         """Users this user blocked or was blocked by."""
         rows = self._session.execute(

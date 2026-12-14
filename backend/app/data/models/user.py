@@ -20,7 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.data.models.base import Base
 from app.data.models.mixins import CreatedAtMixin, TimestampMixin
-from app.domain.enums import SecurityTokenPurpose, UiLanguage, UserRole
+from app.domain.enums import ProfileVisibility, SecurityTokenPurpose, UiLanguage, UserRole
 
 
 class User(TimestampMixin, Base):
@@ -43,6 +43,11 @@ class User(TimestampMixin, Base):
         CheckConstraint(
             f"ui_language IN ('{UiLanguage.EN.value}', '{UiLanguage.KA.value}')",
             name="ui_language_values",
+        ),
+        CheckConstraint(
+            "profile_visibility IN ("
+            f"'{ProfileVisibility.EVERYONE.value}', '{ProfileVisibility.FRIENDS.value}')",
+            name="profile_visibility_values",
         ),
     )
 
@@ -73,6 +78,16 @@ class User(TimestampMixin, Base):
     )
     # Secret part of the personal invite link; created on first use and resettable.
     invite_code: Mapped[str | None] = mapped_column(String(32))
+    # Public profile: a short "about me", the current profile picture (its file is stored as
+    # <user_id>/avatar/<avatar_id>.webp) and who may open the profile page.
+    bio: Mapped[str | None] = mapped_column(String(300))
+    avatar_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    profile_visibility: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False,
+        default=ProfileVisibility.EVERYONE.value,
+        server_default=ProfileVisibility.EVERYONE.value,
+    )
 
     sessions: Mapped[list[UserSession]] = relationship(
         back_populates="user",

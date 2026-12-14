@@ -15,7 +15,9 @@ from app.api.routers import (
     messages,
     notes,
     notifications,
+    profiles,
     progress,
+    public,
     quizzes,
     search,
     social,
@@ -40,3 +42,5 @@ api_router.include_router(notifications.router)
 api_router.include_router(social.router)
 api_router.include_router(messages.router)
 api_router.include_router(competitions.router)
+api_router.include_router(profiles.router)
+api_router.include_router(public.router)

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Shared note â€” GiLu</title>
+    <link rel="icon" href="/assets/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      href="/assets/fonts/noto-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/shared-note.js"></script>
+  </head>
+  <body class="legal-body">
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+    <header class="legal-header">
+      <a class="legal-header__brand" href="/">
+        <img src="/assets/logo-mark.png" alt="" width="28" height="28" />
+        <span data-i18n="app.name">GiLu</span>
+      </a>
+      <div id="auth-toolbar" class="auth-toolbar"></div>
+    </header>
+    <main id="main" class="legal-page shared-note-page" tabindex="-1">
+      <article id="shared-note" class="card legal-card shared-note" aria-busy="true">
+        <p class="text-muted" data-i18n="common.loading">Loading…</p>
+      </article>
+      <aside id="shared-note-cta" class="shared-note-cta" hidden></aside>
+    </main>
+  </body>
+</html>

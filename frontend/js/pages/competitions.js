@@ -21,7 +21,7 @@ import { listDocuments, listSubjects } from '../api/documents.js';
 import { listFriends } from '../api/social.js';
 import { listQuizzes } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
-import { avatar } from '../components/share-dialog.js';
+import { avatar, profileName } from '../components/avatar.js';
 import { t } from '../i18n/index.js';
 import { renderMathText } from '../utils/math.js';
 import { el, icon, setBusy } from '../utils/dom.js';
@@ -578,12 +578,12 @@ function playerRow(player, { showScore = false, rank = null } = {}) {
         : null,
       playerAvatar(player),
       el('span', { className: 'person__names' }, [
-        el('span', {
-          className: 'person__name',
-          text: isMe
-            ? t('compete.youName', { name: player.user.display_name })
-            : player.user.display_name,
-        }),
+        isMe
+          ? el('span', {
+              className: 'person__name',
+              text: t('compete.youName', { name: player.user.display_name }),
+            })
+          : profileName(player.user, 'person__name'),
         showScore
           ? el('span', {
               className: 'person__username',
