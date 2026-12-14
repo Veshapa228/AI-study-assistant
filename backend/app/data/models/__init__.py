@@ -25,6 +25,7 @@ from app.data.models.social import (
     UserBlock,
 )
 from app.data.models.study import (
+    Exam,
     Flashcard,
     FlashcardDeck,
     Note,
@@ -65,6 +66,7 @@ __all__ = [
     "Message",
     "MessageReport",
     "MessageSource",
+    "Exam",
     "Note",
     "Notification",
     "OAuthClient",

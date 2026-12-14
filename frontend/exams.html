@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Exam prep — GiLu</title>
+    <link rel="icon" href="/assets/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/exams.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+    <div class="app">
+      <aside
+        id="app-sidebar"
+        class="sidebar"
+        data-i18n-attr="aria-label:shell.primaryNavigation"
+      ></aside>
+      <div class="app__column">
+        <header id="app-topbar" class="topbar"></header>
+        <main id="main" class="page page--exams" tabindex="-1">
+          <section class="page-header page-header--row" id="exams-header">
+            <div>
+              <h1 data-i18n="exams.title">Exam prep</h1>
+              <p class="text-body-sm text-muted" data-i18n="exams.subtitle">
+                Count down to your exams, take timed mock exams and follow a plan for today.
+              </p>
+            </div>
+            <button type="button" id="add-exam" class="button button--primary">
+              <svg class="icon" aria-hidden="true" focusable="false">
+                <use href="/assets/icons.svg#add"></use>
+              </svg>
+              <span data-i18n="exams.add">Add exam</span>
+            </button>
+          </section>
+          <p id="exams-error" class="form-error" role="alert" hidden></p>
+          <div id="exams-list" class="exam-grid"></div>
+          <section id="exam-detail" class="exam-detail" hidden></section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

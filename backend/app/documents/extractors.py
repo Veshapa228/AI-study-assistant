@@ -62,7 +62,8 @@ def extract_document(data: bytes, document_format: DocumentFormat) -> ExtractedD
             "No extractable text was found in this file. "
             "Scanned or image-only documents are not supported.",
         )
-    page_count = None if document_format is DocumentFormat.DOCX else len(raw_sections)
+    unpaged = (DocumentFormat.DOCX, DocumentFormat.MD)
+    page_count = None if document_format in unpaged else len(raw_sections)
     return ExtractedDocument(sections=sections, page_count=page_count)
 
 
@@ -119,8 +120,16 @@ def _table_rows(cells: Iterable[str]) -> str:
     return " | ".join(cell.strip() for cell in cells if cell.strip())
 
 
+def _extract_markdown(data: bytes) -> list[ExtractedSection]:
+    # Text GiLu wrote itself: UTF-8 without NUL bytes, otherwise the file is damaged.
+    if b"\x00" in data:
+        raise ValueError("binary data in a text document")
+    return [ExtractedSection(text=data.decode("utf-8"), page_number=None)]
+
+
 _EXTRACTORS: dict[DocumentFormat, Callable[[bytes], list[ExtractedSection]]] = {
     DocumentFormat.PDF: _extract_pdf,
     DocumentFormat.DOCX: _extract_docx,
     DocumentFormat.PPTX: _extract_pptx,
+    DocumentFormat.MD: _extract_markdown,
 }

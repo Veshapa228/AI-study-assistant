@@ -19,6 +19,7 @@ from app.ai.chat import ChatClient, ChatImage, ChatMessage
 from app.ai.diagram_prompts import build_diagram_prompt
 from app.ai.embeddings import EmbeddingClient
 from app.ai.prompts import (
+    TUTOR_RULE,
     PromptExcerpt,
     PromptWebHit,
     build_context_blocks,
@@ -215,11 +216,13 @@ class ChatService:
         *,
         content: str,
         web_search: bool = False,
+        tutor: bool = False,
         attachment: StoredChatAttachment | None = None,
         storage: FileStorage | None = None,
     ) -> Iterator[str | StreamedAnswer | CitationView | Exception]:
         """Yield token strings, then citation views, then a final ``StreamedAnswer``.
 
+        ``tutor`` turns on tutor mode: hints and guiding questions instead of answers.
         ``attachment`` is a picture or file the student sent with the question (already saved
         in ``storage``); ``storage`` also lets earlier attachments of the chat be read again.
         On failure after the user message was saved, yields an Exception instance.
@@ -389,6 +392,8 @@ class ChatService:
             if shows_attachment:
                 # After the static prefix, so prompt caching still hits.
                 chat_messages.insert(2, ChatMessage(role="system", content=ATTACHMENT_RULE))
+            if tutor:
+                chat_messages.insert(2, ChatMessage(role="system", content=TUTOR_RULE))
 
             stream = self._chat.stream(chat_messages)
             parts: list[str] = []

@@ -14,6 +14,8 @@ class DocumentFormat(StrEnum):
     PDF = "pdf"
     DOCX = "docx"
     PPTX = "pptx"
+    # Text GiLu wrote itself, such as photos of pages read by the AI; never accepted as upload.
+    MD = "md"
 
 
 @dataclass(frozen=True, slots=True)

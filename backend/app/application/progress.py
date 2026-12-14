@@ -96,8 +96,11 @@ class ProgressService:
             continue_studying=self._continue_studying(user_id),
         )
 
-    def weak_topics(self, user_id: uuid.UUID, *, limit: int = 10) -> list[dict[str, object]]:
-        rows = self._session.execute(
+    def weak_topics(
+        self, user_id: uuid.UUID, *, limit: int = 10, subject_id: uuid.UUID | None = None
+    ) -> list[dict[str, object]]:
+        """Topics answered wrong most often (all subjects, or one subject)."""
+        statement = (
             select(
                 QuizQuestion.topic,
                 func.count().label("wrong_count"),
@@ -110,7 +113,13 @@ class ProgressService:
                 QuizQuestion.topic.is_not(None),
                 QuizQuestion.topic != "",
             )
-            .group_by(QuizQuestion.topic)
+        )
+        if subject_id is not None:
+            statement = statement.join(Quiz, Quiz.id == QuizQuestion.quiz_id).where(
+                Quiz.subject_id == subject_id
+            )
+        rows = self._session.execute(
+            statement.group_by(QuizQuestion.topic)
             .order_by(func.count().desc(), QuizQuestion.topic)
             .limit(limit)
         ).all()

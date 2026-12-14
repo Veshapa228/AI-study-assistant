@@ -16,6 +16,7 @@ from app.data.models.document import Document, ProcessingJob
 from app.data.models.user import User
 from app.data.repositories.documents import DocumentRepository, ProcessingJobRepository
 from app.documents.storage import FileStorage
+from app.documents.types import DocumentFormat
 from app.documents.validation import compute_content_hash, validate_upload_bytes
 from app.domain.enums import DocumentStatus, JobStatus
 from app.domain.exceptions import (
@@ -117,6 +118,46 @@ class DocumentService:
             # for the unique constraint.
             if _violated_constraint(exc) == DUPLICATE_CONSTRAINT:
                 raise DuplicateDocumentError("You have already uploaded this file.") from exc
+            raise
+        return document
+
+    def add_text_document(
+        self, user: User, *, subject_id: uuid.UUID, filename: str, text: str
+    ) -> Document:
+        """Store Markdown that GiLu wrote (e.g. photos read by the AI) and queue it like an upload.
+
+        Same rules as :meth:`upload_document` (duplicates, document limit, commit and cleanup).
+        """
+        data = text.encode("utf-8")
+        subject = self._subjects.require_subject(user, subject_id)
+        sha256 = compute_content_hash(data)
+        self._ensure_not_duplicate(user, sha256)
+        if self._documents.count_for_user(user.id) >= self._settings.document_max_per_user:
+            raise DocumentLimitReachedError(
+                f"You can store up to {self._settings.document_max_per_user} documents. "
+                "Delete some documents before uploading more.",
+                details={"limit": self._settings.document_max_per_user},
+            )
+        document_id = uuid.uuid4()
+        storage_key = self._storage.save(
+            user_id=user.id, document_id=document_id, document_format=DocumentFormat.MD, data=data
+        )
+        document = Document(
+            id=document_id,
+            user_id=user.id,
+            subject_id=subject.id,
+            original_filename=clean_filename(filename, fallback="photos.md"),
+            file_type=DocumentFormat.MD.value,
+            size_bytes=len(data),
+            sha256=sha256,
+            storage_key=storage_key,
+            status=DocumentStatus.PENDING.value,
+        )
+        try:
+            self._documents.add(document)
+            self._jobs.add(ProcessingJob(document_id=document.id))
+        except Exception:
+            self.discard_files([storage_key])
             raise
         return document
 

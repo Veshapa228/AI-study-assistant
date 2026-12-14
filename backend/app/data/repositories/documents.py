@@ -14,7 +14,7 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.data.models.document import Document, DocumentChunk, ProcessingJob
-from app.domain.enums import JobStatus
+from app.domain.enums import DocumentStatus, JobStatus
 
 
 class DocumentRepository:
@@ -51,6 +51,20 @@ class DocumentRepository:
     def get_by_hash(self, user_id: uuid.UUID, sha256: str) -> Document | None:
         statement = select(Document).where(Document.user_id == user_id, Document.sha256 == sha256)
         return self._session.scalars(statement).one_or_none()
+
+    def count_ready_for_subject(self, user_id: uuid.UUID, subject_id: uuid.UUID) -> int:
+        return int(
+            self._session.scalar(
+                select(func.count())
+                .select_from(Document)
+                .where(
+                    Document.user_id == user_id,
+                    Document.subject_id == subject_id,
+                    Document.status == DocumentStatus.READY.value,
+                )
+            )
+            or 0
+        )
 
     def count_for_user(self, user_id: uuid.UUID) -> int:
         statement = select(func.count()).select_from(Document).where(Document.user_id == user_id)

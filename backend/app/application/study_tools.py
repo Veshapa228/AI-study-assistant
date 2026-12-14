@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import uuid
 from datetime import UTC, datetime
@@ -33,6 +34,7 @@ from app.application.usage_quotas import UsageQuotaService
 from app.config.settings import Settings
 from app.data.models.document import Document, DocumentChunk, Subject
 from app.data.models.study import (
+    Exam,
     Flashcard,
     FlashcardDeck,
     Note,
@@ -75,6 +77,10 @@ _TRUE_FALSE_WORDS: dict[str, bool] = {
 
 OPTIONS_MAX = 6
 OPTION_MAX_LENGTH = 500  # same cap as quiz_answers.given_answer
+
+
+# Question counts offered for mock exams (exam prep).
+MOCK_EXAM_SIZES = (10, 15, 20)
 
 
 class StudyToolsService:
@@ -369,6 +375,89 @@ class StudyToolsService:
         )
         return quiz, questions
 
+    def generate_mock_exam(
+        self,
+        user_id: uuid.UUID,
+        exam: Exam,
+        *,
+        question_count: int,
+        language_hint: str = "English",
+    ) -> tuple[Quiz, list[QuizQuestion]]:
+        """A timed, exam-level quiz for an exam: from the subject's materials, or its topics.
+
+        The time limit is a minute and a half per question.
+        """
+        if question_count not in MOCK_EXAM_SIZES:
+            raise ValidationError(
+                "A mock exam has 10, 15 or 20 questions.", details={"field": "question_count"}
+            )
+        self._quotas.ensure_chat_quota(user_id)
+        subject, _document = self._resolve_scope(user_id, exam.subject_id, None)
+        excerpts: list[PromptExcerpt] = []
+        chunk_ids: list[uuid.UUID] = []
+        if self._documents.count_ready_for_subject(user_id, subject.id):
+            self._quotas.ensure_embedding_quota(user_id)
+            excerpts, chunk_ids = self._gather_excerpts(
+                user_id, subject_id=subject.id, document_id=None
+            )
+        if excerpts:
+            prompt = build_quiz_prompt(
+                excerpts,
+                question_count=question_count,
+                language_hint=language_hint,
+                exam_style=True,
+            )
+        else:
+            topic = re.sub(r"<<<|>>>", "", exam.topics or "").strip()
+            topic = topic or f"{exam.title} ({subject.name})"
+            prompt = build_topic_quiz_prompt(
+                topic, question_count=question_count, language_hint=language_hint, exam_style=True
+            )
+        raw, usage = self._complete(
+            prompt,
+            operation="exam",
+            max_completion_tokens=self._settings.study_max_completion_tokens,
+            user_id=user_id,
+            subject_id=subject.id,
+            subject_name=subject.name,
+        )
+        questions_data = self._validate_quiz_items(
+            self._parse_json_array(raw), chunk_ids, question_count, language_hint=language_hint
+        )
+        quiz = Quiz(
+            user_id=user_id,
+            subject_id=subject.id,
+            title=f"Mock exam — {exam.title}"[:200],
+            exam_id=exam.id,
+            time_limit_minutes=math.ceil(question_count * 1.5),
+        )
+        self._quizzes.add(quiz)
+        questions = [
+            QuizQuestion(
+                quiz_id=quiz.id,
+                question_type=item["question_type"],
+                question_text=item["question_text"],
+                options=item["options"],
+                correct_answer=item["correct_answer"],
+                explanation=item["explanation"],
+                topic=item.get("topic"),
+                source_chunk_id=item.get("source_chunk_id"),
+                position=position,
+            )
+            for position, item in enumerate(questions_data)
+        ]
+        self._quizzes.add_questions(questions)
+        self._session.add(usage)
+        self._progress.record_event(
+            user_id,
+            StudyEventType.QUIZ_CREATED,
+            subject_id=quiz.subject_id,
+            resource_type="quiz",
+            resource_id=quiz.id,
+            resource_title=quiz.title,
+        )
+        return quiz, questions
+
     def generate_competition_questions(
         self,
         user_id: uuid.UUID,
@@ -463,9 +552,10 @@ class StudyToolsService:
             if question is None:
                 raise ValidationError("Answer refers to an unknown question.")
             given = str(item.get("given_answer", "")).strip()
-            if not given:
+            if not given and quiz.time_limit_minutes is None:
                 raise ValidationError("Answers must not be empty.")
-            is_correct = answers_match(given, question.correct_answer)
+            # In a timed mock exam, a question left open when time ran out counts as wrong.
+            is_correct = bool(given) and answers_match(given, question.correct_answer)
             if is_correct:
                 score += 1
             rows.append(

@@ -42,6 +42,8 @@ class MessageCreate(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
     # FR-CHAT-4: optional web enrichment; off by default.
     web_search: bool = False
+    # Tutor mode: guiding questions and hints instead of the answer.
+    tutor: bool = False
 
 
 class MessageSourceOut(BaseModel):

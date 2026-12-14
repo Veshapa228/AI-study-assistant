@@ -143,12 +143,20 @@
                   multiple
                   accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
                 />
-                <button type="button" id="browse-files" class="button button--primary">
-                  <svg class="icon" aria-hidden="true" focusable="false">
-                    <use href="/assets/icons.svg#folder_open"></use>
-                  </svg>
-                  <span data-i18n="subject.browseFiles">Browse files</span>
-                </button>
+                <div class="dropzone__buttons">
+                  <button type="button" id="browse-files" class="button button--primary">
+                    <svg class="icon" aria-hidden="true" focusable="false">
+                      <use href="/assets/icons.svg#folder_open"></use>
+                    </svg>
+                    <span data-i18n="subject.browseFiles">Browse files</span>
+                  </button>
+                  <button type="button" id="photo-study" class="button button--secondary">
+                    <svg class="icon" aria-hidden="true" focusable="false">
+                      <use href="/assets/icons.svg#photo_camera"></use>
+                    </svg>
+                    <span data-i18n="photoStudy.fromPhotos">From photos</span>
+                  </button>
+                </div>
               </div>
 
               <div

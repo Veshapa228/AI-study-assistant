@@ -229,6 +229,7 @@ def _stream_reply(
     conversation_id: uuid.UUID,
     content: str,
     web_search: bool,
+    tutor: bool = False,
     storage: FileStorage | None = None,
     attachment: StoredChatAttachment | None = None,
 ) -> StreamingResponse:
@@ -241,6 +242,7 @@ def _stream_reply(
                 conversation_id,
                 content=content,
                 web_search=web_search,
+                tutor=tutor,
                 attachment=attachment,
                 storage=storage,
             ):
@@ -364,6 +366,7 @@ def post_message(
         conversation_id=conversation_id,
         content=body.content,
         web_search=body.web_search,
+        tutor=body.tutor,
         storage=storage,
     )
 
@@ -379,6 +382,7 @@ def post_message_with_file(
     storage: StorageDep,
     content: Annotated[str, Form(max_length=8000)] = "",
     web_search: Annotated[bool, Form()] = False,
+    tutor: Annotated[bool, Form()] = False,
 ) -> StreamingResponse:
     """Ask the AI tutor about a photo or file (with an optional question)."""
     service = _chat_service(request, session, settings)
@@ -395,6 +399,7 @@ def post_message_with_file(
         conversation_id=conversation_id,
         content=content,
         web_search=web_search,
+        tutor=tutor,
         storage=storage,
         attachment=StoredChatAttachment(file=checked, key=key),
     )

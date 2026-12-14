@@ -43,6 +43,8 @@ def _quiz_out(quiz: Quiz, question_count: int) -> QuizOut:
         question_count=question_count,
         created_at=quiz.created_at,
         updated_at=quiz.updated_at,
+        exam_id=quiz.exam_id,
+        time_limit_minutes=quiz.time_limit_minutes,
     )
 
 

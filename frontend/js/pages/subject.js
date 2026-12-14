@@ -9,6 +9,7 @@ import {
   uploadDocumentWithProgress,
 } from '../api/documents.js';
 import { mountAppShell } from '../components/app-shell.js';
+import { openPhotoStudy } from '../components/photo-study.js';
 import { getLanguage, hasTranslation, t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
@@ -634,6 +635,9 @@ deleteSubjectButton.addEventListener('click', async () => {
 // --- Dropzone ------------------------------------------------------------------------------
 
 browseButton.addEventListener('click', () => fileInput.click());
+document.getElementById('photo-study')?.addEventListener('click', () => {
+  void openPhotoStudy({ subjectId, onDone: () => void refreshDocuments() });
+});
 emptyUploadCta.addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', () => enqueueFiles(fileInput.files));
 document

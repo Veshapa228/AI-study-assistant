@@ -109,7 +109,11 @@ const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 // Redraws the open quiz or its results in the new language (set while one is shown).
 let rerenderPanel = null;
 
+// Stops the countdown of a timed mock exam (exam prep); a no-op for ordinary quizzes.
+let stopTimer = () => {};
+
 function closeQuiz() {
+  stopTimer();
   rerenderPanel = null;
   panelEl.hidden = true;
   panelEl.replaceChildren();
@@ -160,6 +164,36 @@ async function takeQuiz(quizId) {
   let submitting = false;
   panelEl.hidden = false;
 
+  // Timed mock exams: a countdown that hands in the answers when it reaches zero. Questions
+  // may be skipped; left open, they count as wrong.
+  const timed = Boolean(quiz.time_limit_minutes);
+  const timerEl = el('div', { className: 'quiz-timer', attrs: { role: 'timer' } });
+  stopTimer();
+  if (timed) {
+    const deadline = Date.now() + quiz.time_limit_minutes * 60_000;
+    const tick = () => {
+      const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+      const minutes = Math.floor(left / 60);
+      const seconds = String(left % 60).padStart(2, '0');
+      timerEl.replaceChildren(
+        icon('timer', 'icon--sm'),
+        el('span', { className: 'visually-hidden', text: t('quizzes.timeLeft') }),
+        el('span', { text: `${minutes}:${seconds}` }),
+      );
+      timerEl.classList.toggle('is-low', left <= 60);
+      if (left === 0) {
+        stopTimer();
+        void submit({ timeUp: true });
+      }
+    };
+    const handle = window.setInterval(tick, 1000);
+    stopTimer = () => {
+      window.clearInterval(handle);
+      stopTimer = () => {};
+    };
+    tick();
+  }
+
   const render = () => {
     const question = questions[index];
     const total = questions.length;
@@ -171,7 +205,7 @@ async function takeQuiz(quizId) {
       'button',
       {
         className: 'button button--primary',
-        attrs: { type: 'button', ...(chosen ? {} : { disabled: '' }) },
+        attrs: { type: 'button', ...(chosen || timed ? {} : { disabled: '' }) },
         on: { click: () => (last ? void submit() : go(index + 1)) },
       },
       last
@@ -217,6 +251,15 @@ async function takeQuiz(quizId) {
     panelEl.replaceChildren(
       el('section', { className: 'quiz-runner' }, [
         runnerHeader(quiz.title, t('quizzes.questionOf', { current: index + 1, total })),
+        timed
+          ? el('div', { className: 'quiz-timed' }, [
+              timerEl,
+              el('span', {
+                className: 'quiz-timed__hint',
+                text: t('quizzes.timedHint', { minutes: quiz.time_limit_minutes }),
+              }),
+            ])
+          : null,
         progressBar(answers.size, total),
         el('div', { className: 'quiz-question' }, [
           question.topic
@@ -263,22 +306,33 @@ async function takeQuiz(quizId) {
     panelEl.querySelector('.quiz-option input')?.focus({ preventScroll: true });
   };
 
-  const submit = async () => {
+  const submit = async ({ timeUp = false } = {}) => {
     if (submitting) return;
     const payload = questions.map((question) => ({
       question_id: question.id,
       given_answer: answers.get(question.id) || '',
     }));
     const firstMissing = payload.findIndex((item) => !item.given_answer);
-    if (firstMissing !== -1) {
-      showError(t('quizzes.answerAll'));
-      go(firstMissing);
-      return;
+    if (firstMissing !== -1 && !timeUp) {
+      if (!timed) {
+        showError(t('quizzes.answerAll'));
+        go(firstMissing);
+        return;
+      }
+      const sure = await confirmAction(t('quizzes.submitEarly'), {
+        confirmLabel: t('quizzes.submit'),
+        danger: false,
+      });
+      if (!sure) {
+        go(firstMissing);
+        return;
+      }
     }
     submitting = true;
     try {
       const result = await submitAttempt(quizId, attempt.id, payload);
-      showError('');
+      stopTimer();
+      showError(timeUp ? t('quizzes.timeUp') : '');
       renderResults(quiz, result);
     } catch (error) {
       showError(errorMessage(error));

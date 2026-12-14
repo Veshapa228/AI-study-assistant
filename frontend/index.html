@@ -45,6 +45,37 @@
           </section>
 
           <section
+            class="quick-actions"
+            aria-label="Quick actions"
+            data-i18n-attr="aria-label:home.quickActions"
+          >
+            <button type="button" id="open-photo-study" class="quick-action quick-action--photo">
+              <span class="quick-action__icon" aria-hidden="true">
+                <svg class="icon" focusable="false">
+                  <use href="/assets/icons.svg#photo_camera"></use>
+                </svg>
+              </span>
+              <span class="quick-action__text">
+                <strong data-i18n="photoStudy.title">Study from photos</strong>
+                <span data-i18n="home.photoHint"
+                  >Snap a page, get notes, a quiz and flashcards</span
+                >
+              </span>
+            </button>
+            <a href="/exams.html" class="quick-action quick-action--exam">
+              <span class="quick-action__icon" aria-hidden="true">
+                <svg class="icon" focusable="false">
+                  <use href="/assets/icons.svg#school"></use>
+                </svg>
+              </span>
+              <span class="quick-action__text">
+                <strong data-i18n="exams.title">Exam prep</strong>
+                <span data-i18n="home.examHint">Countdown, timed mock exams and a daily plan</span>
+              </span>
+            </a>
+          </section>
+
+          <section
             id="continue-card"
             class="card continue-card"
             aria-labelledby="continue-title"

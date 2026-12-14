@@ -10,10 +10,17 @@ from uuid import UUID
 from fastapi import APIRouter, File, Form, Query, Request, UploadFile, status
 
 from app.api.dependencies import CurrentAuthDep, DbSessionDep, DocumentServiceDep, SettingsDep
+from app.application.photo_study import PHOTO_MAX_BYTES, PHOTOS_MAX, PhotoStudyService, PhotoUpload
 from app.application.progress import ProgressService
 from app.documents.validation import validate_upload_size
 from app.domain.enums import DocumentStatus, StudyEventType
-from app.domain.exceptions import FileTooLargeError, RateLimitError
+from app.domain.exceptions import (
+    ConflictError,
+    DocumentLimitReachedError,
+    FileTooLargeError,
+    RateLimitError,
+    ValidationError,
+)
 from app.schemas.documents import DocumentListResponse, DocumentResponse
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -93,6 +100,46 @@ def upload_document(
         return DocumentResponse.model_validate(document)
     finally:
         gate.release()
+
+
+@router.post("/from-photos", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
+def create_from_photos(
+    request: Request,
+    subject_id: Annotated[UUID, Form()],
+    files: Annotated[list[UploadFile], File()],
+    auth: CurrentAuthDep,
+    document_service: DocumentServiceDep,
+    session: DbSessionDep,
+    settings: SettingsDep,
+    title: Annotated[str, Form(max_length=120)] = "",
+) -> DocumentResponse:
+    """Photos of pages or notes → a new document of the subject (read by the AI)."""
+    if len(files) > PHOTOS_MAX:
+        raise ValidationError(
+            f"Add up to {PHOTOS_MAX} photos at a time.",
+            details={"field": "files", "reason": "too_many_photos", "max": PHOTOS_MAX},
+        )
+    photos = [
+        PhotoUpload(
+            name=upload.filename, data=_read_upload_streaming(upload, max_bytes=PHOTO_MAX_BYTES)
+        )
+        for upload in files
+    ]
+    service = PhotoStudyService(session, settings, request.app.state.chat, document_service)
+    try:
+        document = service.create_document(
+            auth.user, subject_id=subject_id, photos=photos, title=title
+        )
+    except (ValidationError, ConflictError, DocumentLimitReachedError):
+        # The photos may already have been read (and paid for): keep the usage row.
+        session.commit()
+        raise
+    try:
+        session.commit()
+    except Exception:
+        document_service.discard_files([document.storage_key])
+        raise
+    return DocumentResponse.model_validate(document)
 
 
 @router.get("/{document_id}", response_model=DocumentResponse)

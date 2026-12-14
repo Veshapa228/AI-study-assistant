@@ -10,6 +10,7 @@ from app.api.routers import (
     conversations,
     decks,
     documents,
+    exams,
     flashcards,
     health,
     messages,
@@ -35,6 +36,7 @@ api_router.include_router(documents.router)
 api_router.include_router(conversations.router)
 api_router.include_router(notes.router)
 api_router.include_router(quizzes.router)
+api_router.include_router(exams.router)
 api_router.include_router(decks.router)
 api_router.include_router(flashcards.router)
 api_router.include_router(progress.router)

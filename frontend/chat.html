@@ -42,6 +42,16 @@
             <aside id="chat-sidebar" class="chat-sidebar" aria-labelledby="chat-list-title">
               <div class="chat-sidebar__header">
                 <h1 id="page-title" class="visually-hidden" data-i18n="chat.title">Chat</h1>
+                <img
+                  class="chat-sidebar__logo"
+                  src="/assets/logo-mark.png"
+                  alt=""
+                  width="28"
+                  height="28"
+                />
+                <h2 id="chat-list-title" class="chat-sidebar__title" data-i18n="chat.historyTitle">
+                  Conversations
+                </h2>
                 <button
                   type="button"
                   id="chat-close-list"
@@ -53,30 +63,55 @@
                     <use href="/assets/icons.svg#close"></use>
                   </svg>
                 </button>
-                <h2 id="chat-list-title" class="chat-sidebar__title" data-i18n="chat.historyTitle">
-                  Conversations
-                </h2>
-                <button type="button" id="new-chat" class="button button--primary button--sm">
+              </div>
+              <nav
+                class="chat-sidebar__actions"
+                aria-label="Chat"
+                data-i18n-attr="aria-label:chat.title"
+              >
+                <button type="button" id="new-chat" class="chat-sidebar__row">
                   <svg class="icon" aria-hidden="true" focusable="false">
-                    <use href="/assets/icons.svg#add"></use>
+                    <use href="/assets/icons.svg#edit"></use>
                   </svg>
                   <span data-i18n="chat.newChat">New chat</span>
                 </button>
-              </div>
-              <p id="chat-list-loading" class="text-body-sm text-muted" role="status">
+                <label class="chat-sidebar__row chat-sidebar__search">
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#search"></use>
+                  </svg>
+                  <span class="visually-hidden" data-i18n="chat.searchChats">Search chats</span>
+                  <input
+                    type="search"
+                    id="chat-search"
+                    autocomplete="off"
+                    data-i18n-attr="placeholder:chat.searchChats"
+                    placeholder="Search chats"
+                  />
+                </label>
+              </nav>
+              <p
+                id="chat-list-loading"
+                class="text-body-sm text-muted chat-sidebar__note"
+                role="status"
+              >
                 <span class="spinner" aria-hidden="true"></span>
                 <span data-i18n="common.loading">Loading…</span>
               </p>
-              <p id="chat-list-error" class="form-error" role="alert" hidden></p>
+              <p id="chat-list-error" class="form-error chat-sidebar__note" role="alert" hidden></p>
               <p
                 id="chat-list-empty"
-                class="text-body-sm text-muted"
+                class="text-body-sm text-muted chat-sidebar__note"
                 hidden
                 data-i18n="chat.emptyHistory"
               >
                 No conversations yet. Start a new chat to ask about your materials.
               </p>
-              <ul id="chat-list" class="chat-list" hidden></ul>
+              <p
+                id="chat-search-empty"
+                class="text-body-sm text-muted chat-sidebar__note"
+                hidden
+              ></p>
+              <div id="chat-list" class="chat-list" hidden></div>
             </aside>
 
             <section class="chat-panel" aria-labelledby="chat-panel-title">
@@ -163,6 +198,14 @@
 
               <p id="chat-error" class="form-error" role="alert" hidden></p>
 
+              <p id="chat-tutor-banner" class="chat-tutor-banner" hidden>
+                <svg class="icon icon--sm" aria-hidden="true" focusable="false">
+                  <use href="/assets/icons.svg#school"></use>
+                </svg>
+                <span data-i18n="chat.tutorBanner"
+                  >Tutor mode: GiLu guides you step by step with questions and hints.</span
+                >
+              </p>
               <form id="chat-form" class="chat-composer" novalidate>
                 <div id="chat-attachment" class="composer-extras chat-attachment" hidden></div>
                 <label class="visually-hidden" for="chat-input" data-i18n="chat.inputLabel"
@@ -198,26 +241,31 @@
                       <use href="/assets/icons.svg#attach_file"></use>
                     </svg>
                   </button>
-                  <label class="chat-composer__web">
-                    <input type="checkbox" id="chat-web-search" name="web_search" />
-                    <svg
-                      class="icon icon--sm chat-composer__web-icon"
-                      aria-hidden="true"
-                      focusable="false"
+                  <div class="chat-composer__chips">
+                    <label class="chat-composer__web chat-chip">
+                      <input type="checkbox" id="chat-web-search" name="web_search" />
+                      <svg
+                        class="icon icon--sm chat-composer__web-icon"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <use href="/assets/icons.svg#public"></use>
+                      </svg>
+                      <span data-i18n="chat.webSearchShort">Web</span>
+                    </label>
+                    <label
+                      class="chat-chip chat-chip--tutor"
+                      title="GiLu guides you with questions and hints instead of giving the answer"
+                      data-i18n-attr="title:chat.tutorHint"
                     >
-                      <use href="/assets/icons.svg#public"></use>
-                    </svg>
-                    <span data-i18n="chat.webSearch">Search the web too</span>
-                  </label>
+                      <input type="checkbox" id="chat-tutor" name="tutor" />
+                      <svg class="icon icon--sm" aria-hidden="true" focusable="false">
+                        <use href="/assets/icons.svg#school"></use>
+                      </svg>
+                      <span data-i18n="chat.tutorMode">Tutor mode</span>
+                    </label>
+                  </div>
                   <div class="chat-composer__buttons">
-                    <button
-                      type="button"
-                      id="chat-clear"
-                      class="button button--secondary"
-                      data-i18n="chat.clearChat"
-                    >
-                      Clear chat
-                    </button>
                     <button type="submit" id="chat-send" class="button button--primary">
                       <svg class="icon chat-send__icon" aria-hidden="true" focusable="false">
                         <use href="/assets/icons.svg#send"></use>

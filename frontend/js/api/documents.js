@@ -153,6 +153,23 @@ export function uploadDocumentWithProgress(subjectId, file, { onProgress, signal
   });
 }
 
+/**
+ * Photos of pages or notes → a new document of the subject, read by the AI. The document
+ * starts as 'pending' and is processed like an upload.
+ * @param {string} subjectId
+ * @param {File[]} files
+ */
+export function createDocumentFromPhotos(subjectId, files) {
+  const form = new FormData();
+  form.append('subject_id', subjectId);
+  for (const file of files) form.append('files', file);
+  return apiRequest('/documents/from-photos', {
+    method: 'POST',
+    body: form,
+    timeoutMs: 180_000,
+  });
+}
+
 export function deleteDocument(documentId) {
   return apiRequest(`/documents/${encodeURIComponent(documentId)}`, { method: 'DELETE' });
 }
