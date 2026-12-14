@@ -3,29 +3,19 @@
 // on their Friends page.
 
 import { listFriends, shareItem } from '../api/social.js';
+import { createNoteLink, deleteNoteLink } from '../api/study.js';
+import { avatar } from './avatar.js';
 import { t } from '../i18n/index.js';
 import { el, icon, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 
+export { avatar } from './avatar.js';
+
 let dialogApi = null;
 
-function initials(name) {
-  return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0].toUpperCase())
-      .join('') || '?'
-  );
-}
-
-export function avatar(user, extraClass = '') {
-  return el('span', {
-    className: `avatar ${extraClass}`.trim(),
-    text: initials(user.display_name),
-    attrs: { 'aria-hidden': 'true' },
-  });
+/** Full address of a note's public page. */
+export function noteLinkUrl(token) {
+  return `${window.location.origin}/shared-note.html?t=${encodeURIComponent(token)}`;
 }
 
 function createDialog() {
@@ -53,8 +43,111 @@ function createDialog() {
     on: { click: () => dialog.close() },
   });
 
+  // Public link (notes only): anyone with the link can read the note, without signing in.
+  const linkTitle = el('p', { className: 'share-dialog__label' });
+  const linkText = el('p', { className: 'text-body-sm text-muted' });
+  const linkBody = el('div', { className: 'share-link__body' });
+  const linkSection = el('section', { className: 'share-link' }, [
+    el('div', { className: 'share-link__head' }, [
+      icon('link', 'share-link__icon'),
+      el('div', {}, [linkTitle, linkText]),
+    ]),
+    linkBody,
+  ]);
+  const friendsTitle = el('p', { className: 'share-dialog__label' });
+
+  function renderLink() {
+    linkTitle.textContent = t('share.link.title');
+    const token = current?.shareToken ?? null;
+    linkText.textContent = t(token ? 'share.link.on' : 'share.link.off');
+    if (!token) {
+      linkBody.replaceChildren(
+        el(
+          'button',
+          {
+            className: 'button button--secondary button--sm',
+            attrs: { type: 'button' },
+            on: { click: (event) => void setLink(event.currentTarget, true) },
+          },
+          [icon('add_link', 'icon--sm'), el('span', { text: t('share.link.create') })],
+        ),
+      );
+      return;
+    }
+    const url = noteLinkUrl(token);
+    const input = el('input', {
+      className: 'share-link__url',
+      attrs: { type: 'text', readonly: '', value: url, 'aria-label': t('share.link.title') },
+      on: { focus: (event) => event.currentTarget.select() },
+    });
+    const copyLabel = el('span', { text: t('share.link.copy') });
+    const copy = el(
+      'button',
+      {
+        className: 'button button--primary button--sm',
+        attrs: { type: 'button' },
+        on: {
+          click: async () => {
+            try {
+              await navigator.clipboard.writeText(url);
+            } catch {
+              input.select();
+              document.execCommand?.('copy');
+            }
+            copyLabel.textContent = t('share.link.copied');
+            window.setTimeout(() => (copyLabel.textContent = t('share.link.copy')), 1600);
+          },
+        },
+      },
+      [icon('content_copy', 'icon--sm'), copyLabel],
+    );
+    const open = el(
+      'a',
+      {
+        className: 'icon-button',
+        attrs: {
+          href: url,
+          target: '_blank',
+          rel: 'noopener',
+          'aria-label': t('share.link.open'),
+          title: t('share.link.open'),
+        },
+      },
+      [icon('open_in_new')],
+    );
+    const off = el('button', {
+      className: 'button button--ghost button--sm share-link__off',
+      attrs: { type: 'button' },
+      text: t('share.link.turnOff'),
+      on: { click: (event) => void setLink(event.currentTarget, false) },
+    });
+    linkBody.replaceChildren(el('div', { className: 'share-link__row' }, [input, copy, open]), off);
+  }
+
+  async function setLink(button, on) {
+    if (!current) return;
+    showError('');
+    setBusy(button, true);
+    try {
+      if (on) {
+        const result = await createNoteLink(current.itemId);
+        current.shareToken = result.share_token;
+      } else {
+        await deleteNoteLink(current.itemId);
+        current.shareToken = null;
+      }
+      current.onLinkChange?.(current.shareToken);
+      renderLink();
+    } catch (error) {
+      setBusy(button, false);
+      showError(errorMessage(error));
+    }
+  }
+
   const form = el('form', { className: 'modal__panel', attrs: { novalidate: '' } }, [
     el('div', { className: 'generate-dialog__heading' }, [heading, subtitle]),
+    linkSection,
+    friendsTitle,
     listLabel,
     friendList,
     el('div', { className: 'form-field' }, [messageLabel, messageInput]),
@@ -89,8 +182,17 @@ function createDialog() {
 
   function translate() {
     heading.textContent = t(`share.title.${current?.itemType ?? 'note'}`);
-    subtitle.textContent = current ? t('share.subtitle', { title: current.title }) : '';
+    subtitle.textContent = current
+      ? t(current.itemType === 'note' ? 'share.subtitleNote' : 'share.subtitle', {
+          title: current.title,
+        })
+      : '';
     listLabel.textContent = t('share.chooseFriends');
+    const linkable = current?.itemType === 'note';
+    linkSection.hidden = !linkable;
+    friendsTitle.hidden = !linkable;
+    friendsTitle.textContent = t('share.friendsTitle');
+    if (linkable) renderLink();
     messageLabel.textContent = t('share.messageLabel');
     messageInput.placeholder = t('share.messagePlaceholder');
     sendButton.textContent = t('share.send');
@@ -185,7 +287,10 @@ function createDialog() {
 
 /**
  * Open the share dialog for one item.
- * @param {{itemType: 'note'|'quiz'|'deck', itemId: string, title: string}} item
+ * Notes also get a public link section; pass `shareToken` (current token or null) and
+ * `onLinkChange(token)` to keep the page in step when the link is turned on or off.
+ * @param {{itemType: 'note'|'quiz'|'deck', itemId: string, title: string,
+ *   shareToken?: string|null, onLinkChange?: (token: string|null) => void}} item
  */
 export function openShareDialog(item) {
   dialogApi ??= createDialog();

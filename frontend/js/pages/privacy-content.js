@@ -13,6 +13,7 @@ export const PRIVACY = {
       'Account details: your email address, display name, username, interface language, when you accepted the Terms, and your password, which is stored only as a secure one-way hash that nobody can read back.',
       'If you sign in with Google: Google tells us your Google account ID, your email address, whether Google has verified that address, and your name. We do not receive your Google password, contacts, files or anything else from your Google account.',
       'What you create: the documents and notes you upload, the questions you ask, the quizzes, flashcards and study progress generated for you, your friends and friend requests, the items you share, competition results, and your direct messages and their attachments.',
+      'Your public profile, if you fill it in: a profile picture, a short "about me" text, the subjects you choose to show, and who may see the profile. Pictures are cropped to a square and saved again as a new file, which removes hidden details such as the camera\'s location data.',
       'Technical information: sign-in sessions (stored as hashed tokens), recent sign-in attempts used to stop password guessing, monthly AI usage counts, and server logs that include your IP address, the page or action requested and the time.',
     ],
     [
@@ -22,7 +23,8 @@ export const PRIVACY = {
     ],
     [
       '4. Who can see your information',
-      'Other GiLu users can see your username and display name. Friends can see what you share with them and the messages you send them. Nobody else on GiLu can see your documents, notes or questions.',
+      'Other GiLu users can see your username, display name and profile picture. Your profile page (your "about me" text, the subjects you chose to show and study counts such as your streak and competition wins) is visible to signed-in GiLu users, or only to your friends if you choose that in Account settings. People who blocked each other cannot see each other\'s profiles. Friends can see what you share with them and the messages you send them. Nobody else on GiLu can see your documents, notes or questions.',
+      "Public note links: if you turn on a note's public link, anyone who has the link can read that note and download it as a PDF, without an account, together with your display name and the subject's name. Turn the link off at any time and it stops working at once.",
       'Service providers process some information on our behalf, only to provide GiLu: the AI providers we use (currently OpenAI for answers and generated material, and Cohere for searching your documents) receive the parts of your material and questions needed for each request; if you use web search, your search question is sent to our web search provider (Tavily); our email provider delivers account emails; and our hosting provider runs the server where everything is stored. Google is involved only if you choose to sign in with Google.',
       'We may also disclose information when the law requires it, or to protect people or the service from serious harm.',
     ],
@@ -65,6 +67,7 @@ export const PRIVACY = {
       'ანგარიშის მონაცემები: თქვენი ელფოსტა, სახელი, მომხმარებლის სახელი, ინტერფეისის ენა, პირობების მიღების დრო და პაროლი, რომელიც ინახება მხოლოდ დაცული ცალმხრივი ჰეშის სახით და მისი წაკითხვა არავის შეუძლია.',
       'თუ Google-ით შედიხართ: Google გვაწვდის თქვენი Google ანგარიშის ID-ს, ელფოსტას, ინფორმაციას, დაადასტურა თუ არა Google ეს მისამართი, და თქვენს სახელს. ჩვენ არ ვიღებთ თქვენს Google პაროლს, კონტაქტებს, ფაილებს ან სხვა რამეს თქვენი Google ანგარიშიდან.',
       'რასაც თქვენ ქმნით: ატვირთული დოკუმენტები და ჩანაწერები, დასმული კითხვები, თქვენთვის შექმნილი ქვიზები, ბარათები და სწავლის პროგრესი, მეგობრები და მეგობრობის მოთხოვნები, გაზიარებული ელემენტები, შეჯიბრების შედეგები, პირადი შეტყობინებები და მათი დანართები.',
+      'თქვენი საჯარო პროფილი, თუ მას შეავსებთ: პროფილის სურათი, მოკლე ტექსტი „ჩემ შესახებ“, საგნები, რომელთა ჩვენებასაც აირჩევთ, და ვის შეუძლია პროფილის ნახვა. სურათი იჭრება კვადრატად და ინახება როგორც ახალი ფაილი, რაც შლის დამალულ მონაცემებს, მაგალითად კამერის მდებარეობის ინფორმაციას.',
       'ტექნიკური ინფორმაცია: შესვლის სესიები (ინახება ჰეშირებული ტოკენების სახით), ბოლო შესვლის მცდელობები პაროლის გამოცნობის შესაჩერებლად, AI-ის ყოველთვიური გამოყენების მრიცხველები და სერვერის ჟურნალები, რომლებიც შეიცავს თქვენს IP მისამართს, მოთხოვნილ გვერდს ან მოქმედებას და დროს.',
     ],
     [
@@ -74,7 +77,8 @@ export const PRIVACY = {
     ],
     [
       '4. ვის შეუძლია თქვენი ინფორმაციის ნახვა',
-      'GiLu-ს სხვა მომხმარებლები ხედავენ თქვენს მომხმარებლის სახელს და სახელს. მეგობრები ხედავენ იმას, რასაც მათ უზიარებთ, და მათთვის გაგზავნილ შეტყობინებებს. თქვენს დოკუმენტებს, ჩანაწერებსა და კითხვებს GiLu-ზე სხვა ვერავინ ხედავს.',
+      'GiLu-ს სხვა მომხმარებლები ხედავენ თქვენს მომხმარებლის სახელს, სახელს და პროფილის სურათს. თქვენს პროფილის გვერდს (ტექსტი „ჩემ შესახებ“, თქვენ მიერ არჩეული საგნები და სწავლის მაჩვენებლები, მაგალითად სერია და შეჯიბრებებში მოგებები) ხედავენ GiLu-ში შესული მომხმარებლები, ან მხოლოდ თქვენი მეგობრები, თუ ამას ანგარიშის პარამეტრებში აირჩევთ. ადამიანები, რომლებმაც ერთმანეთი დაბლოკეს, ერთმანეთის პროფილს ვერ ხედავენ. მეგობრები ხედავენ იმას, რასაც მათ უზიარებთ, და მათთვის გაგზავნილ შეტყობინებებს. თქვენს დოკუმენტებს, ჩანაწერებსა და კითხვებს GiLu-ზე სხვა ვერავინ ხედავს.',
+      'ჩანაწერის საჯარო ბმული: თუ ჩანაწერისთვის საჯარო ბმულს ჩართავთ, ნებისმიერს, ვისაც ბმული აქვს, შეუძლია ამ ჩანაწერის წაკითხვა და PDF-ად ჩამოტვირთვა ანგარიშის გარეშე, თქვენს სახელთან და საგნის სახელთან ერთად. ბმული ნებისმიერ დროს შეგიძლიათ გამორთოთ და ის მაშინვე შეწყვეტს მუშაობას.',
       'ზოგიერთ ინფორმაციას ჩვენი სახელით ამუშავებენ მომსახურების მიმწოდებლები, მხოლოდ GiLu-ს მუშაობისთვის: AI მიმწოდებლები (ამჟამად OpenAI პასუხებისა და შექმნილი მასალისთვის და Cohere თქვენს დოკუმენტებში ძებნისთვის) იღებენ თქვენი მასალისა და კითხვების იმ ნაწილს, რომელიც თითოეულ მოთხოვნას სჭირდება; თუ ვებ-ძიებას იყენებთ, თქვენი საძიებო კითხვა იგზავნება ჩვენს ვებ-ძიების მიმწოდებელთან (Tavily); ელფოსტის მიმწოდებელი აგზავნის ანგარიშის წერილებს; ჰოსტინგის მიმწოდებელი კი უზრუნველყოფს სერვერს, სადაც ყველაფერი ინახება. Google ჩართულია მხოლოდ მაშინ, თუ Google-ით შესვლას აირჩევთ.',
       'შეიძლება ინფორმაცია გავამჟღავნოთ, როცა ამას კანონი მოითხოვს, ან ადამიანებისა და სერვისის სერიოზული ზიანისგან დასაცავად.',
     ],

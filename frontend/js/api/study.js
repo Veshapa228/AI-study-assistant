@@ -20,6 +20,27 @@ export function deleteNote(noteId) {
   return apiRequest(`/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
 }
 
+/** Address that downloads the note as a PDF (the server sends it as an attachment). */
+export function notePdfUrl(noteId) {
+  return `/api/v1/notes/${encodeURIComponent(noteId)}/pdf`;
+}
+
+export function createNoteLink(noteId) {
+  return apiRequest(`/notes/${encodeURIComponent(noteId)}/link`, { method: 'POST' });
+}
+
+export function deleteNoteLink(noteId) {
+  return apiRequest(`/notes/${encodeURIComponent(noteId)}/link`, { method: 'DELETE' });
+}
+
+export function getSharedNote(token) {
+  return apiRequest(`/public/notes/${encodeURIComponent(token)}`);
+}
+
+export function sharedNotePdfUrl(token, lang) {
+  return `/api/v1/public/notes/${encodeURIComponent(token)}/pdf?lang=${encodeURIComponent(lang)}`;
+}
+
 export function listQuizzes() {
   return apiRequest('/quizzes?limit=50');
 }

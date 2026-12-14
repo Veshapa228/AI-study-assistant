@@ -4,6 +4,7 @@ import { mountAppShell } from '../components/app-shell.js';
 import { setLanguage, t } from '../i18n/index.js';
 import { errorMessage } from '../utils/errors.js';
 import { confirmAction } from '../components/confirm-dialog.js';
+import { initPublicProfile } from './account-public-profile.js';
 
 const profileForm = document.getElementById('profile-form');
 const passwordForm = document.getElementById('password-form');
@@ -99,7 +100,7 @@ async function init() {
   mountAppShell({ activeNav: 'account', titleKey: 'account.documentTitle', user });
   fillProfile(user);
   applyPasswordState(user);
-  await loadUsage();
+  await Promise.all([initPublicProfile(), loadUsage()]);
 }
 
 /** Accounts created with Google have no password yet: no "current password" is asked for. */

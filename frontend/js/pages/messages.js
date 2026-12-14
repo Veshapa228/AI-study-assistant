@@ -10,7 +10,7 @@ import {
 } from '../api/messages.js';
 import { listFriends } from '../api/social.js';
 import { mountAppShell } from '../components/app-shell.js';
-import { avatar } from '../components/share-dialog.js';
+import { avatar, profileName } from '../components/avatar.js';
 import {
   attachmentView,
   createComposerExtras,
@@ -296,7 +296,7 @@ function buildThreadView(thread) {
     back,
     avatar(thread.user),
     el('div', { className: 'thread-header__names' }, [
-      el('h2', { className: 'thread-header__name', text: thread.user.display_name }),
+      el('h2', { className: 'thread-header__name' }, [profileName(thread.user)]),
       thread.user.username
         ? el('span', { className: 'text-muted', text: `@${thread.user.username}` })
         : null,

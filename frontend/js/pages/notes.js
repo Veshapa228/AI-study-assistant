@@ -1,10 +1,10 @@
 import { requireAuth } from '../api/auth.js';
-import { createNote, deleteNote, getNote, listNotes } from '../api/study.js';
+import { createNote, deleteNote, getNote, listNotes, notePdfUrl } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { createGenerateDialog } from '../components/generate-dialog.js';
 import { shareButton } from '../components/share-dialog.js';
 import { t } from '../i18n/index.js';
-import { el, emptyState } from '../utils/dom.js';
+import { el, emptyState, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { renderMarkdown } from '../utils/markdown.js';
 import { confirmAction } from '../components/confirm-dialog.js';
@@ -52,7 +52,33 @@ function noteCard(note, expanded) {
     setExpanded(expanded);
     actions.push(toggle);
   }
-  actions.push(shareButton({ itemType: 'note', itemId: note.id, title: note.title }));
+  actions.push(
+    el(
+      'a',
+      {
+        className: 'button button--secondary button--sm',
+        attrs: { href: notePdfUrl(note.id), download: '', title: t('notes.downloadPdfHint') },
+      },
+      [icon('picture_as_pdf', 'icon--sm'), el('span', { text: t('notes.downloadPdf') })],
+    ),
+  );
+  const linkBadge = el('span', { className: 'note-link-badge' }, [
+    icon('public', 'icon--sm'),
+    el('span', { text: t('notes.publicLinkOn') }),
+  ]);
+  linkBadge.hidden = !note.share_token;
+  actions.push(
+    shareButton({
+      itemType: 'note',
+      itemId: note.id,
+      title: note.title,
+      shareToken: note.share_token ?? null,
+      onLinkChange: (token) => {
+        note.share_token = token;
+        linkBadge.hidden = !token;
+      },
+    }),
+  );
   actions.push(
     el(
       'button',
@@ -78,7 +104,10 @@ function noteCard(note, expanded) {
     ),
   );
   return el('article', { className: 'study-card' }, [
-    el('h2', { className: 'study-card__title', text: note.title }),
+    el('div', { className: 'note-card__head' }, [
+      el('h2', { className: 'study-card__title', text: note.title }),
+      linkBadge,
+    ]),
     body,
     el('div', { className: 'study-card__actions' }, actions),
   ]);
