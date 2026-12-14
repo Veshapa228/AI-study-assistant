@@ -65,7 +65,7 @@ function relationActions() {
     return [
       el(
         'a',
-        { className: 'button button--secondary', attrs: { href: '/account.html#public-profile' } },
+        { className: 'button button--secondary', attrs: { href: '/settings.html#profile' } },
         [icon('edit', 'icon--sm'), el('span', { text: t('profile.edit') })],
       ),
     ];
@@ -139,7 +139,7 @@ function hero() {
       : profile.relation === 'self'
         ? el('p', { className: 'profile-hero__bio profile-hero__bio--empty' }, [
             el('span', { text: `${t('profile.noBioSelf')} ` }),
-            el('a', { attrs: { href: '/account.html#public-profile' }, text: t('profile.addBio') }),
+            el('a', { attrs: { href: '/settings.html#profile' }, text: t('profile.addBio') }),
           ])
         : null,
   ]);
@@ -200,7 +200,7 @@ function subjectsSection() {
       el('span', { text: own ? `${t('profile.noSubjectsSelf')} ` : t('profile.noSubjects') }),
       own
         ? el('a', {
-            attrs: { href: '/account.html#public-profile' },
+            attrs: { href: '/settings.html#profile' },
             text: t('profile.chooseSubjects'),
           })
         : null,

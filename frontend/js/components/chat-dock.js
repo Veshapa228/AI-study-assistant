@@ -27,6 +27,7 @@ import {
   threadPeer,
 } from './message-parts.js';
 import { confirmAction, showNotice } from './confirm-dialog.js';
+import { getPreference } from '../preferences.js';
 
 const STORAGE_KEY = 'studymint.chatDock';
 const POLL_MS = 3000;
@@ -662,6 +663,7 @@ function applyAvailability() {
 export function mountChatDock(user) {
   const path = window.location.pathname;
   if (root || path === '/messages.html' || path === '/chat.html') return;
+  if (!getPreference('chatWindows')) return; // Settings → Notifications: chats open on Messages
   me = user;
   windowsEl = el('div', { className: 'chat-dock__windows' });
   root = el(

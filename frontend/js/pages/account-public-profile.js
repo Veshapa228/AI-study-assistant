@@ -158,8 +158,8 @@ export async function initPublicProfile() {
   try {
     current = await getMyProfile();
     render();
-    if (window.location.hash === '#public-profile') {
-      document.getElementById('public-profile').scrollIntoView({ block: 'start' });
+    if (window.location.hash === '#profile') {
+      form.scrollIntoView({ block: 'start' });
       bioInput.focus({ preventScroll: true });
     }
   } catch (error) {

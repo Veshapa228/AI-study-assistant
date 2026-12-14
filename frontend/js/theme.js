@@ -29,3 +29,20 @@ export function followSystemTheme() {
     if (saved !== 'light' && saved !== 'dark') applyTheme(event.matches ? 'dark' : 'light');
   });
 }
+
+/** The saved choice: 'light', 'dark', or 'system' (follow the device). */
+export function getThemePreference() {
+  const saved = readPreference(STORAGE_KEY);
+  return saved === 'light' || saved === 'dark' ? saved : 'system';
+}
+
+/** Settings → Appearance: pick light, dark, or follow the device. */
+export function setThemePreference(choice) {
+  if (choice === 'light' || choice === 'dark') {
+    writePreference(STORAGE_KEY, choice);
+    applyTheme(choice);
+    return;
+  }
+  writePreference(STORAGE_KEY, 'system');
+  applyTheme(darkQuery.matches ? 'dark' : 'light');
+}

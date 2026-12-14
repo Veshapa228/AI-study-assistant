@@ -187,7 +187,7 @@
     max-width: none;
   }
 
-  /* Room for the profile picture: Friends is also in its menu and in the drawer */
+  /* Room for Settings and the profile picture: Friends is also in the drawer */
   .topbar__friends {
     display: none !important;
   }

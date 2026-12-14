@@ -16,7 +16,7 @@ JS_T_CALL = re.compile(r"\bt\('([\w.-]+)'")
 # Comments contain usage examples such as t('key'), which are not real keys.
 COMMENT_LINE = re.compile(r"^\s*(//|/?\*).*$", re.MULTILINE)
 NAV_ITEMS_BLOCK = re.compile(
-    r"const NAV_ITEMS = \[(.*?)\];.*?const ACCOUNT_ITEM = (\{.*?\});", re.DOTALL
+    r"const NAV_ITEMS = \[(.*?)\];.*?const SETTINGS_ITEM = (\{.*?\});", re.DOTALL
 )
 
 
@@ -57,7 +57,7 @@ def test_navigation_items_have_translations() -> None:
     """Navigation labels are built dynamically as nav.<id>."""
     shell = (FRONTEND_DIR / "js" / "components" / "app-shell.js").read_text(encoding="utf-8")
     blocks = NAV_ITEMS_BLOCK.search(shell)
-    assert blocks is not None, "NAV_ITEMS / ACCOUNT_ITEM not found in app-shell.js"
+    assert blocks is not None, "NAV_ITEMS / SETTINGS_ITEM not found in app-shell.js"
     nav_ids = set(re.findall(r"\bid: '([\w-]+)'", blocks.group(1) + blocks.group(2)))
 
     assert nav_ids
