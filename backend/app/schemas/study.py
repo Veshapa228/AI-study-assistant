@@ -30,6 +30,16 @@ class NoteOut(BaseModel):
     share_token: str | None = None
 
 
+class NoteTranslate(BaseModel):
+    language: OutputLanguage
+
+
+class NoteTranslationOut(BaseModel):
+    note_id: uuid.UUID
+    language: OutputLanguage
+    content: str
+
+
 class NoteListOut(BaseModel):
     items: list[NoteOut]
     total: int

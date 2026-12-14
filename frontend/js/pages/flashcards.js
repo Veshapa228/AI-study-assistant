@@ -314,6 +314,12 @@ async function answer(known) {
 
 generateButton.addEventListener('click', () => void generator.open());
 
+// Decks and the open review are drawn from code, so they are redrawn in the new language.
+document.addEventListener('app:languagechange', () => {
+  void load().catch((error) => showError(errorMessage(error)));
+  if (!panelEl.hidden && sessionTotal) renderCard();
+});
+
 const user = await requireAuth();
 mountAppShell({ activeNav: 'flashcards', titleKey: 'flashcards.documentTitle', user });
 try {

@@ -2024,6 +2024,30 @@ a.nav-link:hover {
     cursor: pointer;
   }
 
+  /* An open conversation covers the whole screen; Back returns to the chat home. */
+  .chat-mobilebar__back,
+  .chat-fullscreen #chat-open-list {
+    display: none;
+  }
+
+  .chat-fullscreen .chat-mobilebar__back {
+    display: inline-flex;
+  }
+
+  .chat-fullscreen .chat-layout {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    padding-top: env(safe-area-inset-top);
+    background: var(--color-background, var(--color-surface));
+  }
+
+  html:has(.page--chat),
+  html:has(.page--chat) body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   .chat-mobilebar__button:hover,
   .chat-mobilebar__button:focus-visible {
     background: color-mix(in srgb, var(--color-text) 8%, transparent);
@@ -2158,10 +2182,11 @@ a.nav-link:hover {
   /* ---- Composer: one rounded card with the question, Web and Send ---- */
   .chat-composer {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'input input'
-      'web send';
+      'file file file'
+      'input input input'
+      'attach web send';
     align-items: center;
     gap: var(--space-2xs) var(--space-sm);
     padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-sm);
@@ -2201,6 +2226,16 @@ a.nav-link:hover {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .chat-attachment {
+    grid-area: file;
+    padding: var(--space-2xs) var(--space-2xs) 0;
+  }
+
+  .chat-composer__attach {
+    grid-area: attach;
+    margin: 0;
   }
 
   /* Web search: a toggle chip; the checkbox itself is hidden but still focusable */
@@ -4959,6 +4994,33 @@ ol.md-list {
   .composer {
     padding-right: var(--space-md);
     padding-left: var(--space-md);
+  }
+
+  /* The page itself never moves: only the list or the messages scroll. */
+  html:has(.page--messages),
+  html:has(.page--messages) body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .thread-list,
+  .thread-scroll {
+    overscroll-behavior: contain;
+  }
+
+  /* The page fade-in would trap the full-screen chat inside the page. */
+  .page.page--messages > * {
+    animation: none;
+  }
+
+  /* An open conversation covers the whole screen until its back arrow is pressed. */
+  .messenger.is-thread-open .messenger__thread {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--color-surface);
   }
 }
 
@@ -10176,4 +10238,95 @@ select {
   .diagram__node {
     transition: none;
   }
+}
+
+/* ---------- Notes: translate menu ---------- */
+.note-translate {
+  position: relative;
+  display: inline-flex;
+}
+
+.note-translate__menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  min-width: 11rem;
+  padding: var(--space-2xs);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg, var(--shadow-md));
+  animation: fade-up 160ms var(--ease-enter) both;
+}
+
+.note-translate__menu[hidden] {
+  display: none;
+}
+
+.note-translate__item {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-sm, 8px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-label-md-size);
+  text-align: left;
+  cursor: pointer;
+}
+
+.note-translate__item:hover,
+.note-translate__item:focus-visible {
+  background: var(--color-surface-low);
+}
+
+.note-translate__item.is-current {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.note-translate__item--original {
+  margin-top: var(--space-2xs);
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-sm, 8px) var(--radius-sm, 8px);
+  color: var(--color-text-muted);
+}
+
+.note-translate__status {
+  margin: 0;
+}
+
+/* ---------- AI chat: photos and files sent with a question ---------- */
+.chat-attachment {
+  padding: 0 0 var(--space-xs);
+  border-top: 0;
+}
+
+.chat-composer__attach {
+  flex: none;
+  margin-right: calc(-1 * var(--space-xs));
+}
+
+.chat-composer__attach + .chat-composer__web {
+  margin-right: auto;
+}
+
+.chat-message__file {
+  display: flex;
+  max-width: min(100%, 18rem);
+  margin: var(--space-2xs) 0 var(--space-xs);
+}
+
+.chat-message--user .chat-message__file {
+  margin-left: auto;
+}
+
+.chat-message__file .msg-photo img {
+  max-height: 16rem;
 }

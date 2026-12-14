@@ -12,9 +12,10 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from pydantic import ValidationError as PydanticValidationError
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.ai.chat import ChatClient, ChatMessage
+from app.ai.chat import ChatClient, ChatImage, ChatMessage
 from app.ai.diagram_prompts import build_diagram_prompt
 from app.ai.embeddings import EmbeddingClient
 from app.ai.prompts import (
@@ -25,6 +26,13 @@ from app.ai.prompts import (
     static_system_instructions,
 )
 from app.ai.web_search import WebSearchClient
+from app.application.chat_attachments import (
+    ATTACHMENT_RULE,
+    ChatAttachment,
+    StoredChatAttachment,
+    attachment_prompt,
+    load_stored_attachment,
+)
 from app.application.retrieval import RetrievalService
 from app.application.usage_quotas import WEB_SEARCH_OPERATION, UsageQuotaService
 from app.config.settings import Settings
@@ -35,6 +43,7 @@ from app.data.models.user import User
 from app.data.repositories.conversations import ConversationRepository, MessageRepository
 from app.data.repositories.documents import DocumentRepository
 from app.data.repositories.subjects import SubjectRepository
+from app.documents.storage import FileStorage
 from app.domain.enums import ConversationScope, MessageRole, SourceType, UiLanguage
 from app.domain.exceptions import (
     DomainError,
@@ -161,9 +170,33 @@ class ChatService:
         conversation.title = cleaned
         return conversation
 
-    def delete_conversation(self, user_id: uuid.UUID, conversation_id: uuid.UUID) -> None:
+    def delete_conversation(self, user_id: uuid.UUID, conversation_id: uuid.UUID) -> list[str]:
+        """Delete the conversation; return the storage keys of its files, to remove after commit."""
         conversation = self.get_conversation(user_id, conversation_id)
+        keys = list(
+            self._session.scalars(
+                select(Message.attachment_key).where(
+                    Message.conversation_id == conversation.id,
+                    Message.attachment_key.is_not(None),
+                )
+            )
+        )
         self._conversations.delete(conversation)
+        return [key for key in keys if key]
+
+    def attachment_message(
+        self, user_id: uuid.UUID, conversation_id: uuid.UUID, message_id: uuid.UUID
+    ) -> Message:
+        """A message of the user's own conversation that has a picture or file."""
+        conversation = self.get_conversation(user_id, conversation_id)
+        message = self._session.get(Message, message_id)
+        if (
+            message is None
+            or message.conversation_id != conversation.id
+            or not message.attachment_key
+        ):
+            raise NotFoundError("File not found.")
+        return message
 
     def list_messages(
         self, user_id: uuid.UUID, conversation_id: uuid.UUID, *, limit: int, offset: int
@@ -182,13 +215,17 @@ class ChatService:
         *,
         content: str,
         web_search: bool = False,
+        attachment: StoredChatAttachment | None = None,
+        storage: FileStorage | None = None,
     ) -> Iterator[str | StreamedAnswer | CitationView | Exception]:
         """Yield token strings, then citation views, then a final ``StreamedAnswer``.
 
+        ``attachment`` is a picture or file the student sent with the question (already saved
+        in ``storage``); ``storage`` also lets earlier attachments of the chat be read again.
         On failure after the user message was saved, yields an Exception instance.
         """
         question = content.strip()
-        if not question:
+        if not question and attachment is None:
             raise ValidationError("Message must not be empty.", details={"field": "content"})
         if len(question) > 8000:
             raise ValidationError(
@@ -216,17 +253,28 @@ class ChatService:
             content=question,
             web_search_used=web_search,
         )
+        if attachment is not None:
+            user_message.attachment_key = attachment.key
+            user_message.attachment_name = attachment.file.name
+            user_message.attachment_type = attachment.file.content_type
+            user_message.attachment_size = len(attachment.file.data)
         self._messages.add(user_message)
         if conversation.title == "New chat":
-            conversation.title = question[:80]
+            title = question or (attachment.file.name if attachment else "")
+            conversation.title = title[:80] or "New chat"
         conversation.updated_at = datetime.now(UTC)
 
         ui_language = self._ui_language(user_id)
 
+        # Search the student's materials with the question, or what the file is about.
+        search_text = question
+        if not search_text and attachment is not None:
+            search_text = (attachment.file.text or attachment.file.name)[:1000]
+
         try:
             hits = self._retrieval.search(
                 user_id,
-                question,
+                search_text,
                 limit=self._settings.retrieval_default_limit,
                 document_id=conversation.scope_document_id,
                 subject_id=conversation.scope_subject_id,
@@ -260,7 +308,7 @@ class ChatService:
             web_prompt_hits: list[PromptWebHit] = []
             if web_search:
                 web_hits = self._web_search.search(
-                    question,
+                    search_text,
                     allowlist=allowlist,
                     max_results=self._settings.web_search_max_results,
                 )
@@ -308,14 +356,39 @@ class ChatService:
                     content=build_context_blocks(excerpts, web_prompt_hits or None),
                 ),
             ]
+            # So follow-up questions still see it, the latest earlier picture or file of this
+            # chat is shown again (only one, to keep the prompt small).
+            earlier_with_file = None
+            shows_attachment = attachment is not None
+            if attachment is None and storage is not None:
+                earlier_with_file = next(
+                    (m for m in reversed(history) if m.id != user_message.id and m.attachment_key),
+                    None,
+                )
             for message in history:
                 if message.id == user_message.id:
                     continue
                 role: Literal["user", "assistant"] = (
                     "user" if message.role == MessageRole.USER.value else "assistant"
                 )
+                if message is earlier_with_file and storage is not None:
+                    earlier = load_stored_attachment(storage, message)
+                    if earlier is not None:
+                        chat_messages.append(self._with_attachment(message.content, earlier))
+                        shows_attachment = True
+                        continue
+                if role == "user" and message.attachment_name:
+                    text = f"{message.content}\n\n[Attached: {message.attachment_name}]".strip()
+                    chat_messages.append(ChatMessage(role=role, content=text))
+                    continue
                 chat_messages.append(ChatMessage(role=role, content=message.content))
-            chat_messages.append(ChatMessage(role="user", content=question))
+            if attachment is not None:
+                chat_messages.append(self._with_attachment(question, attachment.file))
+            else:
+                chat_messages.append(ChatMessage(role="user", content=question))
+            if shows_attachment:
+                # After the static prefix, so prompt caching still hits.
+                chat_messages.insert(2, ChatMessage(role="system", content=ATTACHMENT_RULE))
 
             stream = self._chat.stream(chat_messages)
             parts: list[str] = []
@@ -396,6 +469,18 @@ class ChatService:
         except Exception as exc:
             logger.exception("Chat generation failed for conversation %s", conversation_id)
             yield exc
+
+    @staticmethod
+    def _with_attachment(question: str, file: ChatAttachment) -> ChatMessage:
+        """The student's question with their picture (as an image) or file (as quoted text)."""
+        text = attachment_prompt(question, file)
+        if file.is_image:
+            return ChatMessage(
+                role="user",
+                content=text,
+                images=(ChatImage(content_type=file.content_type, data=file.data),),
+            )
+        return ChatMessage(role="user", content=text)
 
     def visualize_message(
         self, user_id: uuid.UUID, conversation_id: uuid.UUID, message_id: uuid.UUID

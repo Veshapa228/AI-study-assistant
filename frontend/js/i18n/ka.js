@@ -276,6 +276,7 @@ export default {
   'chat.newChat': 'ახალი ჩატი',
   'chat.openList': 'საუბრების ჩვენება',
   'chat.closeList': 'საუბრების დახურვა',
+  'chat.back': 'უკან',
   'chat.emptyHistory': 'საუბრები ჯერ არ გაქვთ. დაიწყეთ ახალი ჩატი, რომ ჰკითხოთ მასალებზე.',
   'chat.readyTitle': 'ჰკითხეთ სასწავლო მასალებს',
   'chat.readySubtitle': 'პასუხები მხოლოდ თქვენს ატვირთულ დოკუმენტებზეა დაფუძნებული, წყაროებით.',
@@ -286,6 +287,8 @@ export default {
   'chat.send': 'გაგზავნა',
   'chat.clearChat': 'ჩატის გასუფთავება',
   'chat.webSearch': 'ვებ-ძიებაც',
+  'chat.attach': 'ფოტოს ან ფაილის მიმაგრება',
+  'chat.removeFile': 'ფაილის მოშორება',
   'chat.sources': 'წყაროები',
   'chat.webSources': 'ფაილების გარეთ',
   'chat.delete': 'საუბრის წაშლა',
@@ -314,6 +317,10 @@ export default {
   'notes.showMore': 'მეტის ნახვა',
   'notes.showLess': 'ნაკლების ნახვა',
   'notes.delete': 'წაშლა',
+  'notes.translate': 'თარგმნა',
+  'notes.showOriginal': 'ორიგინალის ნახვა',
+  'notes.translating': 'ითარგმნება…',
+  'notes.translatedTo': 'თარგმნილია: {language}',
   'notes.deleteConfirm': 'წავშალოთ ეს ჩანაწერი?',
   'notes.needSubject': 'ჯერ შექმენით საგანი და ატვირთეთ მზა დოკუმენტი.',
 
@@ -706,6 +713,10 @@ export default {
   'error.reason.attachment_type':
     'ამ ტიპის ფაილის გაგზავნა შეუძლებელია. სცადეთ ფოტო, PDF, Word, PowerPoint, Excel, ტექსტური ან ZIP ფაილი.',
   'error.reason.attachment_empty': 'ფაილი ცარიელია.',
+  'error.reason.attachment_type_ai':
+    'AI-ს შეუძლია წაიკითხოს ფოტოები, PDF, Word, PowerPoint და ტექსტური ფაილები.',
+  'error.reason.attachment_unreadable':
+    'ფაილის წაკითხვა ვერ მოხერხდა. სცადეთ თავიდან შენახვა ან გამოგზავნეთ მისი ფოტო.',
   'error.reason.attachment_quota': 'დღეს ბევრი ფაილი გააგზავნეთ. სცადეთ ხვალ.',
   'auth.continueWithGoogle': 'Google-ით შესვლა',
   'auth.orDivider': 'ან',

@@ -106,7 +106,11 @@ async function load() {
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
+// Redraws the open quiz or its results in the new language (set while one is shown).
+let rerenderPanel = null;
+
 function closeQuiz() {
+  rerenderPanel = null;
   panelEl.hidden = true;
   panelEl.replaceChildren();
 }
@@ -283,11 +287,13 @@ async function takeQuiz(quizId) {
     }
   };
 
+  rerenderPanel = render;
   render();
   panelEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function renderResults(quiz, result) {
+  rerenderPanel = () => renderResults(quiz, result);
   const { score, max_score: max } = result.attempt;
   const percent = max ? Math.round((score / max) * 100) : 0;
   const tone = percent >= 80 ? 'great' : percent >= 50 ? 'good' : 'low';
@@ -386,6 +392,12 @@ function renderResults(quiz, result) {
 }
 
 generateButton.addEventListener('click', () => void generator.open());
+
+// Lists and the open quiz are drawn from code, so they are redrawn in the new language.
+document.addEventListener('app:languagechange', () => {
+  void load().catch((error) => showError(errorMessage(error)));
+  rerenderPanel?.();
+});
 
 const user = await requireAuth();
 mountAppShell({ activeNav: 'quizzes', titleKey: 'quizzes.documentTitle', user });

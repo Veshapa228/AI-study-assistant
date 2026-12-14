@@ -2,6 +2,7 @@
 // navigation drawer (smaller screens), language picker and theme toggle. Pages contain empty <aside id="app-sidebar"> and
 // <header id="app-topbar"> landmarks; this module fills them, so navigation is defined once.
 
+import { hideTopbarOnScroll } from './topbar-scroll.js';
 import { getUnreadMessageCount } from '../api/messages.js';
 import { notifyNewMessages } from './message-toasts.js';
 import { mountChatDock } from './chat-dock.js';
@@ -352,6 +353,11 @@ function buildTopbar(header, drawer, activeNav, user) {
   header.replaceChildren(
     el('div', { className: 'topbar__inner' }, [
       menuButton,
+      el('a', { className: 'topbar__bird', attrs: { href: '/', 'aria-label': 'GiLu' } }, [
+        el('img', {
+          attrs: { src: '/assets/logo-mark.png', alt: '', width: '34', height: '34' },
+        }),
+      ]),
       el('div', { className: 'topbar__brand' }, [createBrand()]),
       searchMount,
       el('div', { className: 'topbar__actions' }, [
@@ -385,6 +391,7 @@ export function mountAppShell({ activeNav, titleKey, user = null }) {
   const drawer = createDrawer({ sidebar, column, backdrop });
   buildSidebar(sidebar, activeNav, drawer, user);
   buildTopbar(header, drawer, activeNav, user);
+  hideTopbarOnScroll(header, sidebar);
 
   const renderTitle = () => {
     document.title = t(titleKey);

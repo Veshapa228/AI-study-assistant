@@ -71,6 +71,9 @@ class Note(TimestampMixin, Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     # Secret part of the note's public link; null while the note is not shared by link.
     share_token: Mapped[str | None] = mapped_column(String(64))
+    # Translations made on request, by language code ("en", "ka"). Notes never change after
+    # they are made, so a translation is made once and reused.
+    translations: Mapped[dict[str, str] | None] = mapped_column(JSONB)
 
 
 class Quiz(TimestampMixin, Base):

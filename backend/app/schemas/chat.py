@@ -9,6 +9,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from app.domain.enums import ConversationScope
+from app.schemas.social import AttachmentOut
 
 
 class ConversationCreate(BaseModel):
@@ -60,6 +61,8 @@ class MessageOut(BaseModel):
     sources: list[MessageSourceOut] = Field(default_factory=list)
     # Concept diagram saved for this answer (ADR 0013), shaped like app.schemas.diagram.Diagram.
     diagram: dict[str, Any] | None = None
+    # Picture or file the student sent with this question (shaped like the friends' chat one).
+    attachment: AttachmentOut | None = None
 
 
 class MessageListOut(BaseModel):

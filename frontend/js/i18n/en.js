@@ -276,6 +276,7 @@ export default {
   'chat.newChat': 'New chat',
   'chat.openList': 'Show conversations',
   'chat.closeList': 'Close conversations',
+  'chat.back': 'Back',
   'chat.emptyHistory': 'No conversations yet. Start a new chat to ask about your materials.',
   'chat.readyTitle': 'Ask about your study materials',
   'chat.readySubtitle': 'Answers come only from your uploaded documents, with citations.',
@@ -285,6 +286,8 @@ export default {
   'chat.send': 'Send',
   'chat.clearChat': 'Clear chat',
   'chat.webSearch': 'Search the web too',
+  'chat.attach': 'Attach a photo or file',
+  'chat.removeFile': 'Remove file',
   'chat.sources': 'Sources',
   'chat.webSources': 'Outside your files',
   'chat.delete': 'Delete conversation',
@@ -314,6 +317,10 @@ export default {
   'notes.showMore': 'Show more',
   'notes.showLess': 'Show less',
   'notes.delete': 'Delete',
+  'notes.translate': 'Translate',
+  'notes.showOriginal': 'Show original',
+  'notes.translating': 'Translating…',
+  'notes.translatedTo': 'Translated to {language}',
   'notes.deleteConfirm': 'Delete this note?',
   'notes.needSubject': 'Create a subject and upload a ready document first.',
 
@@ -709,6 +716,10 @@ export default {
   'error.reason.attachment_type':
     "This kind of file can't be sent. Try a photo, PDF, Word, PowerPoint, Excel, text or ZIP file.",
   'error.reason.attachment_empty': 'The file is empty.',
+  'error.reason.attachment_type_ai':
+    'The AI can read photos, PDF, Word, PowerPoint and text files.',
+  'error.reason.attachment_unreadable':
+    'This file could not be read. Try saving it again or send a photo of it.',
   'error.reason.attachment_quota': 'You have sent a lot of files today. Please try again tomorrow.',
   'auth.continueWithGoogle': 'Continue with Google',
   'auth.orDivider': 'or',

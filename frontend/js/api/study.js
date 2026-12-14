@@ -17,6 +17,15 @@ export function getNote(noteId) {
   return apiRequest(`/notes/${encodeURIComponent(noteId)}`);
 }
 
+/** The note translated into 'en' or 'ka' (made once on the server, then reused). */
+export function translateNote(noteId, language) {
+  return apiRequest(`/notes/${encodeURIComponent(noteId)}/translate`, {
+    method: 'POST',
+    body: { language },
+    timeoutMs: 120_000,
+  });
+}
+
 export function deleteNote(noteId) {
   return apiRequest(`/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
 }
