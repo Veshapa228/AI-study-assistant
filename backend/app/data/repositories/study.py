@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
-from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -18,6 +17,7 @@ from app.data.models.study import (
     QuizAttempt,
     QuizQuestion,
 )
+from app.domain.enums import FlashcardStatus
 
 
 class NoteRepository:
@@ -191,19 +191,18 @@ class FlashcardRepository:
             )
         )
 
-    def due_cards_for_deck(
+    def review_cards_for_deck(
         self,
         deck_id: uuid.UUID,
         *,
-        now: datetime,
-        include_not_due: bool,
+        only_unlearned: bool,
         limit: int,
     ) -> list[Flashcard]:
         query = select(Flashcard).where(Flashcard.deck_id == deck_id)
-        if not include_not_due:
-            query = query.where(Flashcard.due_at <= now)
+        if only_unlearned:
+            query = query.where(Flashcard.status != FlashcardStatus.KNOWN.value)
         return list(
-            self._session.scalars(query.order_by(Flashcard.due_at, Flashcard.id).limit(limit))
+            self._session.scalars(query.order_by(Flashcard.created_at, Flashcard.id).limit(limit))
         )
 
     def get_card_for_user(
@@ -218,32 +217,20 @@ class FlashcardRepository:
             statement = statement.with_for_update(of=Flashcard)
         return self._session.scalars(statement).one_or_none()
 
-    def card_counts(
-        self, deck_ids: Sequence[uuid.UUID], *, now: datetime
-    ) -> dict[uuid.UUID, tuple[int, int]]:
-        """``(cards, due cards)`` per deck; decks without cards are missing from the result."""
+    def card_counts(self, deck_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, tuple[int, int]]:
+        """``(cards, not-yet-learned cards)`` per deck; decks without cards are missing."""
         if not deck_ids:
             return {}
         rows = self._session.execute(
             select(
                 Flashcard.deck_id,
                 func.count(),
-                func.count().filter(Flashcard.due_at <= now),
+                func.count().filter(Flashcard.status != FlashcardStatus.KNOWN.value),
             )
             .where(Flashcard.deck_id.in_(deck_ids))
             .group_by(Flashcard.deck_id)
         ).all()
-        return {deck_id: (int(total), int(due)) for deck_id, total, due in rows}
-
-    def count_due(self, deck_id: uuid.UUID, *, now: datetime) -> int:
-        return int(
-            self._session.scalar(
-                select(func.count())
-                .select_from(Flashcard)
-                .where(Flashcard.deck_id == deck_id, Flashcard.due_at <= now)
-            )
-            or 0
-        )
+        return {deck_id: (int(total), int(unlearned)) for deck_id, total, unlearned in rows}
 
     def delete_deck(self, deck: FlashcardDeck) -> None:
         self._session.delete(deck)

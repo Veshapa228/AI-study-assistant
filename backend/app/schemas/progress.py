@@ -31,7 +31,6 @@ class FlashcardStatsOut(BaseModel):
     total: int
     known: int
     learning: int
-    due: int
 
 
 class ActivityDayOut(BaseModel):

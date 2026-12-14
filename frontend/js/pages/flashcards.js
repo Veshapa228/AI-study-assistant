@@ -23,8 +23,8 @@ let busy = false;
 
 const generator = createGenerateDialog({
   kind: 'deck',
-  onGenerate: async ({ subjectId, documentId, count }) => {
-    await createDeck(subjectId, documentId, count);
+  onGenerate: async ({ subjectId, documentId, count, language }) => {
+    await createDeck(subjectId, documentId, count, language);
     await load();
   },
 });
@@ -61,7 +61,10 @@ async function load() {
         el('h2', { className: 'study-card__title', text: deck.title }),
         el('p', {
           className: 'text-body-sm text-muted',
-          text: t('flashcards.dueCount', { due: deck.due_count, total: deck.card_count }),
+          text: t('flashcards.unlearnedCount', {
+            unlearned: deck.unlearned_count,
+            total: deck.card_count,
+          }),
         }),
         el('div', { className: 'study-card__actions' }, [
           el(
@@ -71,16 +74,21 @@ async function load() {
               attrs: { type: 'button' },
               on: { click: () => void startReview(deck.id, false) },
             },
-            [t('flashcards.reviewDue')],
+            [t('flashcards.start')],
           ),
           el(
             'button',
             {
               className: 'button button--secondary button--sm',
-              attrs: { type: 'button' },
+              attrs: {
+                type: 'button',
+                ...(deck.unlearned_count === 0
+                  ? { disabled: '', title: t('flashcards.allLearned') }
+                  : {}),
+              },
               on: { click: () => void startReview(deck.id, true) },
             },
-            [t('flashcards.practiceAll')],
+            [t('flashcards.practiceUnlearned')],
           ),
           shareButton({ itemType: 'deck', itemId: deck.id, title: deck.title }),
           el(
@@ -248,7 +256,8 @@ function renderCard() {
         }),
         el('span', {
           className: 'flash-review__box',
-          text: t('flashcards.box', { box: card.leitner_box }),
+          text:
+            card.status === 'known' ? t('flashcards.statusKnown') : t('flashcards.statusUnlearned'),
         }),
         el(
           'button',
@@ -267,9 +276,9 @@ function renderCard() {
   );
 }
 
-async function startReview(deckId, practiceAll) {
+async function startReview(deckId, onlyUnlearned) {
   showError('');
-  queue = await reviewSession(deckId, practiceAll);
+  queue = await reviewSession(deckId, onlyUnlearned);
   sessionTotal = queue.length;
   knownCount = 0;
   showingBack = false;

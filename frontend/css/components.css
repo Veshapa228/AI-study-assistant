@@ -3926,6 +3926,30 @@ ol.md-list {
   cursor: not-allowed;
 }
 
+.generate-dialog__label {
+  font-size: var(--text-label-md-size);
+  line-height: var(--text-label-md-line);
+  font-weight: 600;
+}
+
+/* Two language pills side by side; the radio keeps its own size (not the text-input style). */
+.generate-dialog .generate-dialog__language {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.generate-dialog__language .settings-choice__option {
+  min-height: var(--tap-target);
+  font-size: var(--text-body-md-size);
+  font-weight: 600;
+}
+
+.form-field .generate-dialog__language input {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+
 /* ---------------------------------------------------------------------------------------
    Friends and sharing (pages/friends.js, components/share-dialog.js)
    --------------------------------------------------------------------------------------- */

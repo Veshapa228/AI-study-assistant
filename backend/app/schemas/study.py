@@ -4,14 +4,18 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
+
+# Language of generated text; omitted means the user's interface language.
+OutputLanguage = Literal["en", "ka"]
 
 
 class NoteCreate(BaseModel):
     subject_id: uuid.UUID
     document_id: uuid.UUID | None = None
+    language: OutputLanguage | None = None
 
 
 class NoteOut(BaseModel):
@@ -35,6 +39,7 @@ class QuizCreate(BaseModel):
     subject_id: uuid.UUID
     document_id: uuid.UUID | None = None
     question_count: int = Field(default=5, ge=1, le=50)
+    language: OutputLanguage | None = None
 
 
 class QuizQuestionOut(BaseModel):
@@ -106,6 +111,7 @@ class DeckCreate(BaseModel):
     subject_id: uuid.UUID
     document_id: uuid.UUID | None = None
     card_count: int | None = Field(default=None, ge=4, le=40)
+    language: OutputLanguage | None = None
 
 
 class DeckOut(BaseModel):
@@ -114,7 +120,7 @@ class DeckOut(BaseModel):
     document_id: uuid.UUID | None
     title: str
     card_count: int
-    due_count: int
+    unlearned_count: int
     created_at: datetime
     updated_at: datetime
 
@@ -130,8 +136,6 @@ class FlashcardOut(BaseModel):
     back: str
     topic: str | None
     status: str
-    leitner_box: int
-    due_at: datetime
     review_count: int
     last_reviewed_at: datetime | None
 

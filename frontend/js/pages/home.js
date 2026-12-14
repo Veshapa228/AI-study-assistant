@@ -79,7 +79,7 @@ function renderStreak(days) {
 
 function renderStats(summary) {
   renderStreak(summary.streak_days);
-  document.getElementById('stat-due').textContent = String(summary.flashcards.due);
+  document.getElementById('stat-unlearned').textContent = String(summary.flashcards.learning);
   document.getElementById('stat-known').textContent = String(summary.flashcards.known);
   document.getElementById('flash-total').textContent = String(summary.flashcards.total);
   document.getElementById('flash-learning').textContent = String(summary.flashcards.learning);

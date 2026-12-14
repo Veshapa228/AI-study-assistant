@@ -176,7 +176,7 @@ def test_progress_summary_continue_and_isolation(user_a: UserClient, user_b: Use
     assert payload["streak_days"] >= 1
     assert len(payload["activity_last_7_days"]) == 7
     assert payload["flashcards"]["total"] >= 4
-    assert payload["flashcards"]["due"] >= 0
+    assert payload["flashcards"]["learning"] >= 0
     assert len(payload["quiz_scores"]) >= 1
     assert payload["quiz_scores"][0]["quiz_title"]
     assert payload["continue_studying"] is not None
@@ -330,7 +330,7 @@ def test_list_endpoints_report_question_and_card_counts(user_a: UserClient) -> N
     decks = {item["id"]: item for item in user_a.get("/api/v1/decks").json()["items"]}
     listed = decks[deck.json()["id"]]
     assert listed["card_count"] == len(deck.json()["cards"])
-    assert listed["due_count"] == len(deck.json()["cards"])  # new cards are due immediately
+    assert listed["unlearned_count"] == len(deck.json()["cards"])  # new cards start unlearned
 
 
 def test_submitting_a_completed_attempt_again_is_rejected(user_a: UserClient) -> None:

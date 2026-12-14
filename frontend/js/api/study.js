@@ -6,9 +6,10 @@ export function listNotes() {
   return apiRequest('/notes?limit=50');
 }
 
-export function createNote(subjectId, documentId = null) {
+export function createNote(subjectId, documentId = null, language = null) {
   const body = { subject_id: subjectId };
   if (documentId) body.document_id = documentId;
+  if (language) body.language = language;
   return apiRequest('/notes', { method: 'POST', body, timeoutMs: 120_000 });
 }
 
@@ -45,9 +46,10 @@ export function listQuizzes() {
   return apiRequest('/quizzes?limit=50');
 }
 
-export function createQuiz(subjectId, documentId = null, questionCount = 5) {
+export function createQuiz(subjectId, documentId = null, questionCount = 5, language = null) {
   const body = { subject_id: subjectId, question_count: questionCount };
   if (documentId) body.document_id = documentId;
+  if (language) body.language = language;
   return apiRequest('/quizzes', { method: 'POST', body, timeoutMs: 120_000 });
 }
 
@@ -76,9 +78,10 @@ export function listDecks() {
   return apiRequest('/decks?limit=50');
 }
 
-export function createDeck(subjectId, documentId = null, cardCount = 12) {
+export function createDeck(subjectId, documentId = null, cardCount = 12, language = null) {
   const body = { subject_id: subjectId, card_count: cardCount };
   if (documentId) body.document_id = documentId;
+  if (language) body.language = language;
   return apiRequest('/decks', { method: 'POST', body, timeoutMs: 120_000 });
 }
 
@@ -90,8 +93,8 @@ export function deleteDeck(deckId) {
   return apiRequest(`/decks/${encodeURIComponent(deckId)}`, { method: 'DELETE' });
 }
 
-export function reviewSession(deckId, practiceAll = false) {
-  const query = new URLSearchParams({ practice_all: String(practiceAll) });
+export function reviewSession(deckId, onlyUnlearned = false) {
+  const query = new URLSearchParams({ only_unlearned: String(onlyUnlearned) });
   return apiRequest(`/decks/${encodeURIComponent(deckId)}/review?${query}`);
 }
 

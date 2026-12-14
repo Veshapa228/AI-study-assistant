@@ -23,8 +23,8 @@ const generateButton = document.getElementById('generate-quiz');
 
 const generator = createGenerateDialog({
   kind: 'quiz',
-  onGenerate: async ({ subjectId, documentId, count }) => {
-    await createQuiz(subjectId, documentId, count);
+  onGenerate: async ({ subjectId, documentId, count, language }) => {
+    await createQuiz(subjectId, documentId, count, language);
     await load();
   },
 });

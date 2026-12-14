@@ -1,4 +1,4 @@
-"""Flashcard decks and Leitner review (FR-FLASH-1, FR-FLASH-2)."""
+"""Flashcard decks and review sessions (FR-FLASH-1, FR-FLASH-2)."""
 
 from __future__ import annotations
 
@@ -8,9 +8,11 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 from sqlalchemy.orm import Session
 
+from app.ai.study_prompts import language_name
 from app.api.dependencies import CurrentAuthDep, DbSessionDep, SettingsDep
 from app.application.study_tools import StudyToolsService
 from app.data.models.study import Flashcard, FlashcardDeck
+from app.domain.enums import FlashcardStatus
 from app.schemas.study import DeckCreate, DeckDetailOut, DeckListOut, DeckOut, FlashcardOut
 
 router = APIRouter(prefix="/decks", tags=["flashcards"])
@@ -29,21 +31,19 @@ def _card_out(card: Flashcard) -> FlashcardOut:
         back=card.back,
         topic=card.topic,
         status=card.status,
-        leitner_box=card.leitner_box,
-        due_at=card.due_at,
         review_count=card.review_count,
         last_reviewed_at=card.last_reviewed_at,
     )
 
 
-def _deck_out(deck: FlashcardDeck, *, card_count: int, due_count: int) -> DeckOut:
+def _deck_out(deck: FlashcardDeck, *, card_count: int, unlearned_count: int) -> DeckOut:
     return DeckOut(
         id=deck.id,
         subject_id=deck.subject_id,
         document_id=deck.document_id,
         title=deck.title,
         card_count=card_count,
-        due_count=due_count,
+        unlearned_count=unlearned_count,
         created_at=deck.created_at,
         updated_at=deck.updated_at,
     )
@@ -66,7 +66,7 @@ def list_decks(
             _deck_out(
                 item,
                 card_count=counts.get(item.id, (0, 0))[0],
-                due_count=counts.get(item.id, (0, 0))[1],
+                unlearned_count=counts.get(item.id, (0, 0))[1],
             )
             for item in items
         ],
@@ -82,7 +82,7 @@ def create_deck(
     settings: SettingsDep,
     request: Request,
 ) -> DeckDetailOut:
-    language = "Georgian" if auth.user.ui_language == "ka" else "English"
+    language = language_name(body.language or auth.user.ui_language)
     deck, cards = _service(request, session, settings).generate_deck(
         auth.user.id,
         subject_id=body.subject_id,
@@ -92,7 +92,7 @@ def create_deck(
     )
     session.commit()
     return DeckDetailOut(
-        **_deck_out(deck, card_count=len(cards), due_count=len(cards)).model_dump(),
+        **_deck_out(deck, card_count=len(cards), unlearned_count=len(cards)).model_dump(),
         cards=[_card_out(card) for card in cards],
     )
 
@@ -110,7 +110,11 @@ def get_deck(
     cards = service.deck_cards(deck.id)
     session.commit()
     return DeckDetailOut(
-        **_deck_out(deck, card_count=len(cards), due_count=service.due_count(deck.id)).model_dump(),
+        **_deck_out(
+            deck,
+            card_count=len(cards),
+            unlearned_count=sum(card.status != FlashcardStatus.KNOWN.value for card in cards),
+        ).model_dump(),
         cards=[_card_out(card) for card in cards],
     )
 
@@ -134,10 +138,10 @@ def review_session(
     session: DbSessionDep,
     settings: SettingsDep,
     request: Request,
-    practice_all: Annotated[bool, Query()] = False,
+    only_unlearned: Annotated[bool, Query()] = False,
 ) -> list[FlashcardOut]:
     cards = _service(request, session, settings).review_session(
-        auth.user.id, deck_id, practice_all=practice_all
+        auth.user.id, deck_id, only_unlearned=only_unlearned
     )
     session.commit()
     return [_card_out(card) for card in cards]

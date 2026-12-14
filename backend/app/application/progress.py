@@ -194,7 +194,6 @@ class ProgressService:
         ]
 
     def _flashcard_stats(self, user_id: uuid.UUID) -> dict[str, int]:
-        now = datetime.now(UTC)
         total = int(
             self._session.scalar(
                 select(func.count())
@@ -216,20 +215,10 @@ class ProgressService:
             )
             or 0
         )
-        due = int(
-            self._session.scalar(
-                select(func.count())
-                .select_from(Flashcard)
-                .join(FlashcardDeck, Flashcard.deck_id == FlashcardDeck.id)
-                .where(FlashcardDeck.user_id == user_id, Flashcard.due_at <= now)
-            )
-            or 0
-        )
         return {
             "total": total,
             "known": known,
             "learning": max(0, total - known),
-            "due": due,
         }
 
     def _activity_last_7_days(self, user_id: uuid.UUID) -> list[dict[str, object]]:

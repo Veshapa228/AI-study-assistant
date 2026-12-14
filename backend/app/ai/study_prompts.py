@@ -31,6 +31,37 @@ for example "$\\\\frac{a}{b}$" for a fraction.
 """.strip()
 
 
+GEORGIAN = "Georgian"
+ENGLISH = "English"
+
+# True/false option labels per output language. The app stores and grades these exact texts.
+TRUE_FALSE_OPTIONS: dict[str, tuple[str, str]] = {
+    ENGLISH: ("True", "False"),
+    GEORGIAN: ("მართალია", "მცდარია"),
+}
+
+
+def language_name(code: str | None) -> str:
+    """The prompt name of an output language code (``ka`` or ``en``)."""
+    return GEORGIAN if (code or "").lower().startswith("ka") else ENGLISH
+
+
+def true_false_options(language_hint: str) -> tuple[str, str]:
+    return TRUE_FALSE_OPTIONS.get(language_hint, TRUE_FALSE_OPTIONS[ENGLISH])
+
+
+def _language_rule(language_hint: str, what: str) -> str:
+    return (
+        f"Language: write {what} in {language_hint}, even when the excerpts are in another "
+        "language. Keep formulas, symbols and proper names as they are."
+    )
+
+
+def _tf_json(language_hint: str) -> str:
+    true_label, false_label = true_false_options(language_hint)
+    return f'["{true_label}","{false_label}"]'
+
+
 def _excerpts_block(excerpts: list[PromptExcerpt]) -> str:
     if not excerpts:
         body = "[no relevant excerpts]"
@@ -43,7 +74,7 @@ def build_notes_prompt(excerpts: list[PromptExcerpt], *, language_hint: str) -> 
     return f"""{NOTES_MARKER}
 You write thorough study notes that a student can learn the material from, using the
 document excerpts only. The excerpts are given in reading order.
-Language: write the notes in {language_hint}.
+{_language_rule(language_hint, "the notes, including headings")}
 
 Structure (plain markdown):
 - A short title line starting with "# ".
@@ -71,12 +102,12 @@ def build_quiz_prompt(
 ) -> str:
     return f"""{QUIZ_MARKER}
 Create exactly {question_count} quiz questions from the excerpts only.
-Language: {language_hint}.
+{_language_rule(language_hint, "every question, option, explanation and topic")}
 Return ONLY a JSON array. Each item:
 {{
   "question_type": "mcq" or "tf",
   "question_text": "...",
-  "options": ["A","B","C","D"] for mcq else ["True","False"],
+  "options": ["A","B","C","D"] for mcq else {_tf_json(language_hint)},
   "correct_answer": "exact option text",
   "explanation": "short explanation grounded in excerpts",
   "topic": "short topic label",
@@ -97,12 +128,12 @@ def build_topic_quiz_prompt(topic: str, *, question_count: int, language_hint: s
 Create exactly {question_count} quiz questions about the topic between the topic markers.
 Use well-established, uncontroversial facts that a student could check in a textbook.
 Make the questions clear and fair for a timed game: one correct option, short wording.
-Language: {language_hint}.
+{_language_rule(language_hint, "every question, option, explanation and topic")}
 Return ONLY a JSON array. Each item:
 {{
   "question_type": "mcq" or "tf",
   "question_text": "...",
-  "options": ["A","B","C","D"] for mcq else ["True","False"],
+  "options": ["A","B","C","D"] for mcq else {_tf_json(language_hint)},
   "correct_answer": "exact option text",
   "explanation": "one short sentence",
   "topic": "short topic label"
@@ -124,7 +155,7 @@ def build_flashcards_prompt(
 ) -> str:
     return f"""{FLASHCARDS_MARKER}
 Create exactly {card_count} flashcards from the excerpts only.
-Language: {language_hint}.
+{_language_rule(language_hint, "the front, back and topic of every card")}
 Return ONLY a JSON array. Each item:
 {{"front": "...", "back": "...", "topic": "short topic"}}
 No markdown fences. Include the important formulas as cards when the excerpts have them.
