@@ -250,6 +250,7 @@ class StudyToolsService:
         raw, usage = self._complete(
             build_quiz_prompt(excerpts, question_count=question_count, language_hint=language_hint),
             operation="quiz",
+            max_completion_tokens=self._settings.study_max_completion_tokens,
             user_id=user_id,
             subject_id=subject.id,
             subject_name=subject.name,
@@ -334,7 +335,12 @@ class StudyToolsService:
             prompt = build_topic_quiz_prompt(
                 clean_topic, question_count=question_count, language_hint=language_hint
             )
-        raw, usage = self._complete(prompt, operation="competition", user_id=user_id)
+        raw, usage = self._complete(
+            prompt,
+            operation="competition",
+            user_id=user_id,
+            max_completion_tokens=self._settings.study_max_completion_tokens,
+        )
         items = self._validate_quiz_items(self._parse_json_array(raw), chunk_ids, question_count)
         self._session.add(usage)
         return items
@@ -522,6 +528,7 @@ class StudyToolsService:
         raw, usage = self._complete(
             build_flashcards_prompt(excerpts, card_count=count, language_hint=language_hint),
             operation="flashcards",
+            max_completion_tokens=self._settings.study_max_completion_tokens,
             user_id=user_id,
             subject_id=subject.id,
             subject_name=subject.name,
@@ -781,6 +788,12 @@ class StudyToolsService:
             raise ServiceUnavailableError(
                 "The study assistant is temporarily unavailable. Please try again later."
             ) from exc
+        if chat_usage.truncated:
+            logger.warning(
+                "Study tool answer was cut off at the token limit (%s, %d tokens)",
+                operation,
+                chat_usage.output_tokens,
+            )
         usage = LlmUsage(
             user_id=user_id,
             operation=operation,
@@ -799,6 +812,9 @@ class StudyToolsService:
         try:
             data = json.loads(cleaned)
         except json.JSONDecodeError as exc:
+            salvaged = self._complete_items(cleaned)
+            if salvaged:
+                return salvaged
             raise ValidationError(
                 "Generated study content was not valid JSON.",
                 details={"reason": "generation_failed"},
@@ -809,6 +825,26 @@ class StudyToolsService:
                 details={"reason": "generation_failed"},
             )
         return data
+
+    @staticmethod
+    def _complete_items(text: str) -> list[Any]:
+        """Read the whole items at the start of a JSON array that was cut off part-way."""
+        start = text.find("[")
+        if start < 0:
+            return []
+        decoder = json.JSONDecoder()
+        items: list[Any] = []
+        pos = start + 1
+        while True:
+            while pos < len(text) and text[pos] in " \t\r\n,":
+                pos += 1
+            if pos >= len(text) or text[pos] == "]":
+                return items
+            try:
+                item, pos = decoder.raw_decode(text, pos)
+            except json.JSONDecodeError:
+                return items
+            items.append(item)
 
     def _validate_quiz_items(
         self,
