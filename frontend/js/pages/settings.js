@@ -6,6 +6,7 @@ import { errorMessage } from '../utils/errors.js';
 import { confirmAction } from '../components/confirm-dialog.js';
 import { initPublicProfile } from './account-public-profile.js';
 import { el } from '../utils/dom.js';
+import { avatar, profileHref } from '../components/avatar.js';
 import { getPreference, setPreference } from '../preferences.js';
 import { getThemePreference, setThemePreference } from '../theme.js';
 
@@ -20,7 +21,7 @@ const usageChat = document.getElementById('usage-chat');
 const usageEmbedding = document.getElementById('usage-embedding');
 const usageWebSearch = document.getElementById('usage-web-search');
 const usageMessage = document.getElementById('usage-message');
-const logoutButton = document.getElementById('account-logout');
+const logoutButton = document.getElementById('settings-logout');
 
 logoutButton.addEventListener('click', async () => {
   logoutButton.disabled = true;
@@ -98,6 +99,8 @@ async function init() {
   const user = await requireAuth();
   mountAppShell({ activeNav: 'settings', titleKey: 'settings.documentTitle', user });
   setUpSections();
+  fillMe(user);
+  setUpContact();
   fillProfile(user);
   applyPasswordState(user);
   setUpAppearance(user);
@@ -200,31 +203,92 @@ const SECTIONS = [
   'study',
   'apps',
   'usage',
+  'privacy',
+  'contact',
   'about',
 ];
 
+// Phones show the sections as a list first (like the settings of most phone apps); opening one
+// shows only that section, with a back arrow. Wider screens keep the menu beside the section.
+const narrowScreen = window.matchMedia('(max-width: 899px)');
+
 /** Show one section at a time; the address (#account, #profile…) says which. */
 function setUpSections() {
+  const root = document.querySelector('.settings');
+  let openedFromList = false;
+  let listScroll = 0;
+  window.history.scrollRestoration = 'manual';
+  // Back on the list: where the person left it. A section: its top.
+  const scrollIntoPlace = () => {
+    window.scrollTo({ top: root.dataset.view === 'list' ? listScroll : 0, behavior: 'instant' });
+  };
   const show = () => {
     const wanted = window.location.hash.slice(1);
-    const section = SECTIONS.includes(wanted) ? wanted : 'account';
+    const known = SECTIONS.includes(wanted);
+    const listView = narrowScreen.matches && !known;
+    const section = known ? wanted : 'account';
+    root.dataset.view = listView ? 'list' : 'detail';
+    document.body.classList.toggle('settings-open', narrowScreen.matches && !listView);
     for (const panel of document.querySelectorAll('.settings__panel')) {
-      panel.hidden = panel.dataset.section !== section;
+      panel.hidden = listView || panel.dataset.section !== section;
     }
     for (const tab of document.querySelectorAll('.settings__tab')) {
-      const current = tab.dataset.section === section;
+      const current = !listView && tab.dataset.section === section;
       tab.classList.toggle('is-current', current);
-      if (current) {
-        tab.setAttribute('aria-current', 'page');
-        tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      } else tab.removeAttribute('aria-current');
+      if (current) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
     }
   };
+  for (const tab of document.querySelectorAll('.settings__tab')) {
+    tab.addEventListener('click', () => {
+      openedFromList = root.dataset.view === 'list';
+      if (openedFromList) listScroll = window.scrollY;
+    });
+  }
+  for (const back of document.querySelectorAll('.settings__back')) {
+    back.addEventListener('click', (event) => {
+      event.preventDefault();
+      if (openedFromList) {
+        window.history.back();
+        return;
+      }
+      window.history.replaceState(null, '', window.location.pathname);
+      show();
+      scrollIntoPlace();
+    });
+  }
   window.addEventListener('hashchange', () => {
     show();
-    window.scrollTo({ top: 0 });
+    scrollIntoPlace();
   });
+  narrowScreen.addEventListener('change', show);
   show();
+}
+
+/** The person's picture, name and username at the top of the menu, linking to their profile. */
+function fillMe(user) {
+  document.getElementById('settings-me-avatar').replaceChildren(avatar(user, 'avatar--lg'));
+  document.getElementById('settings-me-name').textContent = user.display_name;
+  document.getElementById('settings-me-handle').textContent = user.username
+    ? `@${user.username}`
+    : user.email;
+  const href = profileHref(user);
+  if (href) document.getElementById('settings-me').href = href;
+}
+
+function setUpContact() {
+  const button = document.getElementById('contact-copy');
+  const message = document.getElementById('contact-message');
+  const address = document.getElementById('contact-email').textContent.trim();
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(address);
+      message.textContent = t('settings.contactCopied');
+    } catch {
+      message.textContent = address;
+    }
+    message.hidden = false;
+  });
 }
 
 // --- appearance -----------------------------------------------------------------------------

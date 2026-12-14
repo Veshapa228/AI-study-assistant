@@ -178,6 +178,9 @@ class Settings(BaseSettings):
     chat_max_completion_tokens: int = Field(default=1200, ge=64, le=8192)
     # Notes are long-form: they get a larger output budget and more of the document as input.
     notes_max_completion_tokens: int = Field(default=5000, ge=256, le=16384)
+    # Quizzes and flashcard decks are JSON lists that can hold many items with formulas, so they
+    # need far more room than a chat reply; a cut-off list cannot be read at all.
+    study_max_completion_tokens: int = Field(default=6000, ge=512, le=16384)
     notes_max_excerpt_chars: int = Field(default=16_000, ge=1000, le=100_000)
     chat_history_messages: int = Field(
         default=6,
