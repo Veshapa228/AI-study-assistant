@@ -83,6 +83,13 @@
   background: var(--color-topbar);
   border-bottom: 1px solid var(--color-border);
   backdrop-filter: saturate(1.6) blur(12px);
+
+  /*
+   * The header is empty in the HTML until app-shell.js fills it in. Reserving its final height
+   * now (--shell-offset covers every row and the border at each breakpoint) keeps the page
+   * from jumping down when the shell mounts.
+   */
+  min-height: var(--shell-offset);
 }
 
 .topbar__inner {

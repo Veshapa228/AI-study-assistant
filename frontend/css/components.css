@@ -831,10 +831,9 @@ a.nav-link:hover {
 .brand__mark--glass {
   width: 44px;
   height: 44px;
-  padding: 5px;
-  border-radius: var(--radius-md);
-  background: rgb(255 255 255 / 92%);
-  box-shadow: 0 6px 18px -8px rgb(0 0 0 / 35%);
+  /* The logo sits straight on the gradient: a light rim and a soft shadow follow its outline
+     (not a box) so the green bird stays readable on the green panel */
+  filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 90%)) drop-shadow(0 4px 10px rgb(0 0 0 / 30%));
 }
 
 .topbar__friends[aria-current='page'] {
@@ -2850,7 +2849,6 @@ a.nav-link:hover .icon {
 }
 
 .brand__mark {
-  box-shadow: var(--shadow-brand);
   transition: transform var(--duration-enter) var(--ease-spring);
 }
 
