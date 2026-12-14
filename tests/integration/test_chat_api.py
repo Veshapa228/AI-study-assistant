@@ -440,3 +440,98 @@ def test_unusable_diagram_is_an_error_but_usage_is_kept(
     assert response.status_code == 422, response.text
     assert response.json()["error"]["details"]["reason"] == "generation_failed"
     assert _diagram_usage_rows(user_a) == 1
+
+
+PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+
+
+def _new_conversation(client: UserClient) -> str:
+    created = client.post("/api/v1/conversations", json={"scope_type": "all"})
+    assert created.status_code == 201
+    return str(created.json()["id"])
+
+
+def test_question_with_a_picture_is_saved_and_served_privately(
+    user_a: UserClient, user_b: UserClient, uploads_root: Path
+) -> None:
+    from app.application.chat_attachments import ATTACHMENT_RULE
+
+    app = user_a.app
+    assert isinstance(app, FastAPI)
+    sent: list[list[object]] = []
+    real_stream = app.state.chat.stream
+
+    def recording_stream(messages: list[object], **kwargs: object) -> object:
+        sent.append(list(messages))
+        return real_stream(messages, **kwargs)
+
+    app.state.chat.stream = recording_stream
+
+    conversation_id = _new_conversation(user_a)
+    response = user_a.post(
+        f"/api/v1/conversations/{conversation_id}/messages/upload",
+        data={"content": "What is on this diagram?"},
+        files={"file": ("cell.png", PNG_BYTES, "image/png")},
+    )
+    assert response.status_code == 200, response.text
+    names = [name for name, _payload in _parse_sse(response.text)]
+    assert "done" in names and "error" not in names
+    question = sent[0][-1]
+    images = getattr(question, "images", None) or ()
+    assert images and images[0].data == PNG_BYTES
+    assert any(getattr(m, "content", "") == ATTACHMENT_RULE for m in sent[0])
+
+    items = user_a.get(f"/api/v1/conversations/{conversation_id}/messages").json()["items"]
+    attachment = items[0]["attachment"]
+    assert attachment["name"] == "cell.png"
+    assert attachment["is_image"] is True
+    assert items[1]["attachment"] is None
+
+    served = user_a.get(attachment["url"])
+    assert served.status_code == 200
+    assert served.content == PNG_BYTES
+    assert served.headers["content-type"] == "image/png"
+    assert user_b.get(attachment["url"]).status_code == 404
+
+    # A follow-up without a file still works (the picture is shown to the model again).
+    follow_up = user_a.post(
+        f"/api/v1/conversations/{conversation_id}/messages", json={"content": "And again?"}
+    )
+    assert "error" not in [name for name, _payload in _parse_sse(follow_up.text)]
+    # The follow-up shows the picture again (with the rule), not just its name.
+    assert any(getattr(m, "images", ()) for m in sent[1])
+    assert any(getattr(m, "content", "") == ATTACHMENT_RULE for m in sent[1])
+
+    stored = list(uploads_root.rglob("attachments/*"))
+    assert len(stored) == 1
+    assert user_a.delete(f"/api/v1/conversations/{conversation_id}").status_code == 204
+    assert not stored[0].exists()
+
+
+def test_question_with_a_text_file_sends_its_text(user_a: UserClient) -> None:
+    conversation_id = _new_conversation(user_a)
+    response = user_a.post(
+        f"/api/v1/conversations/{conversation_id}/messages/upload",
+        files={"file": ("lecture.txt", b"Mitochondria make ATP.", "text/plain")},
+    )
+    assert response.status_code == 200, response.text
+    assert "error" not in [name for name, _payload in _parse_sse(response.text)]
+    items = user_a.get(f"/api/v1/conversations/{conversation_id}/messages").json()["items"]
+    assert items[0]["content"] == ""
+    assert items[0]["attachment"]["content_type"] == "text/plain"
+    assert items[0]["attachment"]["is_image"] is False
+
+    conversation = user_a.get(f"/api/v1/conversations/{conversation_id}").json()
+    assert conversation["title"] == "lecture.txt"
+
+
+def test_unsupported_files_are_refused_before_streaming(
+    user_a: UserClient, uploads_root: Path
+) -> None:
+    conversation_id = _new_conversation(user_a)
+    response = user_a.post(
+        f"/api/v1/conversations/{conversation_id}/messages/upload",
+        files={"file": ("tool.exe", b"MZ\x90\x00binary", "application/octet-stream")},
+    )
+    assert response.status_code == 422
+    assert not list(uploads_root.rglob("attachments/*"))

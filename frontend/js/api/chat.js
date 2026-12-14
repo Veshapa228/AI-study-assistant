@@ -72,11 +72,19 @@ export function visualizeMessage(conversationId, messageId) {
  * @returns {Promise<void>}
  */
 export async function streamMessage(conversationId, content, handlers = {}) {
-  const { onToken, onSources, onDone, onError, signal, webSearch = false } = handlers;
-  const headers = {
-    Accept: 'text/event-stream',
-    'Content-Type': 'application/json',
-  };
+  const { onToken, onSources, onDone, onError, signal, webSearch = false, file = null } = handlers;
+  const headers = { Accept: 'text/event-stream' };
+  // A picture or file goes as a form upload; plain questions as JSON.
+  let body;
+  if (file) {
+    body = new FormData();
+    body.append('content', content);
+    body.append('web_search', webSearch ? 'true' : 'false');
+    body.append('file', file);
+  } else {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify({ content, web_search: Boolean(webSearch) });
+  }
   const csrf = readCsrfToken();
   if (csrf) headers['X-CSRF-Token'] = csrf;
 
@@ -86,12 +94,12 @@ export async function streamMessage(conversationId, content, handlers = {}) {
   let response;
   try {
     response = await fetch(
-      `${API_BASE}/conversations/${encodeURIComponent(conversationId)}/messages`,
+      `${API_BASE}/conversations/${encodeURIComponent(conversationId)}/messages${file ? '/upload' : ''}`,
       {
         method: 'POST',
         headers,
         credentials: 'same-origin',
-        body: JSON.stringify({ content, web_search: Boolean(webSearch) }),
+        body,
         signal: combined,
       },
     );

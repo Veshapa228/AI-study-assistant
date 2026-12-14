@@ -9,6 +9,7 @@ import {
 } from '../api/chat.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { diagramSlot } from '../components/diagram.js';
+import { ATTACHMENT_MAX_BYTES, attachmentView, formatBytes } from '../components/message-parts.js';
 import { t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
@@ -41,6 +42,11 @@ const scrimEl = document.getElementById('chat-scrim');
 const openListButton = document.getElementById('chat-open-list');
 const closeListButton = document.getElementById('chat-close-list');
 const mobileNewButton = document.getElementById('chat-mobile-new');
+const backButton = document.getElementById('chat-back');
+const attachButton = document.getElementById('chat-attach');
+const fileInput = document.getElementById('chat-file');
+const attachmentBar = document.getElementById('chat-attachment');
+const phone = window.matchMedia('(max-width: 767px)');
 
 /** @type {Array<{id: string, title: string, scope_type: string, updated_at: string}>} */
 let conversations = [];
@@ -52,8 +58,13 @@ let lastAssistantText = '';
 
 /** The conversation's name, in the panel header and in the phone's top bar. */
 function setTitle(text) {
+  // A conversation's own name: no longer the page's fixed (translated) title.
+  delete panelTitle.dataset.i18n;
   panelTitle.textContent = text;
-  if (mobileTitle) mobileTitle.textContent = text;
+  if (mobileTitle) {
+    delete mobileTitle.dataset.i18n;
+    mobileTitle.textContent = text;
+  }
 }
 
 /** The greeting shows while the conversation has no messages yet. */
@@ -70,6 +81,38 @@ function setListOpen(open) {
   if (open) closeListButton?.focus();
 }
 
+// Phones: an open conversation covers the whole screen until Back (the arrow or the phone's
+// own back gesture, through a history entry) returns to the chat home.
+let fullscreen = false;
+
+function enterFullscreen() {
+  if (fullscreen || !phone.matches) return;
+  fullscreen = true;
+  document.body.classList.add('chat-fullscreen');
+  window.history.pushState({ chatOpen: true }, '', window.location.href);
+}
+
+function leaveFullscreen() {
+  if (!fullscreen) return;
+  fullscreen = false;
+  document.body.classList.remove('chat-fullscreen');
+  if (sending) return;
+  activeId = null;
+  clearMessages();
+  lastAssistantText = '';
+  setFollowupsVisible(false);
+  showChatError('');
+  panelTitle.dataset.i18n = 'chat.readyTitle';
+  panelTitle.textContent = t('chat.readyTitle');
+  if (mobileTitle) {
+    mobileTitle.dataset.i18n = 'chat.title';
+    mobileTitle.textContent = t('chat.title');
+  }
+  renderConversationList();
+}
+
+window.addEventListener('popstate', () => leaveFullscreen());
+
 function showChatError(message) {
   chatError.textContent = message;
   chatError.hidden = !message;
@@ -80,9 +123,57 @@ function showListError(message) {
   listError.hidden = !message;
 }
 
+// The picture or file waiting to be sent with the next question.
+let pendingFile = null;
+let pendingPreview = '';
+
+function setPendingFile(file) {
+  if (pendingPreview) URL.revokeObjectURL(pendingPreview);
+  pendingPreview = '';
+  if (file && file.size > ATTACHMENT_MAX_BYTES) {
+    showChatError(t('error.reason.attachment_too_large'));
+    file = null;
+  }
+  pendingFile = file;
+  if (fileInput) fileInput.value = '';
+  if (!attachmentBar) return;
+  if (!file) {
+    attachmentBar.replaceChildren();
+    attachmentBar.hidden = true;
+    return;
+  }
+  if (/^image\/(png|jpeg|gif|webp)$/.test(file.type)) pendingPreview = URL.createObjectURL(file);
+  const remove = el(
+    'button',
+    {
+      className: 'composer-extras__clear',
+      attrs: { type: 'button', 'aria-label': t('chat.removeFile'), title: t('chat.removeFile') },
+      on: { click: () => setPendingFile(null) },
+    },
+    [icon('close', 'icon--sm')],
+  );
+  attachmentBar.replaceChildren(
+    el('div', { className: 'composer-extras__row' }, [
+      pendingPreview
+        ? el('img', {
+            className: 'composer-extras__thumb',
+            attrs: { src: pendingPreview, alt: '' },
+          })
+        : icon('description', 'icon--sm'),
+      el('span', { className: 'composer-extras__text' }, [
+        el('strong', { text: file.name }),
+        el('span', { text: formatBytes(file.size) }),
+      ]),
+      remove,
+    ]),
+  );
+  attachmentBar.hidden = false;
+}
+
 function setSending(value) {
   sending = value;
   sendButton.disabled = value;
+  if (attachButton) attachButton.disabled = value;
   input.disabled = value;
   newChatButton.disabled = value;
   if (clearButton) clearButton.disabled = value;
@@ -209,9 +300,10 @@ function addDiagramSlot(bubble, conversationId, messageId, diagram = null) {
   bubble.querySelector('.chat-message__body')?.after(slot);
 }
 
-function appendMessage({ role, content, sources = [] }) {
+function appendMessage({ role, content, sources = [], attachment = null }) {
   const body = el('div', { className: 'chat-message__body' });
   fillMessageBody(body, role, content);
+  if (!content && role === 'user') body.hidden = true;
   const bubble = el(
     'article',
     {
@@ -227,6 +319,9 @@ function appendMessage({ role, content, sources = [] }) {
           : null,
         el('span', { text: t(`chat.role.${role}`) }),
       ]),
+      attachment
+        ? el('div', { className: 'chat-message__file' }, [attachmentView(attachment)])
+        : null,
       body,
       sourceList(sources),
     ],
@@ -268,6 +363,7 @@ function clearMessages() {
 async function selectConversation(conversationId) {
   if (sending) return;
   setListOpen(false);
+  enterFullscreen();
   activeId = conversationId;
   renderConversationList();
   showChatError('');
@@ -282,6 +378,7 @@ async function selectConversation(conversationId) {
         role: message.role,
         content: message.content,
         sources: message.sources ?? [],
+        attachment: message.attachment ?? null,
       });
       if (message.role === 'assistant') {
         addDiagramSlot(bubble, conversationId, message.id, message.diagram);
@@ -302,6 +399,7 @@ async function startNewChat() {
     activeId = conversation.id;
     clearMessages();
     setTitle(conversation.title);
+    enterFullscreen();
     input.focus();
     renderConversationList();
   } catch (error) {
@@ -340,12 +438,14 @@ async function handleSubmit(event) {
   event.preventDefault();
   if (sending) return;
   const content = input.value.trim();
-  if (!content) {
+  const file = pendingFile;
+  if (!content && !file) {
     showChatError(t('chat.emptyMessage'));
     return;
   }
   showChatError('');
   setSending(true);
+  enterFullscreen();
 
   let conversationId;
   try {
@@ -357,7 +457,21 @@ async function handleSubmit(event) {
   }
 
   setFollowupsVisible(false);
-  appendMessage({ role: 'user', content });
+  // While sending, a picture is shown from the browser's copy; files as a chip.
+  const localAttachment = file
+    ? {
+        name: file.name,
+        size: file.size,
+        is_image: Boolean(pendingPreview),
+        url: pendingPreview || '#',
+      }
+    : null;
+  if (file) {
+    // Keep the preview address alive for the bubble; the next file gets a new one.
+    pendingPreview = '';
+    setPendingFile(null);
+  }
+  appendMessage({ role: 'user', content, attachment: localAttachment });
   input.value = '';
   fitInput();
   const assistantBubble = appendMessage({ role: 'assistant', content: '' });
@@ -370,6 +484,7 @@ async function handleSubmit(event) {
   try {
     await streamMessage(conversationId, content, {
       webSearch: useWebSearch,
+      file,
       onToken(text) {
         answer += text;
         updateAssistantBubble(assistantBubble, answer, sources);
@@ -437,6 +552,18 @@ document.addEventListener('keydown', (event) => {
   }
 });
 mobileNewButton?.addEventListener('click', () => newChatButton.click());
+attachButton?.addEventListener('click', () => fileInput?.click());
+fileInput?.addEventListener('change', () => setPendingFile(fileInput.files?.[0] ?? null));
+// Pasting a screenshot attaches it.
+input.addEventListener('paste', (event) => {
+  const pasted = event.clipboardData?.files?.[0];
+  if (!pasted || sending) return;
+  event.preventDefault();
+  setPendingFile(pasted);
+});
+backButton?.addEventListener('click', () => {
+  if (fullscreen) window.history.back();
+});
 newChatButton.addEventListener('click', () => {
   setListOpen(false);
   setFollowupsVisible(false);
@@ -469,6 +596,10 @@ copyButton?.addEventListener('click', async () => {
     showChatError(t('error.generic'));
   }
 });
+// Messages are drawn from code (labels, Visualize, sources), so redraw them in the new language.
+document.addEventListener('app:languagechange', () => {
+  if (activeId && !sending) void selectConversation(activeId);
+});
 form.addEventListener('submit', (event) => {
   void handleSubmit(event);
 });
@@ -489,8 +620,9 @@ input.addEventListener('keydown', (event) => {
 const user = await requireAuth();
 mountAppShell({ activeNav: 'chat', titleKey: 'chat.documentTitle', user });
 await loadConversations();
-if (conversations.length > 0) {
+// Desktop opens the latest conversation; phones start on the chat home (greeting and list).
+if (conversations.length > 0 && !phone.matches) {
   await selectConversation(conversations[0].id);
-} else {
+} else if (!phone.matches) {
   input.focus();
 }

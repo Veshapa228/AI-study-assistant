@@ -95,6 +95,11 @@ class Message(CreatedAtMixin, Base):
     web_search_used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # Concept diagram drawn on request from an assistant answer (ADR 0013); null until then.
     diagram: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # A picture or file the student sent with a question (one per message); null otherwise.
+    attachment_key: Mapped[str | None] = mapped_column(String(200))
+    attachment_name: Mapped[str | None] = mapped_column(String(150))
+    attachment_type: Mapped[str | None] = mapped_column(String(100))
+    attachment_size: Mapped[int | None] = mapped_column(Integer)
 
 
 class MessageSource(CreatedAtMixin, Base):

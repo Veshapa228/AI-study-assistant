@@ -83,6 +83,17 @@
               <div class="chat-mobilebar">
                 <button
                   type="button"
+                  id="chat-back"
+                  class="chat-mobilebar__button chat-mobilebar__back"
+                  aria-label="Back"
+                  data-i18n-attr="aria-label:chat.back"
+                >
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#arrow_back"></use>
+                  </svg>
+                </button>
+                <button
+                  type="button"
                   id="chat-open-list"
                   class="chat-mobilebar__button"
                   aria-controls="chat-sidebar"
@@ -153,6 +164,7 @@
               <p id="chat-error" class="form-error" role="alert" hidden></p>
 
               <form id="chat-form" class="chat-composer" novalidate>
+                <div id="chat-attachment" class="composer-extras chat-attachment" hidden></div>
                 <label class="visually-hidden" for="chat-input" data-i18n="chat.inputLabel"
                   >Your question</label
                 >
@@ -166,6 +178,26 @@
                   placeholder="Ask a question about your materials…"
                 ></textarea>
                 <div class="chat-composer__actions">
+                  <input
+                    type="file"
+                    id="chat-file"
+                    class="visually-hidden"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    accept="image/png,image/jpeg,image/gif,image/webp,.pdf,.docx,.pptx,.txt,.md,.csv"
+                  />
+                  <button
+                    type="button"
+                    id="chat-attach"
+                    class="icon-button composer-attach chat-composer__attach"
+                    aria-label="Attach a photo or file"
+                    title="Attach a photo or file"
+                    data-i18n-attr="aria-label:chat.attach;title:chat.attach"
+                  >
+                    <svg class="icon icon--sm" aria-hidden="true" focusable="false">
+                      <use href="/assets/icons.svg#attach_file"></use>
+                    </svg>
+                  </button>
                   <label class="chat-composer__web">
                     <input type="checkbox" id="chat-web-search" name="web_search" />
                     <svg

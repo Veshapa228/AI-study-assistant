@@ -8,15 +8,20 @@ import uuid
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, File, Form, Query, Request, Response, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import CurrentAuthDep, DbSessionDep, SettingsDep
+from app.api.dependencies import CurrentAuthDep, DbSessionDep, SettingsDep, StorageDep
+from app.api.routers.documents import _read_upload_streaming
+from app.api.routers.messages import _content_disposition
 from app.application.chat import ChatService, CitationView, StreamedAnswer
+from app.application.chat_attachments import StoredChatAttachment, prepare_chat_attachment
 from app.application.usage_quotas import UsageQuotaService
-from app.data.models.conversation import Conversation
-from app.domain.exceptions import DomainError, ValidationError
+from app.data.models.conversation import Conversation, Message
+from app.documents.storage import FileStorage
+from app.domain.attachments import ATTACHMENT_MAX_BYTES, IMAGE_TYPES
+from app.domain.exceptions import DomainError, NotFoundError, ValidationError
 from app.schemas.chat import (
     ConversationCreate,
     ConversationListOut,
@@ -28,6 +33,7 @@ from app.schemas.chat import (
     MessageSourceOut,
 )
 from app.schemas.diagram import DiagramOut
+from app.schemas.social import AttachmentOut
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +47,19 @@ def _chat_service(request: Request, session: Session, settings: SettingsDep) -> 
         request.app.state.embeddings,
         request.app.state.chat,
         request.app.state.web_search,
+    )
+
+
+def _attachment_out(conversation_id: uuid.UUID, message: Message) -> AttachmentOut | None:
+    if not message.attachment_key:
+        return None
+    content_type = message.attachment_type or "application/octet-stream"
+    return AttachmentOut(
+        name=message.attachment_name or "file",
+        content_type=content_type,
+        size=message.attachment_size or 0,
+        is_image=content_type in IMAGE_TYPES,
+        url=f"/api/v1/conversations/{conversation_id}/messages/{message.id}/attachment",
     )
 
 
@@ -127,9 +146,14 @@ def delete_conversation(
     session: DbSessionDep,
     settings: SettingsDep,
     request: Request,
+    storage: StorageDep,
 ) -> None:
-    _chat_service(request, session, settings).delete_conversation(auth.user.id, conversation_id)
+    keys = _chat_service(request, session, settings).delete_conversation(
+        auth.user.id, conversation_id
+    )
     session.commit()
+    for key in keys:
+        storage.delete(key)
 
 
 @router.get("/{conversation_id}/messages")
@@ -165,6 +189,7 @@ def list_messages(
             created_at=message.created_at,
             diagram=message.diagram,
             sources=by_message.get(message.id, []),
+            attachment=_attachment_out(conversation_id, message),
         )
         for message in messages
     ]
@@ -196,34 +221,28 @@ def _sse(event: str, data: dict[str, object]) -> str:
     return f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
 
 
-@router.post("/{conversation_id}/messages")
-def post_message(
+def _stream_reply(
+    service: ChatService,
+    session: Session,
+    *,
+    user_id: uuid.UUID,
     conversation_id: uuid.UUID,
-    body: MessageCreate,
-    auth: CurrentAuthDep,
-    session: DbSessionDep,
-    settings: SettingsDep,
-    request: Request,
+    content: str,
+    web_search: bool,
+    storage: FileStorage | None = None,
+    attachment: StoredChatAttachment | None = None,
 ) -> StreamingResponse:
-    service = _chat_service(request, session, settings)
-    # Ownership check before streaming so missing conversations return HTTP 404,
-    # not a 200 SSE payload with an error event.
-    service.get_conversation(auth.user.id, conversation_id)
-    # Quotas before StreamingResponse so FR-USAGE-1 returns HTTP 429, not SSE error.
-    quotas = UsageQuotaService(session, settings)
-    quotas.ensure_chat_quota(auth.user.id)
-    quotas.ensure_embedding_quota(auth.user.id)
-    if body.web_search:
-        quotas.ensure_web_search_quota(auth.user.id)
-
     def event_stream() -> Iterator[str]:
         citations: list[dict[str, object]] = []
+        saved = False
         try:
             for item in service.stream_answer(
-                auth.user.id,
+                user_id,
                 conversation_id,
-                content=body.content,
-                web_search=body.web_search,
+                content=content,
+                web_search=web_search,
+                attachment=attachment,
+                storage=storage,
             ):
                 if isinstance(item, str):
                     yield _sse("token", {"text": item})
@@ -239,6 +258,7 @@ def post_message(
                     )
                 elif isinstance(item, StreamedAnswer):
                     session.commit()
+                    saved = True
                     yield _sse("sources", {"items": citations})
                     yield _sse(
                         "done",
@@ -256,6 +276,7 @@ def post_message(
                 elif isinstance(item, DomainError):
                     # Includes ServiceUnavailableError and ValidationError yielded mid-stream.
                     session.commit()
+                    saved = True
                     yield _sse(
                         "error",
                         {
@@ -294,5 +315,121 @@ def post_message(
                     "details": {},
                 },
             )
+        finally:
+            # The question was not saved, so its picture or file must not stay behind.
+            if attachment is not None and storage is not None and not saved:
+                storage.delete(attachment.key)
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
+
+
+def _check_before_streaming(
+    service: ChatService,
+    session: Session,
+    settings: SettingsDep,
+    user_id: uuid.UUID,
+    conversation_id: uuid.UUID,
+    *,
+    web_search: bool,
+) -> None:
+    # Ownership check before streaming so missing conversations return HTTP 404,
+    # not a 200 SSE payload with an error event.
+    service.get_conversation(user_id, conversation_id)
+    # Quotas before StreamingResponse so FR-USAGE-1 returns HTTP 429, not SSE error.
+    quotas = UsageQuotaService(session, settings)
+    quotas.ensure_chat_quota(user_id)
+    quotas.ensure_embedding_quota(user_id)
+    if web_search:
+        quotas.ensure_web_search_quota(user_id)
+
+
+@router.post("/{conversation_id}/messages")
+def post_message(
+    conversation_id: uuid.UUID,
+    body: MessageCreate,
+    auth: CurrentAuthDep,
+    session: DbSessionDep,
+    settings: SettingsDep,
+    request: Request,
+    storage: StorageDep,
+) -> StreamingResponse:
+    service = _chat_service(request, session, settings)
+    _check_before_streaming(
+        service, session, settings, auth.user.id, conversation_id, web_search=body.web_search
+    )
+    return _stream_reply(
+        service,
+        session,
+        user_id=auth.user.id,
+        conversation_id=conversation_id,
+        content=body.content,
+        web_search=body.web_search,
+        storage=storage,
+    )
+
+
+@router.post("/{conversation_id}/messages/upload")
+def post_message_with_file(
+    conversation_id: uuid.UUID,
+    file: Annotated[UploadFile, File()],
+    auth: CurrentAuthDep,
+    session: DbSessionDep,
+    settings: SettingsDep,
+    request: Request,
+    storage: StorageDep,
+    content: Annotated[str, Form(max_length=8000)] = "",
+    web_search: Annotated[bool, Form()] = False,
+) -> StreamingResponse:
+    """Ask the AI tutor about a photo or file (with an optional question)."""
+    service = _chat_service(request, session, settings)
+    _check_before_streaming(
+        service, session, settings, auth.user.id, conversation_id, web_search=web_search
+    )
+    data = _read_upload_streaming(file, max_bytes=ATTACHMENT_MAX_BYTES)
+    checked = prepare_chat_attachment(file.filename, data)
+    key = storage.save_attachment(user_id=auth.user.id, attachment_id=uuid.uuid4(), data=data)
+    return _stream_reply(
+        service,
+        session,
+        user_id=auth.user.id,
+        conversation_id=conversation_id,
+        content=content,
+        web_search=web_search,
+        storage=storage,
+        attachment=StoredChatAttachment(file=checked, key=key),
+    )
+
+
+@router.get("/{conversation_id}/messages/{message_id}/attachment")
+def download_message_attachment(
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    auth: CurrentAuthDep,
+    session: DbSessionDep,
+    settings: SettingsDep,
+    request: Request,
+    storage: StorageDep,
+) -> Response:
+    """The picture or file sent with a question, for the owner of the chat only."""
+    message = _chat_service(request, session, settings).attachment_message(
+        auth.user.id, conversation_id, message_id
+    )
+    try:
+        data = storage.read(message.attachment_key or "")
+    except FileNotFoundError as exc:
+        raise NotFoundError("File not found.") from exc
+    content_type = message.attachment_type or "application/octet-stream"
+    inline = content_type in IMAGE_TYPES
+    return Response(
+        content=data,
+        media_type=content_type,
+        headers={
+            "Content-Disposition": _content_disposition(
+                "inline" if inline else "attachment", message.attachment_name or "file"
+            ),
+            "Cache-Control": "private, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+            # Even if a browser renders the file, it cannot run scripts or reach the app.
+            "Content-Security-Policy": "default-src 'none'; img-src 'self'; sandbox",
+        },
+    )

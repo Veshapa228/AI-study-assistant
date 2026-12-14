@@ -12,9 +12,19 @@ ChatRole = Literal["system", "user", "assistant"]
 
 
 @dataclass(frozen=True, slots=True)
+class ChatImage:
+    """A picture sent with a user message (PNG, JPEG, GIF or WebP bytes)."""
+
+    content_type: str
+    data: bytes
+
+
+@dataclass(frozen=True, slots=True)
 class ChatMessage:
     role: ChatRole
     content: str
+    # Pictures the model should look at together with the text (user messages only).
+    images: tuple[ChatImage, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

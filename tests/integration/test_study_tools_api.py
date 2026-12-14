@@ -207,3 +207,43 @@ def test_notes_quiz_deck_isolation(user_a: UserClient, user_b: UserClient) -> No
     assert user_b.get(f"/api/v1/quizzes/{quiz_id}").status_code == 404
     assert user_b.get(f"/api/v1/decks/{deck.json()['id']}").status_code == 404
     assert user_b.patch(f"/api/v1/flashcards/{card_id}", json={"known": False}).status_code == 404
+
+
+def test_note_translation_is_made_once_and_kept_private(
+    user_a: UserClient, user_b: UserClient
+) -> None:
+    from sqlalchemy import func, select
+
+    from app.data.models.usage import LlmUsage
+
+    subject_id, document_id = _ready_subject_document(user_a)
+    note = user_a.post("/api/v1/notes", json={"subject_id": subject_id, "document_id": document_id})
+    assert note.status_code == 201, note.text
+    note_id = note.json()["id"]
+
+    first = user_a.post(f"/api/v1/notes/{note_id}/translate", json={"language": "ka"})
+    assert first.status_code == 200, first.text
+    assert first.json()["language"] == "ka"
+    assert first.json()["content"].startswith("[Georgian]")
+
+    again = user_a.post(f"/api/v1/notes/{note_id}/translate", json={"language": "ka"})
+    assert again.json()["content"] == first.json()["content"]
+
+    app = user_a.app
+    assert isinstance(app, FastAPI)
+    with app.state.database.session_factory() as session:
+        calls = session.scalar(
+            select(func.count())
+            .select_from(LlmUsage)
+            .where(LlmUsage.user_id == user_a.user_id, LlmUsage.operation == "note_translation")
+        )
+    assert calls == 1
+
+    assert (
+        user_a.post(f"/api/v1/notes/{note_id}/translate", json={"language": "fr"}).status_code
+        == 422
+    )
+    assert (
+        user_b.post(f"/api/v1/notes/{note_id}/translate", json={"language": "ka"}).status_code
+        == 404
+    )

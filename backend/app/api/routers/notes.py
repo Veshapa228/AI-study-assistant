@@ -15,8 +15,15 @@ from app.application.note_pdf import pdf_filename, pdf_labels, render_note_pdf
 from app.application.study_tools import StudyToolsService
 from app.data.models.document import Subject
 from app.data.models.study import Note
+from app.domain.exceptions import ServiceUnavailableError
 from app.schemas.profile import NoteLinkOut
-from app.schemas.study import NoteCreate, NoteListOut, NoteOut
+from app.schemas.study import (
+    NoteCreate,
+    NoteListOut,
+    NoteOut,
+    NoteTranslate,
+    NoteTranslationOut,
+)
 
 router = APIRouter(prefix="/notes", tags=["notes"])
 
@@ -109,6 +116,27 @@ def get_note(
     note = _service(request, session, settings).get_note(auth.user.id, note_id, record_open=True)
     session.commit()
     return _note_out(note)
+
+
+@router.post("/{note_id}/translate")
+def translate_note(
+    note_id: uuid.UUID,
+    body: NoteTranslate,
+    auth: CurrentAuthDep,
+    session: DbSessionDep,
+    settings: SettingsDep,
+    request: Request,
+) -> NoteTranslationOut:
+    """The note translated into English or Georgian (made once, then served from the note)."""
+    service = _service(request, session, settings)
+    try:
+        content = service.translate_note(auth.user.id, note_id, language=body.language)
+    except ServiceUnavailableError:
+        # The model's tokens may have been spent on an unusable answer: keep the usage row.
+        session.commit()
+        raise
+    session.commit()
+    return NoteTranslationOut(note_id=note_id, language=body.language, content=content)
 
 
 @router.delete("/{note_id}", status_code=204)

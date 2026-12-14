@@ -21,7 +21,10 @@ from app.ai.study_prompts import (
     build_notes_prompt,
     build_quiz_prompt,
     build_topic_quiz_prompt,
+    build_translate_prompt,
+    language_name,
     true_false_options,
+    wrap_note_for_translation,
 )
 from app.application.notifications import NotificationService
 from app.application.progress import ProgressService
@@ -119,6 +122,54 @@ class StudyToolsService:
 
     def delete_note(self, user_id: uuid.UUID, note_id: uuid.UUID) -> None:
         self._notes.delete(self.get_note(user_id, note_id))
+
+    def translate_note(self, user_id: uuid.UUID, note_id: uuid.UUID, *, language: str) -> str:
+        """The note's Markdown in ``language`` ("en" or "ka"), translated once and then reused.
+
+        Notes never change after they are made, so a saved translation stays correct.
+        """
+        note = self.get_note(user_id, note_id)
+        saved = (note.translations or {}).get(language)
+        if saved:
+            return saved
+        self._quotas.ensure_chat_quota(user_id)
+        try:
+            text, chat_usage = self._chat.complete(
+                [
+                    ChatMessage(
+                        role="system",
+                        content=build_translate_prompt(language_hint=language_name(language)),
+                    ),
+                    ChatMessage(role="user", content=wrap_note_for_translation(note.content)),
+                ],
+                max_completion_tokens=self._settings.notes_max_completion_tokens,
+            )
+        except ServiceUnavailableError:
+            raise
+        except Exception as exc:
+            logger.exception("Note translation failed")
+            raise ServiceUnavailableError(
+                "The study assistant is temporarily unavailable. Please try again later."
+            ) from exc
+        self._session.add(
+            LlmUsage(
+                user_id=user_id,
+                operation="note_translation",
+                provider=chat_usage.provider,
+                model=chat_usage.model,
+                input_tokens=chat_usage.input_tokens,
+                output_tokens=chat_usage.output_tokens,
+            )
+        )
+        translated = text.strip()
+        if not translated or chat_usage.truncated:
+            # A cut-off translation would silently drop the end of the note: do not keep it.
+            raise ServiceUnavailableError(
+                "The translation could not be finished. Please try again."
+            )
+        # A new dict so SQLAlchemy sees the JSONB value change.
+        note.translations = {**(note.translations or {}), language: translated}
+        return translated
 
     def generate_note(
         self,

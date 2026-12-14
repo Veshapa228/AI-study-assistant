@@ -10,6 +10,7 @@ Verified against OpenAI docs:
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 from collections.abc import Iterator
@@ -23,6 +24,22 @@ from app.domain.exceptions import ServiceUnavailableError
 logger = logging.getLogger(__name__)
 
 OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions"
+
+
+def _message_payload(message: ChatMessage) -> dict[str, Any]:
+    """One Chat Completions message; pictures go in as base64 data URLs next to the text."""
+    if not message.images:
+        return {"role": message.role, "content": message.content}
+    parts: list[dict[str, Any]] = [{"type": "text", "text": message.content}]
+    for image in message.images:
+        encoded = base64.b64encode(image.data).decode("ascii")
+        parts.append(
+            {
+                "type": "image_url",
+                "image_url": {"url": f"data:{image.content_type};base64,{encoded}"},
+            }
+        )
+    return {"role": message.role, "content": parts}
 
 
 class OpenAIChatClient:
@@ -57,7 +74,7 @@ class OpenAIChatClient:
         def deltas() -> Iterator[str]:
             payload: dict[str, Any] = {
                 "model": self._model,
-                "messages": [{"role": m.role, "content": m.content} for m in messages],
+                "messages": [_message_payload(m) for m in messages],
                 "stream": True,
                 "stream_options": {"include_usage": True},
                 "reasoning_effort": self._reasoning_effort,

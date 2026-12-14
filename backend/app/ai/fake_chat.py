@@ -12,8 +12,11 @@ from app.ai.study_prompts import (
     EXCERPT_END,
     EXCERPT_START,
     FLASHCARDS_MARKER,
+    NOTE_END,
+    NOTE_START,
     NOTES_MARKER,
     QUIZ_MARKER,
+    TRANSLATE_MARKER,
 )
 
 _NOT_FOUND = (
@@ -57,7 +60,11 @@ class FakeChatClient:
         # Fake study prompts and RAG may split static + context across system messages.
         context = "\n\n".join(m.content for m in messages if m.role == "system")
 
-        if NOTES_MARKER in context:
+        if TRANSLATE_MARKER in context:
+            body = user.split(NOTE_START, 1)[-1].split(NOTE_END, 1)[0].strip()
+            language = "Georgian" if "into Georgian" in context else "English"
+            answer = f"[{language}] {body}"
+        elif NOTES_MARKER in context:
             answer = self._notes(context)
         elif QUIZ_MARKER in context:
             answer = self._quiz(context)
