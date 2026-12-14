@@ -10,6 +10,7 @@ from fastapi import APIRouter, File, Form, Query, Response, UploadFile, status
 
 from app.api.dependencies import CurrentAuthDep, DbSessionDep, StorageDep
 from app.api.routers.documents import _read_upload_streaming
+from app.api.users_http import public_user as shared_public_user
 from app.application.messages import AttachmentUpload, MessageService, ThreadSummary
 from app.data.models.social import DirectMessage
 from app.data.models.user import User
@@ -79,7 +80,7 @@ def message_out(message: DirectMessage) -> MessageOut:
 
 
 def public_user(user: User) -> PublicUserOut:
-    return PublicUserOut(id=user.id, display_name=user.display_name, username=user.username)
+    return shared_public_user(user)
 
 
 def _thread(summary: ThreadSummary) -> ThreadOut:

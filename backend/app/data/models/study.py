@@ -39,6 +39,7 @@ class Note(TimestampMixin, Base):
         # Indexes on foreign keys keep cascading deletes from scanning the table.
         Index("ix_notes_document_id", "document_id"),
         Index("ix_notes_subject_id", "subject_id"),
+        Index("ix_notes_share_token", "share_token", unique=True),
         ForeignKeyConstraint(
             ["subject_id", "user_id"],
             ["subjects.id", "subjects.user_id"],
@@ -68,6 +69,8 @@ class Note(TimestampMixin, Base):
     document_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    # Secret part of the note's public link; null while the note is not shared by link.
+    share_token: Mapped[str | None] = mapped_column(String(64))
 
 
 class Quiz(TimestampMixin, Base):

@@ -10,6 +10,11 @@ from uuid import UUID
 from app.documents.types import DocumentFormat
 
 
+def avatar_storage_key(user_id: UUID, avatar_id: UUID) -> str:
+    """Where a profile picture is kept: under the user's folder, so account deletion removes it."""
+    return f"{user_id}/avatar/{avatar_id}.webp"
+
+
 class FileStorage(Protocol):
     """Stores document files under keys built from IDs, never from user-supplied names."""
 
@@ -21,6 +26,10 @@ class FileStorage(Protocol):
 
     def save_attachment(self, *, user_id: UUID, attachment_id: UUID, data: bytes) -> str:
         """Store a message attachment of ``user_id`` and return its storage key."""
+        ...
+
+    def save_avatar(self, *, user_id: UUID, avatar_id: UUID, data: bytes) -> str:
+        """Store a profile picture (WebP) of ``user_id`` and return its storage key."""
         ...
 
     def read(self, storage_key: str) -> bytes:
@@ -58,6 +67,15 @@ class LocalFileStorage:
     def save_attachment(self, *, user_id: UUID, attachment_id: UUID, data: bytes) -> str:
         # Kept under the sender's folder, so deleting the account removes these files too.
         storage_key = f"{user_id}/attachments/{attachment_id}"
+        path = self._path(storage_key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(f"{path.name}.partial")
+        temporary.write_bytes(data)
+        temporary.replace(path)
+        return storage_key
+
+    def save_avatar(self, *, user_id: UUID, avatar_id: UUID, data: bytes) -> str:
+        storage_key = avatar_storage_key(user_id, avatar_id)
         path = self._path(storage_key)
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_name(f"{path.name}.partial")

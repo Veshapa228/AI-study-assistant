@@ -59,6 +59,7 @@ class UserResponse(BaseModel):
     username: str | None = None
     has_password: bool = True
     google_linked: bool = False
+    avatar_url: str | None = None
     role: str
     ui_language: str
     email_verified_at: datetime | None

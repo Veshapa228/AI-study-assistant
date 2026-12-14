@@ -14,6 +14,9 @@ from app.security.cookies import cookie_common_kwargs, csrf_cookie_name, session
 def user_response(user: Any) -> UserResponse:
     response = UserResponse.model_validate(user)
     response.google_linked = bool(getattr(user, "google_sub", None))
+    avatar_id = getattr(user, "avatar_id", None)
+    if avatar_id is not None:
+        response.avatar_url = f"/api/v1/profiles/{user.id}/avatar/{avatar_id}"
     return response
 
 
