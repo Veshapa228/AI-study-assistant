@@ -103,7 +103,7 @@
                 <textarea
                   id="chat-input"
                   name="content"
-                  rows="2"
+                  rows="1"
                   maxlength="8000"
                   required
                   data-i18n-attr="placeholder:chat.inputPlaceholder"
@@ -123,13 +123,11 @@
                     >
                       Clear chat
                     </button>
-                    <button
-                      type="submit"
-                      id="chat-send"
-                      class="button button--primary"
-                      data-i18n="chat.send"
-                    >
-                      Send
+                    <button type="submit" id="chat-send" class="button button--primary">
+                      <svg class="icon chat-send__icon" aria-hidden="true" focusable="false">
+                        <use href="/assets/icons.svg#send"></use>
+                      </svg>
+                      <span class="chat-send__label" data-i18n="chat.send">Send</span>
                     </button>
                   </div>
                 </div>

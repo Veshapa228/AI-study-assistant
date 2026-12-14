@@ -1538,11 +1538,21 @@ a.nav-link:hover {
 .chat-list__item {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-2xs);
   width: 100%;
-  padding: var(--space-sm) var(--space-md);
+  padding-right: var(--space-2xs);
   border: 1px solid transparent;
   border-radius: var(--radius);
+  background: transparent;
+}
+
+.chat-list__select {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 0;
+  border-radius: inherit;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -1568,13 +1578,31 @@ a.nav-link:hover {
   font-size: var(--text-label-md-size);
 }
 
+/* Just the X: no box of its own, so it sits cleanly inside the item */
 .chat-list__delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
   opacity: 0.55;
 }
 
+.chat-list__delete:hover {
+  background: color-mix(in srgb, var(--color-text) 10%, transparent);
+  color: var(--color-text);
+}
+
 .chat-list__item:hover .chat-list__delete,
-.chat-list__item.is-active .chat-list__delete {
+.chat-list__item.is-active .chat-list__delete,
+.chat-list__delete:focus-visible {
   opacity: 1;
 }
 
@@ -1751,6 +1779,10 @@ a.nav-link:hover {
   margin-left: auto;
 }
 
+.chat-send__icon {
+  display: none;
+}
+
 .chat-composer__web {
   display: inline-flex;
   align-items: center;
@@ -1835,7 +1867,13 @@ a.nav-link:hover {
 
   .chat-sidebar {
     max-height: none;
+    gap: var(--space-xs);
     padding: var(--space-sm) var(--space-md);
+  }
+
+  .chat-sidebar__title {
+    font-size: var(--text-label-lg-size);
+    line-height: var(--text-label-lg-line);
   }
 
   .chat-list {
@@ -1858,10 +1896,15 @@ a.nav-link:hover {
   }
 
   .chat-list__item {
-    max-width: 13rem;
-    padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-md);
+    max-width: 14rem;
+    padding: 0 var(--space-2xs) 0 0;
     border-color: var(--color-border);
     border-radius: var(--radius-full);
+  }
+
+  .chat-list__select {
+    padding: var(--space-xs) var(--space-2xs) var(--space-xs) var(--space-md);
+    font-size: var(--text-label-md-size);
   }
 
   .chat-list__item.is-active {
@@ -1874,22 +1917,123 @@ a.nav-link:hover {
     gap: var(--space-sm);
   }
 
-  /* The subtitle repeats what the page is for; the mistakes disclaimer stays */
+  /* The header's parts join the panel's column so the disclaimer can sit under the composer */
+  .chat-panel__header {
+    display: contents;
+  }
+
+  /* One line: the selected chip above already shows the conversation */
+  .chat-panel__title {
+    overflow: hidden;
+    font-size: var(--text-label-lg-size);
+    line-height: var(--text-label-lg-line);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The subtitle repeats what the page is for; the mistakes disclaimer stays, as a footnote */
   .chat-panel__header > p:not(.chat-disclaimer) {
     display: none;
   }
 
   .chat-panel__header .chat-disclaimer {
-    margin: 0;
+    order: 10;
+    margin: calc(-1 * var(--space-2xs)) 0 0;
     font-size: var(--text-label-sm-size);
+    line-height: var(--text-label-sm-line);
+    text-align: center;
+  }
+
+  .chat-messages {
+    padding-right: 0;
+  }
+
+  .chat-message {
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .chat-message--user {
+    max-width: 85%;
+  }
+
+  /* Composer: the question box with Send beside it, then the web toggle and Clear chat */
+  .chat-composer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'input send'
+      'web clear';
+    align-items: end;
+    column-gap: var(--space-sm);
+    row-gap: var(--space-2xs);
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .chat-composer__actions,
+  .chat-composer__buttons {
+    display: contents;
+  }
+
+  .chat-composer textarea::placeholder {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .chat-composer textarea {
-    min-height: 3rem;
+    grid-area: input;
+    min-height: 44px;
+    max-height: 160px;
+    padding: 10px var(--space-md);
+    border-radius: 22px;
+    resize: none;
   }
 
-  .chat-composer__actions {
-    gap: var(--space-sm);
+  /* Send is a round arrow button; its label stays for screen readers */
+  #chat-send {
+    grid-area: send;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: var(--radius-full);
+  }
+
+  .chat-send__icon {
+    display: block;
+  }
+
+  .chat-send__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .chat-composer__web {
+    grid-area: web;
+    align-self: center;
+    padding-left: var(--space-xs);
+    font-size: var(--text-label-sm-size);
+  }
+
+  /* A quiet text action: it is not the main thing to do here */
+  #chat-clear {
+    grid-area: clear;
+    align-self: center;
+    min-height: 32px;
+    padding: 0 var(--space-xs);
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: var(--text-label-sm-size);
+    box-shadow: none;
+  }
+
+  #chat-clear:hover:not(:disabled) {
+    color: var(--color-text);
   }
 }
 
@@ -3136,7 +3280,9 @@ a.nav-link:hover .icon {
 }
 
 .chat-list__delete {
-  transition: opacity var(--duration-state) var(--ease-state);
+  transition:
+    opacity var(--duration-state) var(--ease-state),
+    background-color var(--duration-state) var(--ease-state);
 }
 
 .status-pill,
