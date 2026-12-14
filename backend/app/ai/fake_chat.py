@@ -7,6 +7,7 @@ import re
 from collections.abc import Iterator
 
 from app.ai.chat import ChatMessage, ChatStream, ChatUsage
+from app.ai.diagram_prompts import DIAGRAM_MARKER
 from app.ai.study_prompts import (
     EXCERPT_END,
     EXCERPT_START,
@@ -62,6 +63,8 @@ class FakeChatClient:
             answer = self._quiz(context)
         elif FLASHCARDS_MARKER in context:
             answer = self._flashcards(context)
+        elif DIAGRAM_MARKER in context:
+            answer = self._diagram()
         else:
             answer = self._rag_chat(context, user)
 
@@ -155,6 +158,24 @@ class FakeChatClient:
             for index in range(count)
         ]
         return json.dumps(items)
+
+    def _diagram(self) -> str:
+        # One node of every kind, so the frontend renderer can be tried offline.
+        diagram = {
+            "title": "How the ideas connect",
+            "nodes": [
+                {"id": "idea", "kind": "concept", "label": "Main idea", "detail": "The topic"},
+                {"id": "rule", "kind": "formula", "latex": "y = x^2", "label": "Rule"},
+                {"id": "shape", "kind": "graph", "fn": "x^2", "domain": [-3, 3], "label": "Shape"},
+                {"id": "note", "kind": "text", "label": "An example from the answer"},
+            ],
+            "edges": [
+                {"from": "idea", "to": "rule", "label": "described by"},
+                {"from": "rule", "to": "shape", "label": "drawn as"},
+                {"from": "idea", "to": "note", "label": "for example"},
+            ],
+        }
+        return json.dumps(diagram)
 
     def _excerpt_snippet(self, context: str) -> str:
         # Study prompts fence excerpts with the same markers as RAG chat (SEC-06).

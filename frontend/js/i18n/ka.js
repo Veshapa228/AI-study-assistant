@@ -296,6 +296,11 @@ export default {
   'chat.copied': 'დაკოპირდა',
   'chat.role.user': 'თქვენ',
   'chat.role.assistant': 'GiLu',
+  'chat.visualize': 'ვიზუალიზაცია',
+  'chat.visualizing': 'დიაგრამა იხატება…',
+  'diagram.defaultTitle': 'როგორ უკავშირდება იდეები ერთმანეთს',
+  'diagram.expand': 'მთელ ეკრანზე',
+  'diagram.connections': 'ამ დიაგრამის კავშირები',
 
   'notes.documentTitle': 'ჩანაწერები — GiLu',
   'notes.title': 'ჩანაწერები',

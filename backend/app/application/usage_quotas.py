@@ -23,7 +23,7 @@ from app.data.models.user import User
 from app.domain.enums import UserRole
 from app.domain.exceptions import UsageQuotaExceededError
 
-CHAT_OPERATIONS = frozenset({"chat", "notes", "quiz", "flashcards", "competition"})
+CHAT_OPERATIONS = frozenset({"chat", "notes", "quiz", "flashcards", "competition", "diagram"})
 EMBED_OPERATIONS = frozenset({"embed"})
 WEB_SEARCH_OPERATION = "web_search"
 

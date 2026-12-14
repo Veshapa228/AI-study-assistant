@@ -5,8 +5,10 @@ import {
   listConversations,
   listMessages,
   streamMessage,
+  visualizeMessage,
 } from '../api/chat.js';
 import { mountAppShell } from '../components/app-shell.js';
+import { diagramSlot } from '../components/diagram.js';
 import { t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
@@ -163,6 +165,23 @@ function fillMessageBody(body, role, content) {
   }
 }
 
+/**
+ * Add the "Visualize" button (or the saved diagram) under an assistant answer.
+ * @param {HTMLElement} bubble
+ * @param {string} conversationId
+ * @param {string} messageId
+ * @param {object|null} [diagram]
+ */
+function addDiagramSlot(bubble, conversationId, messageId, diagram = null) {
+  if (bubble.querySelector('.chat-diagram')) return;
+  const slot = diagramSlot({
+    diagram,
+    load: async () => (await visualizeMessage(conversationId, messageId)).diagram,
+    onError: (error) => showChatError(errorMessage(error)),
+  });
+  bubble.querySelector('.chat-message__body')?.after(slot);
+}
+
 function appendMessage({ role, content, sources = [] }) {
   const body = el('div', { className: 'chat-message__body' });
   fillMessageBody(body, role, content);
@@ -229,11 +248,14 @@ async function selectConversation(conversationId) {
   try {
     const data = await listMessages(conversationId);
     for (const message of data.items) {
-      appendMessage({
+      const bubble = appendMessage({
         role: message.role,
         content: message.content,
         sources: message.sources ?? [],
       });
+      if (message.role === 'assistant') {
+        addDiagramSlot(bubble, conversationId, message.id, message.diagram);
+      }
     }
   } catch (error) {
     showChatError(errorMessage(error));
@@ -337,6 +359,9 @@ async function handleSubmit(event) {
         }
         lastAssistantText = answer;
         setFollowupsVisible(Boolean(answer));
+        if (payload?.message_id && !payload.truncated) {
+          addDiagramSlot(assistantBubble, conversationId, payload.message_id);
+        }
         void loadConversations().then(() => {
           const current = conversations.find((item) => item.id === conversationId);
           if (current) panelTitle.textContent = current.title;

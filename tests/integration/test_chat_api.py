@@ -367,3 +367,76 @@ def test_web_search_toggle_adds_web_sources(user_a: UserClient) -> None:
     messages = history.json()["items"]
     assert messages[0]["web_search_used"] is True
     assert any(source["source_type"] == "web" for source in messages[1]["sources"])
+
+
+def _answered_conversation(client: UserClient) -> tuple[str, str, str]:
+    """A conversation with one question and answer: (conversation id, user id, assistant id)."""
+    conversation_id = client.post("/api/v1/conversations", json={"scope_type": "all"}).json()["id"]
+    assert (
+        client.post(
+            f"/api/v1/conversations/{conversation_id}/messages",
+            json={"content": "What is mitochondria?"},
+        ).status_code
+        == 200
+    )
+    items = client.get(f"/api/v1/conversations/{conversation_id}/messages").json()["items"]
+    by_role = {item["role"]: item["id"] for item in items}
+    return conversation_id, by_role["user"], by_role["assistant"]
+
+
+def _diagram_usage_rows(client: UserClient) -> int:
+    app = client.app
+    assert isinstance(app, FastAPI)
+    with app.state.database.session_factory() as session:
+        count = session.scalar(
+            select(func.count())
+            .select_from(LlmUsage)
+            .where(LlmUsage.user_id == client.user_id, LlmUsage.operation == "diagram")
+        )
+    return int(count or 0)
+
+
+def test_visualize_answer_saves_diagram_once(user_a: UserClient) -> None:
+    conversation_id, _question_id, answer_id = _answered_conversation(user_a)
+    url = f"/api/v1/conversations/{conversation_id}/messages/{answer_id}/diagram"
+
+    first = user_a.post(url)
+    assert first.status_code == 200, first.text
+    diagram = first.json()["diagram"]
+    assert [node["kind"] for node in diagram["nodes"]] == ["concept", "formula", "graph", "text"]
+    assert diagram["edges"][0] == {"from": "idea", "to": "rule", "label": "described by"}
+
+    # Asking again returns the saved diagram without another model call.
+    second = user_a.post(url)
+    assert second.status_code == 200
+    assert second.json()["diagram"] == diagram
+    assert _diagram_usage_rows(user_a) == 1
+
+    items = user_a.get(f"/api/v1/conversations/{conversation_id}/messages").json()["items"]
+    saved = {item["role"]: item["diagram"] for item in items}
+    assert saved == {"user": None, "assistant": diagram}
+
+
+def test_visualize_rejects_user_messages_and_other_users(
+    user_a: UserClient, user_b: UserClient
+) -> None:
+    conversation_id, question_id, answer_id = _answered_conversation(user_a)
+    base = f"/api/v1/conversations/{conversation_id}/messages"
+
+    assert user_a.post(f"{base}/{question_id}/diagram").status_code == 404
+    assert user_a.post(f"{base}/{uuid.uuid4()}/diagram").status_code == 404
+    assert user_b.post(f"{base}/{answer_id}/diagram").status_code == 404
+
+
+def test_unusable_diagram_is_an_error_but_usage_is_kept(
+    user_a: UserClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    conversation_id, _question_id, answer_id = _answered_conversation(user_a)
+    app = user_a.app
+    assert isinstance(app, FastAPI)
+    monkeypatch.setattr(app.state.chat, "_diagram", lambda: '{"nodes": [{"id": "only"}]}')
+
+    response = user_a.post(f"/api/v1/conversations/{conversation_id}/messages/{answer_id}/diagram")
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["details"]["reason"] == "generation_failed"
+    assert _diagram_usage_rows(user_a) == 1

@@ -89,6 +89,28 @@ class MessageRepository:
         rows.reverse()
         return rows
 
+    def get_in_conversation(
+        self, conversation_id: uuid.UUID, message_id: uuid.UUID
+    ) -> Message | None:
+        return self._session.scalars(
+            select(Message).where(
+                Message.id == message_id, Message.conversation_id == conversation_id
+            )
+        ).one_or_none()
+
+    def question_before(self, answer: Message) -> Message | None:
+        """The user message an assistant message answers (both rows share one timestamp)."""
+        return self._session.scalars(
+            select(Message)
+            .where(
+                Message.conversation_id == answer.conversation_id,
+                Message.role == MessageRole.USER.value,
+                Message.created_at <= answer.created_at,
+            )
+            .order_by(Message.created_at.desc(), Message.id.desc())
+            .limit(1)
+        ).one_or_none()
+
     def add(self, message: Message) -> Message:
         self._session.add(message)
         self._session.flush()

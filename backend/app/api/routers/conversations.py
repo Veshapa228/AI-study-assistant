@@ -16,7 +16,7 @@ from app.api.dependencies import CurrentAuthDep, DbSessionDep, SettingsDep
 from app.application.chat import ChatService, CitationView, StreamedAnswer
 from app.application.usage_quotas import UsageQuotaService
 from app.data.models.conversation import Conversation
-from app.domain.exceptions import DomainError
+from app.domain.exceptions import DomainError, ValidationError
 from app.schemas.chat import (
     ConversationCreate,
     ConversationListOut,
@@ -27,6 +27,7 @@ from app.schemas.chat import (
     MessageOut,
     MessageSourceOut,
 )
+from app.schemas.diagram import DiagramOut
 
 logger = logging.getLogger(__name__)
 
@@ -162,11 +163,33 @@ def list_messages(
             content=message.content,
             web_search_used=message.web_search_used,
             created_at=message.created_at,
+            diagram=message.diagram,
             sources=by_message.get(message.id, []),
         )
         for message in messages
     ]
     return MessageListOut(items=items, total=total)
+
+
+@router.post("/{conversation_id}/messages/{message_id}/diagram")
+def visualize_message(
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    auth: CurrentAuthDep,
+    session: DbSessionDep,
+    settings: SettingsDep,
+    request: Request,
+) -> DiagramOut:
+    """Draw (or return the saved) concept diagram for one assistant answer (ADR 0013)."""
+    service = _chat_service(request, session, settings)
+    try:
+        diagram = service.visualize_message(auth.user.id, conversation_id, message_id)
+    except ValidationError:
+        # The model's tokens were spent even though its diagram was unusable: keep the usage row.
+        session.commit()
+        raise
+    session.commit()
+    return DiagramOut(message_id=str(message_id), diagram=diagram)
 
 
 def _sse(event: str, data: dict[str, object]) -> str:

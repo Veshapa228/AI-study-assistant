@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -15,6 +16,7 @@ from sqlalchemy import (
     Text,
     Uuid,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.data.models.base import Base
@@ -91,6 +93,8 @@ class Message(CreatedAtMixin, Base):
     role: Mapped[str] = mapped_column(String(20), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     web_search_used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Concept diagram drawn on request from an assistant answer (ADR 0013); null until then.
+    diagram: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class MessageSource(CreatedAtMixin, Base):

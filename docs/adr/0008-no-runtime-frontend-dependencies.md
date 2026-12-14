@@ -43,3 +43,8 @@ fonts (Noto Sans, Noto Sans Georgian, Source Code Pro; SIL Open Font License) ar
 with a third party, the CSP stays `'self'`-only, and the sprite (~10 KB) is far smaller than the
 multi-megabyte icon font. ESLint and Prettier are development-only tools (`package.json`) and are
 never shipped to the browser.
+
+## Addendum (2026-12-14) — concept diagrams
+
+Diagrams under chat answers follow this ADR: own layout, SVG arrows and expression parser, with
+only the already-vendored KaTeX for formulas. See ADR 0013.
