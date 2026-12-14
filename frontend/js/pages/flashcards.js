@@ -182,6 +182,9 @@ function renderCard() {
   }
   const card = queue[0];
   const position = sessionTotal - queue.length + 1;
+  // Long cards get a wider window and a smaller font instead of a scrollbar.
+  const longest = Math.max(String(card.front).length, String(card.back).length);
+  const size = longest > 420 ? ' flash-review--xlong' : longest > 180 ? ' flash-review--long' : '';
 
   const flip = el(
     'button',
@@ -248,31 +251,37 @@ function renderCard() {
   ]);
 
   panelEl.replaceChildren(
-    el('section', { className: 'flash-review', attrs: { 'aria-label': t('flashcards.title') } }, [
-      el('div', { className: 'flash-review__top' }, [
-        el('span', {
-          className: 'flash-review__count',
-          text: t('flashcards.cardOf', { current: position, total: sessionTotal }),
-        }),
-        el('span', {
-          className: 'flash-review__box',
-          text:
-            card.status === 'known' ? t('flashcards.statusKnown') : t('flashcards.statusUnlearned'),
-        }),
-        el(
-          'button',
-          {
-            className: 'icon-button flash-review__close',
-            attrs: { type: 'button', 'aria-label': t('flashcards.endSession') },
-            on: { click: closeReview },
-          },
-          [icon('close')],
-        ),
-      ]),
-      progressBar(position - 1, sessionTotal),
-      flip,
-      actions,
-    ]),
+    el(
+      'section',
+      { className: `flash-review${size}`, attrs: { 'aria-label': t('flashcards.title') } },
+      [
+        el('div', { className: 'flash-review__top' }, [
+          el('span', {
+            className: 'flash-review__count',
+            text: t('flashcards.cardOf', { current: position, total: sessionTotal }),
+          }),
+          el('span', {
+            className: 'flash-review__box',
+            text:
+              card.status === 'known'
+                ? t('flashcards.statusKnown')
+                : t('flashcards.statusUnlearned'),
+          }),
+          el(
+            'button',
+            {
+              className: 'icon-button flash-review__close',
+              attrs: { type: 'button', 'aria-label': t('flashcards.endSession') },
+              on: { click: closeReview },
+            },
+            [icon('close')],
+          ),
+        ]),
+        progressBar(position - 1, sessionTotal),
+        flip,
+        actions,
+      ],
+    ),
   );
 }
 

@@ -7385,7 +7385,6 @@ body.has-chat-dock .toast-region {
   position: relative;
   display: block;
   width: 100%;
-  min-height: 17rem;
   margin-top: 2.75rem;
   padding: 0;
   border: 0;
@@ -7398,8 +7397,9 @@ body.has-chat-dock .toast-region {
 }
 
 .flashcard__inner {
-  position: absolute;
-  inset: 0;
+  /* Both faces share one grid cell, so the card is as tall as its longer side. */
+  position: relative;
+  display: grid;
   transform-style: preserve-3d;
   transition: transform 650ms cubic-bezier(0.3, 1.25, 0.5, 1);
 }
@@ -7413,8 +7413,9 @@ body.has-chat-dock .toast-region {
 }
 
 .flashcard__face {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  grid-area: 1 / 1;
+  min-height: 17rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -7460,13 +7461,42 @@ body.has-chat-dock .toast-region {
 }
 
 .flashcard__text {
-  max-width: 32rem;
-  max-height: 11rem;
-  overflow-y: auto;
+  max-width: 100%;
   font-size: var(--text-title-lg-size, 1.375rem);
   font-weight: 600;
   line-height: 1.45;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+.flashcard__text .md-math--display {
+  max-width: 100%;
+  margin-block: 0.35rem;
+}
+
+/* Long cards: a wider window and calmer type instead of an inner scrollbar. */
+.flash-review--long {
+  max-width: 50rem;
+}
+
+.flash-review--long .flashcard__text {
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+.flash-review--xlong {
+  max-width: 58rem;
+}
+
+.flash-review--xlong .flashcard__face {
+  padding-inline: var(--space-xl);
+}
+
+.flash-review--xlong .flashcard__text {
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.6;
+  text-align: start;
 }
 
 .flashcard__hint {
