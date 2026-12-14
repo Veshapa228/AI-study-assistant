@@ -34,6 +34,13 @@ const followupsEl = document.getElementById('chat-followups');
 const simplerButton = document.getElementById('chat-simpler');
 const deeperButton = document.getElementById('chat-deeper');
 const copyButton = document.getElementById('chat-copy');
+const mobileTitle = document.getElementById('chat-mobile-title');
+const welcomeEl = document.getElementById('chat-welcome');
+const sidebarEl = document.getElementById('chat-sidebar');
+const scrimEl = document.getElementById('chat-scrim');
+const openListButton = document.getElementById('chat-open-list');
+const closeListButton = document.getElementById('chat-close-list');
+const mobileNewButton = document.getElementById('chat-mobile-new');
 
 /** @type {Array<{id: string, title: string, scope_type: string, updated_at: string}>} */
 let conversations = [];
@@ -42,6 +49,26 @@ let activeId = null;
 let sending = false;
 /** @type {string} */
 let lastAssistantText = '';
+
+/** The conversation's name, in the panel header and in the phone's top bar. */
+function setTitle(text) {
+  panelTitle.textContent = text;
+  if (mobileTitle) mobileTitle.textContent = text;
+}
+
+/** The greeting shows while the conversation has no messages yet. */
+function updateWelcome() {
+  if (welcomeEl) welcomeEl.hidden = messagesEl.childElementCount > 0;
+}
+
+// Phones: the conversation list is a drawer that slides in from the left.
+function setListOpen(open) {
+  if (!sidebarEl) return;
+  sidebarEl.classList.toggle('is-open', open);
+  if (scrimEl) scrimEl.hidden = !open;
+  openListButton?.setAttribute('aria-expanded', String(open));
+  if (open) closeListButton?.focus();
+}
 
 function showChatError(message) {
   chatError.textContent = message;
@@ -205,6 +232,7 @@ function appendMessage({ role, content, sources = [] }) {
     ],
   );
   messagesEl.append(bubble);
+  updateWelcome();
   messagesEl.scrollTop = messagesEl.scrollHeight;
   return bubble;
 }
@@ -234,16 +262,18 @@ async function loadConversations() {
 
 function clearMessages() {
   messagesEl.replaceChildren();
+  updateWelcome();
 }
 
 async function selectConversation(conversationId) {
   if (sending) return;
+  setListOpen(false);
   activeId = conversationId;
   renderConversationList();
   showChatError('');
   clearMessages();
   const conversation = conversations.find((item) => item.id === conversationId);
-  panelTitle.textContent = conversation?.title ?? t('chat.readyTitle');
+  setTitle(conversation?.title ?? t('chat.readyTitle'));
 
   try {
     const data = await listMessages(conversationId);
@@ -271,7 +301,7 @@ async function startNewChat() {
     renderConversationList();
     activeId = conversation.id;
     clearMessages();
-    panelTitle.textContent = conversation.title;
+    setTitle(conversation.title);
     input.focus();
     renderConversationList();
   } catch (error) {
@@ -288,7 +318,7 @@ async function removeConversation(conversationId) {
     if (activeId === conversationId) {
       activeId = null;
       clearMessages();
-      panelTitle.textContent = t('chat.readyTitle');
+      setTitle(t('chat.readyTitle'));
     }
     renderConversationList();
   } catch (error) {
@@ -302,7 +332,7 @@ async function ensureConversation() {
   conversations = [conversation, ...conversations];
   activeId = conversation.id;
   renderConversationList();
-  panelTitle.textContent = conversation.title;
+  setTitle(conversation.title);
   return activeId;
 }
 
@@ -364,7 +394,7 @@ async function handleSubmit(event) {
         }
         void loadConversations().then(() => {
           const current = conversations.find((item) => item.id === conversationId);
-          if (current) panelTitle.textContent = current.title;
+          if (current) setTitle(current.title);
           renderConversationList();
         });
       },
@@ -394,7 +424,21 @@ async function sendPreset(prompt) {
   form.requestSubmit();
 }
 
+openListButton?.addEventListener('click', () => setListOpen(true));
+closeListButton?.addEventListener('click', () => {
+  setListOpen(false);
+  openListButton?.focus();
+});
+scrimEl?.addEventListener('click', () => setListOpen(false));
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && sidebarEl?.classList.contains('is-open')) {
+    setListOpen(false);
+    openListButton?.focus();
+  }
+});
+mobileNewButton?.addEventListener('click', () => newChatButton.click());
 newChatButton.addEventListener('click', () => {
+  setListOpen(false);
   setFollowupsVisible(false);
   lastAssistantText = '';
   void startNewChat();

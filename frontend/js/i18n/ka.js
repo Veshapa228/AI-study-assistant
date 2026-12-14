@@ -274,6 +274,8 @@ export default {
   'chat.title': 'ჩატი',
   'chat.historyTitle': 'საუბრები',
   'chat.newChat': 'ახალი ჩატი',
+  'chat.openList': 'საუბრების ჩვენება',
+  'chat.closeList': 'საუბრების დახურვა',
   'chat.emptyHistory': 'საუბრები ჯერ არ გაქვთ. დაიწყეთ ახალი ჩატი, რომ ჰკითხოთ მასალებზე.',
   'chat.readyTitle': 'ჰკითხეთ სასწავლო მასალებს',
   'chat.readySubtitle': 'პასუხები მხოლოდ თქვენს ატვირთულ დოკუმენტებზეა დაფუძნებული, წყაროებით.',

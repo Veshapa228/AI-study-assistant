@@ -38,9 +38,21 @@
 
         <main id="main" class="page page--chat" tabindex="-1">
           <section class="chat-layout" aria-labelledby="page-title">
-            <aside class="chat-sidebar" aria-labelledby="chat-list-title">
+            <div id="chat-scrim" class="chat-scrim" hidden></div>
+            <aside id="chat-sidebar" class="chat-sidebar" aria-labelledby="chat-list-title">
               <div class="chat-sidebar__header">
                 <h1 id="page-title" class="visually-hidden" data-i18n="chat.title">Chat</h1>
+                <button
+                  type="button"
+                  id="chat-close-list"
+                  class="icon-button chat-sidebar__close"
+                  aria-label="Close conversations"
+                  data-i18n-attr="aria-label:chat.closeList"
+                >
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#close"></use>
+                  </svg>
+                </button>
                 <h2 id="chat-list-title" class="chat-sidebar__title" data-i18n="chat.historyTitle">
                   Conversations
                 </h2>
@@ -68,6 +80,35 @@
             </aside>
 
             <section class="chat-panel" aria-labelledby="chat-panel-title">
+              <div class="chat-mobilebar">
+                <button
+                  type="button"
+                  id="chat-open-list"
+                  class="chat-mobilebar__button"
+                  aria-controls="chat-sidebar"
+                  aria-expanded="false"
+                  aria-label="Show conversations"
+                  data-i18n-attr="aria-label:chat.openList"
+                >
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#menu"></use>
+                  </svg>
+                </button>
+                <p id="chat-mobile-title" class="chat-mobilebar__title" data-i18n="chat.title">
+                  Chat
+                </p>
+                <button
+                  type="button"
+                  id="chat-mobile-new"
+                  class="chat-mobilebar__button"
+                  aria-label="New chat"
+                  data-i18n-attr="aria-label:chat.newChat"
+                >
+                  <svg class="icon" aria-hidden="true" focusable="false">
+                    <use href="/assets/icons.svg#edit"></use>
+                  </svg>
+                </button>
+              </div>
               <div class="chat-panel__header">
                 <h2 id="chat-panel-title" class="chat-panel__title" data-i18n="chat.readyTitle">
                   Ask about your study materials
@@ -80,6 +121,21 @@
                 </p>
               </div>
 
+              <div id="chat-welcome" class="chat-welcome">
+                <img
+                  class="chat-welcome__bird"
+                  src="/assets/logo-mark.png"
+                  alt=""
+                  width="64"
+                  height="64"
+                />
+                <p class="chat-welcome__title" data-i18n="chat.readyTitle">
+                  Ask about your study materials
+                </p>
+                <p class="chat-welcome__text" data-i18n="chat.readySubtitle">
+                  Answers come only from your uploaded documents, with citations.
+                </p>
+              </div>
               <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
 
               <div id="chat-followups" class="chat-followups" hidden>
@@ -112,6 +168,13 @@
                 <div class="chat-composer__actions">
                   <label class="chat-composer__web">
                     <input type="checkbox" id="chat-web-search" name="web_search" />
+                    <svg
+                      class="icon icon--sm chat-composer__web-icon"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="/assets/icons.svg#public"></use>
+                    </svg>
                     <span data-i18n="chat.webSearch">Search the web too</span>
                   </label>
                   <div class="chat-composer__buttons">
