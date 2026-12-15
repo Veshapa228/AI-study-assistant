@@ -8,6 +8,7 @@ import {
   streamMessage,
   visualizeMessage,
 } from '../api/chat.js';
+import { getDocument } from '../api/documents.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { diagramSlot } from '../components/diagram.js';
 import { ATTACHMENT_MAX_BYTES, attachmentView, formatBytes } from '../components/message-parts.js';
@@ -611,6 +612,27 @@ async function startNewChat() {
   }
 }
 
+async function startDocumentChat(documentId) {
+  showChatError('');
+  try {
+    const file = await getDocument(documentId);
+    const conversation = await createConversation({
+      scope_type: 'document',
+      scope_document_id: file.id,
+      title: t('chat.aboutDocument', { name: file.original_filename }).slice(0, 200),
+    });
+    conversations = [conversation, ...conversations.filter((item) => item.id !== conversation.id)];
+    activeId = conversation.id;
+    clearMessages();
+    setTitle(conversation.title);
+    renderConversationList();
+    if (phone.matches) enterFullscreen();
+    input.focus();
+  } catch (error) {
+    showChatError(errorMessage(error));
+  }
+}
+
 async function removeConversation(conversationId) {
   if (sending) return;
   if (!(await confirmAction(t('chat.deleteConfirm'), { confirmLabel: t('common.delete') }))) return;
@@ -838,16 +860,20 @@ input.addEventListener('keydown', (event) => {
 // ?tutor=1&ask=… (from exam prep): tutor mode on and the question ready in a new chat.
 const params = new URLSearchParams(window.location.search);
 const askParam = (params.get('ask') ?? '').slice(0, 2000);
+// ?document=… (from a subject's document list): a new chat that answers only from that file.
+const documentParam = params.get('document');
 if (params.get('tutor') === '1') setTutor(true);
 else if (tutorToggle) setTutor(readTutorSetting());
-if (params.has('tutor') || params.has('ask')) {
+if (params.has('tutor') || params.has('ask') || documentParam) {
   window.history.replaceState(null, '', '/chat.html');
 }
 
 const user = await requireAuth();
 mountAppShell({ activeNav: 'chat', titleKey: 'chat.documentTitle', user });
 await loadConversations();
-if (askParam) {
+if (documentParam) {
+  await startDocumentChat(documentParam);
+} else if (askParam) {
   // A new conversation for the question; the student reads it and presses Send.
   input.value = askParam;
   fitInput();

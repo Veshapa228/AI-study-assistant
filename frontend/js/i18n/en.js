@@ -1290,4 +1290,13 @@ export default {
   'error.reason.photo_not_written': 'Photos can be added to written tasks only.',
   'error.reason.inactive_member': "Some of these people can't be added right now.",
   'error.reason.naec_too_large': 'This test is too large to open here. Open it on naec.ge instead.',
+  'document.chatAbout': 'Chat about {name}',
+  'document.makeNotes': 'Make notes from {name}',
+  'document.makeQuiz': 'Make a quiz from {name}',
+  'document.makeCards': 'Make flashcards from {name}',
+  'chat.aboutDocument': 'About {name}',
+  'notFound.documentTitle': 'Page not found — GiLu',
+  'notFound.title': "This page doesn't exist",
+  'notFound.text': 'The address may be mistyped, or the page has moved.',
+  'notFound.home': 'Go to GiLu',
 };

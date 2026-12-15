@@ -2,7 +2,7 @@ import { requireAuth } from '../api/auth.js';
 import { createDeck, deleteDeck, listDecks, reviewCard, reviewSession } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { shareButton } from '../components/share-dialog.js';
-import { createGenerateDialog } from '../components/generate-dialog.js';
+import { createGenerateDialog, openFromLink } from '../components/generate-dialog.js';
 import { t } from '../i18n/index.js';
 import { renderMathText } from '../utils/math.js';
 import { el, emptyState, icon } from '../utils/dom.js';
@@ -330,6 +330,7 @@ try {
   if (deepLinkId) {
     await startReview(deepLinkId, false);
   }
+  openFromLink(generator);
 } catch (error) {
   showError(errorMessage(error));
 }

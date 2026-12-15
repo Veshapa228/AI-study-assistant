@@ -138,6 +138,11 @@ function statusPill(item) {
 }
 
 function renderSubject() {
+  // After the app shell's own title update (also on a language change), name the subject in
+  // the browser tab.
+  queueMicrotask(() => {
+    document.title = `${subject.name} — GiLu`;
+  });
   titleEl.textContent = subject.name;
   titleEl.removeAttribute('data-i18n');
   breadcrumbCurrent.textContent = subject.name;
@@ -419,9 +424,41 @@ async function startUpload(item) {
 
 // --- Documents -----------------------------------------------------------------------------
 
+// Study tools for a ready document: chat about it, or make notes, a quiz or flashcards from it.
+const STUDY_LINKS = [
+  { key: 'document.chatAbout', iconName: 'forum', page: '/chat.html', generate: false },
+  { key: 'document.makeNotes', iconName: 'description', page: '/notes.html', generate: true },
+  { key: 'document.makeQuiz', iconName: 'quiz', page: '/quizzes.html', generate: true },
+  { key: 'document.makeCards', iconName: 'style', page: '/flashcards.html', generate: true },
+];
+
+function studyHref(link, item) {
+  const params = new URLSearchParams({ document: item.id });
+  if (link.generate) {
+    params.set('generate', '1');
+    params.set('subject', subjectId);
+  }
+  return `${link.page}?${params}`;
+}
+
 function documentActions(item) {
   const name = item.original_filename;
   const actions = el('div', { className: 'data-table__actions' });
+  if (item.status === 'ready') {
+    for (const link of STUDY_LINKS) {
+      const label = t(link.key, { name });
+      actions.append(
+        el(
+          'a',
+          {
+            className: 'icon-button doc-study-link',
+            attrs: { href: studyHref(link, item), 'aria-label': label, title: label },
+          },
+          [icon(link.iconName)],
+        ),
+      );
+    }
+  }
   if (item.status === 'failed') {
     actions.append(
       el(

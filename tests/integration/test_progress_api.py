@@ -140,6 +140,7 @@ def test_progress_summary_continue_and_isolation(user_a: UserClient, user_b: Use
         json={"subject_id": subject_id, "document_id": document_id, "question_count": 3},
     )
     assert quiz.status_code == 201, quiz.text
+    assert quiz.json()["title"] == "Quiz — energy"  # named after the chosen file
     quiz_id = quiz.json()["id"]
     questions = quiz.json()["questions"]
     attempt = user_a.post(f"/api/v1/quizzes/{quiz_id}/attempts")
@@ -165,6 +166,7 @@ def test_progress_summary_continue_and_isolation(user_a: UserClient, user_b: Use
         json={"subject_id": subject_id, "document_id": document_id, "card_count": 4},
     )
     assert deck.status_code == 201, deck.text
+    assert deck.json()["title"] == "Deck — energy"
     deck_id = deck.json()["id"]
     card_id = deck.json()["cards"][0]["id"]
     assert user_a.patch(f"/api/v1/flashcards/{card_id}", json={"known": True}).status_code == 200

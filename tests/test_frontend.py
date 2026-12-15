@@ -53,3 +53,16 @@ def test_files_outside_frontend_cannot_be_read(client: TestClient) -> None:
     for path in ("/../backend/app/main.py", "/%2e%2e/pyproject.toml", "/..%2f.env"):
         response = client.get(path)
         assert response.status_code == 404, path
+
+
+def test_unknown_page_shows_the_friendly_not_found_page(client: TestClient) -> None:
+    response = client.get("/no-such-page.html", headers={"accept": "text/html"})
+
+    assert response.status_code == 404
+    assert response.headers["content-type"].startswith("text/html")
+    assert 'data-i18n="notFound.title"' in response.text
+    assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
+    # Machine requests and API paths keep the JSON error, even when they accept HTML.
+    assert client.get("/no-such-file.js").json()["error"]["code"] == "NOT_FOUND"
+    api = client.get("/api/v1/not-a-real-endpoint", headers={"accept": "text/html"})
+    assert api.json()["error"]["code"] == "NOT_FOUND"

@@ -1290,4 +1290,13 @@ export default {
   'error.reason.photo_not_written': 'ფოტოს დამატება მხოლოდ წერით დავალებებზეა შესაძლებელი.',
   'error.reason.inactive_member': 'ამ ადამიანებიდან ზოგიერთის დამატება ახლა შეუძლებელია.',
   'error.reason.naec_too_large': 'ეს ტესტი აქ გასახსნელად ძალიან დიდია. გახსენი naec.ge-ზე.',
+  'document.chatAbout': 'ჩატი ფაილზე {name}',
+  'document.makeNotes': 'ჩანაწერების შექმნა ფაილიდან {name}',
+  'document.makeQuiz': 'ქვიზის შექმნა ფაილიდან {name}',
+  'document.makeCards': 'ბარათების შექმნა ფაილიდან {name}',
+  'chat.aboutDocument': '{name}',
+  'notFound.documentTitle': 'გვერდი ვერ მოიძებნა — GiLu',
+  'notFound.title': 'ეს გვერდი არ არსებობს',
+  'notFound.text': 'შესაძლოა მისამართი არასწორადაა აკრეფილი, ან გვერდი გადატანილია.',
+  'notFound.home': 'GiLu-ზე გადასვლა',
 };
