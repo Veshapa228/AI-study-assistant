@@ -438,6 +438,7 @@ a.nav-link:hover {
 
 .form-field input,
 .form-field select,
+.form-field textarea,
 .input-row input {
   width: 100%;
   min-height: var(--tap-target);
@@ -454,12 +455,14 @@ a.nav-link:hover {
 
 .form-field input:hover,
 .form-field select:hover,
+.form-field textarea:hover,
 .input-row input:hover {
   border-color: var(--color-border-strong);
 }
 
 .form-field input:focus-visible,
 .form-field select:focus-visible,
+.form-field textarea:focus-visible,
 .input-row input:focus-visible,
 .modal__panel textarea:focus-visible,
 .chat-composer textarea:focus-visible {
@@ -467,6 +470,21 @@ a.nav-link:hover {
   border-color: var(--color-primary);
   background-color: var(--color-surface);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 18%, transparent);
+}
+
+/* Several lines of text (About me and other notes): same look as the one-line fields. */
+.form-field textarea {
+  display: block;
+  min-height: 104px;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-body-md-size);
+  line-height: var(--text-body-md-line);
+  resize: vertical;
+}
+
+.form-field textarea::placeholder {
+  color: var(--color-text-muted);
 }
 
 .form-hint {
@@ -9063,6 +9081,8 @@ select {
 }
 
 .public-profile-card__count {
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
@@ -12699,6 +12719,80 @@ body:has(.topbar--hidden) .ne-bar {
 
 .ne-audio audio {
   width: 100%;
+}
+
+/* Photos of handwritten work under a written answer. */
+.ne-photos {
+  display: grid;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+.ne-photos__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ne-photos__list:empty {
+  display: none;
+}
+
+.ne-photo {
+  position: relative;
+}
+
+.ne-photo a {
+  display: block;
+}
+
+.ne-photo img {
+  display: block;
+  width: 88px;
+  height: 88px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container);
+  object-fit: cover;
+}
+
+.ne-photo__remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.ne-photos__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.ne-photos__hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-label-sm-size);
+}
+
+.ne-photos__error {
+  margin: 0;
+}
+
+.ne-result-row__written .ne-photos__list {
+  margin-top: var(--space-xs);
 }
 
 .ne-sheet {

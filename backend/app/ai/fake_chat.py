@@ -143,10 +143,12 @@ class FakeChatClient:
         answers = json.loads(section(ANSWERS_START, ANSWERS_END))
         graded = []
         for question in questions:
-            text = str(answers.get(str(question["number"]), "")).strip()
-            # Long answers get full marks, short ones half, empty ones none.
+            answer = answers.get(str(question["number"]), {})
+            text = str(answer.get("text", "") if isinstance(answer, dict) else answer).strip()
+            photos = answer.get("photos", []) if isinstance(answer, dict) else []
+            # Photos and long answers get full marks, short ones half, empty ones none.
             points = int(question["points"])
-            earned = points if len(text) >= 20 else (points // 2 if text else 0)
+            earned = points if photos or len(text) >= 20 else (points // 2 if text else 0)
             graded.append(
                 {
                     "number": question["number"],

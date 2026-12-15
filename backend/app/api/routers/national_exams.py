@@ -6,11 +6,12 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Request, Response, status
+from fastapi import APIRouter, File, Form, Query, Request, Response, UploadFile, status
 from pydantic import BaseModel, Field
 
 from app.ai.study_prompts import language_name
-from app.api.dependencies import CurrentAuthDep, DbSessionDep, SettingsDep
+from app.api.dependencies import CurrentAuthDep, DbSessionDep, SettingsDep, StorageDep
+from app.api.routers.documents import _read_upload_streaming
 from app.application.national_exams import (
     PAST_EXAMS,
     SOURCE_PAGES,
@@ -22,6 +23,8 @@ from app.application.national_exams import (
     public_questions,
 )
 from app.data.models.study import NationalExamAttempt
+from app.domain.attachments import ATTACHMENT_MAX_BYTES
+from app.domain.exceptions import NotFoundError
 
 router = APIRouter(prefix="/national-exams", tags=["national-exams"])
 
@@ -94,9 +97,17 @@ class AttemptSummaryOut(BaseModel):
     submitted_at: datetime | None
 
 
+class AnswerPhotoOut(BaseModel):
+    id: str
+    number: str
+    url: str
+
+
 class AttemptOut(AttemptSummaryOut):
     questions: list[dict[str, Any]]
     answers: dict[str, str] | None
+    # Photos of handwritten work for written tasks (served to the owner only).
+    photos: list[AnswerPhotoOut]
     results: list[dict[str, Any]] | None
     # The official files, for reading the test (and, once graded, the answer key).
     test_url: str | None
@@ -142,6 +153,14 @@ def _summary(attempt: NationalExamAttempt) -> AttemptSummaryOut:
     )
 
 
+def _photo_out(attempt: NationalExamAttempt, photo: dict[str, Any]) -> AnswerPhotoOut:
+    return AnswerPhotoOut(
+        id=str(photo["id"]),
+        number=str(photo["number"]),
+        url=f"/api/v1/national-exams/attempts/{attempt.id}/photos/{photo['id']}",
+    )
+
+
 def _attempt_out(attempt: NationalExamAttempt) -> AttemptOut:
     exam = find_past_exam(attempt.exam_id)
     official = attempt.kind == "official"
@@ -150,6 +169,7 @@ def _attempt_out(attempt: NationalExamAttempt) -> AttemptOut:
         **_summary(attempt).model_dump(),
         questions=public_questions(attempt),
         answers=attempt.answers,
+        photos=[_photo_out(attempt, photo) for photo in attempt.photos or []],
         results=attempt.results if graded else None,
         test_url=file_url(exam.test) if official else None,
         audio_url=file_url(exam.audio) if official and exam.audio else None,
@@ -253,16 +273,90 @@ def submit_attempt(
     auth: CurrentAuthDep,
     session: DbSessionDep,
     settings: SettingsDep,
+    storage: StorageDep,
 ) -> AttemptOut:
-    """Grade the answers: choices against the official key, written answers by the AI."""
+    """Grade the answers: choices against the official key, written answers (typed or
+    photographed) by the AI."""
     attempt = _service(request, session, settings).submit(
         auth.user.id,
         attempt_id,
         body.answers,
         feedback_language=language_name(body.language),
+        read_file=storage.read,
     )
     session.commit()
     return _attempt_out(attempt)
+
+
+@router.post("/attempts/{attempt_id}/photos", status_code=status.HTTP_201_CREATED)
+def add_answer_photo(
+    attempt_id: UUID,
+    number: Annotated[str, Form(max_length=10)],
+    file: Annotated[UploadFile, File()],
+    request: Request,
+    auth: CurrentAuthDep,
+    session: DbSessionDep,
+    settings: SettingsDep,
+    storage: StorageDep,
+) -> AnswerPhotoOut:
+    """Add a photo of handwritten work to a written task of an open test."""
+    data = _read_upload_streaming(file, max_bytes=ATTACHMENT_MAX_BYTES)
+    service = _service(request, session, settings)
+    photo = service.add_photo(
+        auth.user.id,
+        attempt_id,
+        number=number,
+        name=file.filename,
+        data=data,
+        save=lambda photo_id, content: storage.save_attachment(
+            user_id=auth.user.id, attachment_id=photo_id, data=content
+        ),
+    )
+    session.commit()
+    return _photo_out(service.get(auth.user.id, attempt_id), photo)
+
+
+@router.get("/attempts/{attempt_id}/photos/{photo_id}")
+def get_answer_photo(
+    attempt_id: UUID,
+    photo_id: UUID,
+    request: Request,
+    auth: CurrentAuthDep,
+    session: DbSessionDep,
+    settings: SettingsDep,
+    storage: StorageDep,
+) -> Response:
+    """A photo of the student's answer, for the student only."""
+    photo = _service(request, session, settings).photo(auth.user.id, attempt_id, photo_id)
+    try:
+        data = storage.read(str(photo["key"]))
+    except FileNotFoundError as exc:
+        raise NotFoundError("Photo not found.") from exc
+    return Response(
+        content=data,
+        media_type=str(photo["content_type"]),
+        headers={
+            "Cache-Control": "private, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+        },
+    )
+
+
+@router.delete("/attempts/{attempt_id}/photos/{photo_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_answer_photo(
+    attempt_id: UUID,
+    photo_id: UUID,
+    request: Request,
+    auth: CurrentAuthDep,
+    session: DbSessionDep,
+    settings: SettingsDep,
+    storage: StorageDep,
+) -> Response:
+    key = _service(request, session, settings).remove_photo(auth.user.id, attempt_id, photo_id)
+    session.commit()
+    storage.delete(key)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.delete("/attempts/{attempt_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -272,7 +366,10 @@ def delete_attempt(
     auth: CurrentAuthDep,
     session: DbSessionDep,
     settings: SettingsDep,
+    storage: StorageDep,
 ) -> Response:
-    _service(request, session, settings).delete(auth.user.id, attempt_id)
+    keys = _service(request, session, settings).delete(auth.user.id, attempt_id)
     session.commit()
+    for key in keys:
+        storage.delete(key)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -36,6 +36,25 @@ export function submitNationalAttempt(attemptId, answers, language) {
   });
 }
 
+/** Add a photo of handwritten work to a written task. */
+export function addNationalPhoto(attemptId, number, file) {
+  const form = new FormData();
+  form.append('number', number);
+  form.append('file', file, file.name || 'answer.jpg');
+  return apiRequest(`/national-exams/attempts/${encodeURIComponent(attemptId)}/photos`, {
+    method: 'POST',
+    body: form,
+    timeoutMs: 120_000,
+  });
+}
+
+export function deleteNationalPhoto(attemptId, photoId) {
+  return apiRequest(
+    `/national-exams/attempts/${encodeURIComponent(attemptId)}/photos/${encodeURIComponent(photoId)}`,
+    { method: 'DELETE' },
+  );
+}
+
 export function deleteNationalAttempt(attemptId) {
   return apiRequest(`/national-exams/attempts/${encodeURIComponent(attemptId)}`, {
     method: 'DELETE',
