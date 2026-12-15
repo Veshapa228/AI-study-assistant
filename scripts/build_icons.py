@@ -43,6 +43,7 @@ ICONS = sorted(
         "reply",
         "expand_less",
         "open_in_full",
+        "close_fullscreen",
         "remove",
         "arrow_back",
         "auto_awesome",
