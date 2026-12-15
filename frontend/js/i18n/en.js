@@ -277,6 +277,8 @@ export default {
   'chat.openList': 'Show conversations',
   'chat.closeList': 'Close conversations',
   'chat.back': 'Back',
+  'chat.fullscreen': 'Full screen',
+  'chat.exitFullscreen': 'Exit full screen',
   'chat.emptyHistory': 'No conversations yet. Start a new chat to ask about your materials.',
   'chat.readyTitle': 'Ask about your study materials',
   'chat.readySubtitle': 'Answers come only from your uploaded documents, with citations.',

@@ -145,13 +145,26 @@
                 </p>
                 <button
                   type="button"
-                  id="chat-mobile-new"
-                  class="chat-mobilebar__button"
-                  aria-label="New chat"
-                  data-i18n-attr="aria-label:chat.newChat"
+                  id="chat-fullscreen-toggle"
+                  class="chat-mobilebar__button chat-fullscreen-toggle"
+                  aria-pressed="false"
+                  aria-label="Full screen"
+                  data-i18n-attr="aria-label:chat.fullscreen;title:chat.fullscreen"
+                  title="Full screen"
                 >
-                  <svg class="icon" aria-hidden="true" focusable="false">
-                    <use href="/assets/icons.svg#edit"></use>
+                  <svg
+                    class="icon chat-fullscreen-toggle__open"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="/assets/icons.svg#open_in_full"></use>
+                  </svg>
+                  <svg
+                    class="icon chat-fullscreen-toggle__close"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="/assets/icons.svg#close_fullscreen"></use>
                   </svg>
                 </button>
               </div>
