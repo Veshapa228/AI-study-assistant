@@ -115,6 +115,12 @@ class OpenAIChatClient:
                                 "provider": "openai",
                                 "model": self._model,
                                 "status_code": response.status_code,
+                                # The OpenAI account's rate or usage limit was reached.
+                                **(
+                                    {"reason": "ai_rate_limited"}
+                                    if response.status_code == 429
+                                    else {}
+                                ),
                             },
                         )
                     for line in response.iter_lines():

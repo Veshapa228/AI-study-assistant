@@ -1272,4 +1272,6 @@ export default {
   'national.dashUnfinished': 'დაუსრულებელი',
   'error.reason.naec_unreadable': 'ამ ტესტის წაკითხვა ვერ მოხერხდა. სცადე სხვა ვარიანტი.',
   'error.reason.already_graded': 'ეს ტესტი უკვე შეფასებულია.',
+  'error.reason.ai_rate_limited':
+    'GiLu-ს ხელოვნურმა ინტელექტმა ამ ეტაპზე გამოყენების ლიმიტს მიაღწია. გთხოვ, სცადე მოგვიანებით.',
 };
