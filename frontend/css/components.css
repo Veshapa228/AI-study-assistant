@@ -12074,13 +12074,20 @@ select {
 }
 
 .national-attempt__score,
+/* "Continue": plain text that gets a darker backing while the card is hovered. */
 .national-attempt__continue {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
   color: var(--color-primary);
+  font-size: var(--text-label-md-size);
+  font-weight: 600;
+  transition: background-color var(--duration-state) var(--ease-state);
 }
 
-.national-attempt__continue {
-  background: var(--color-info-container);
-  color: var(--color-on-info-container);
+.national-attempt:hover .national-attempt__continue,
+.national-attempt:focus-visible .national-attempt__continue {
+  background: color-mix(in srgb, var(--color-text) 10%, transparent);
 }
 
 .national-attempt__score {
@@ -12123,6 +12130,12 @@ select {
   padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-sm);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-background);
+  transition: top 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* On phones the top bar slides away while scrolling down: move up with it. */
+body:has(.topbar--hidden) .ne-bar {
+  top: 0;
 }
 
 .ne-bar--results {

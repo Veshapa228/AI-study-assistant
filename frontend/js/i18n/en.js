@@ -1272,4 +1272,6 @@ export default {
   'national.dashUnfinished': 'Unfinished',
   'error.reason.naec_unreadable': 'This test could not be read. Try another variant.',
   'error.reason.already_graded': 'This test has already been graded.',
+  'error.reason.ai_rate_limited':
+    "GiLu's AI has reached its usage limit for now. Please try again later.",
 };
