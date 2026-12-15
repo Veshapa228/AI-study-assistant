@@ -4,13 +4,14 @@ import {
   deleteConversation,
   listConversations,
   listMessages,
+  renameConversation,
   streamMessage,
   visualizeMessage,
 } from '../api/chat.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { diagramSlot } from '../components/diagram.js';
 import { ATTACHMENT_MAX_BYTES, attachmentView, formatBytes } from '../components/message-parts.js';
-import { t } from '../i18n/index.js';
+import { getLanguage, t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { renderMarkdown } from '../utils/markdown.js';
@@ -28,7 +29,6 @@ const chatError = document.getElementById('chat-error');
 const form = document.getElementById('chat-form');
 const input = document.getElementById('chat-input');
 const sendButton = document.getElementById('chat-send');
-const clearButton = document.getElementById('chat-clear');
 const webSearchToggle = document.getElementById('chat-web-search');
 if (webSearchToggle) webSearchToggle.checked = getPreference('webSearchDefault');
 const followupsEl = document.getElementById('chat-followups');
@@ -47,6 +47,40 @@ const attachButton = document.getElementById('chat-attach');
 const fileInput = document.getElementById('chat-file');
 const attachmentBar = document.getElementById('chat-attachment');
 const phone = window.matchMedia('(max-width: 767px)');
+const searchInput = document.getElementById('chat-search');
+const searchEmpty = document.getElementById('chat-search-empty');
+const tutorToggle = document.getElementById('chat-tutor');
+const tutorBanner = document.getElementById('chat-tutor-banner');
+
+// Tutor mode: GiLu guides with questions and hints instead of giving the answer. Remembered
+// on this device; a link with ?tutor=1 (from exam prep) turns it on.
+const TUTOR_KEY = 'gilu.chatTutor';
+
+function readTutorSetting() {
+  try {
+    return window.localStorage.getItem(TUTOR_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function showTutorState() {
+  const on = Boolean(tutorToggle?.checked);
+  if (tutorBanner) tutorBanner.hidden = !on;
+  input.dataset.i18nAttr = `placeholder:${on ? 'chat.tutorPlaceholder' : 'chat.inputPlaceholder'}`;
+  input.placeholder = t(on ? 'chat.tutorPlaceholder' : 'chat.inputPlaceholder');
+}
+
+function setTutor(on) {
+  if (!tutorToggle) return;
+  tutorToggle.checked = on;
+  try {
+    window.localStorage.setItem(TUTOR_KEY, on ? '1' : '0');
+  } catch {
+    // Private mode: the choice lasts for this page only.
+  }
+  showTutorState();
+}
 
 /** @type {Array<{id: string, title: string, scope_type: string, updated_at: string}>} */
 let conversations = [];
@@ -176,8 +210,8 @@ function setSending(value) {
   if (attachButton) attachButton.disabled = value;
   input.disabled = value;
   newChatButton.disabled = value;
-  if (clearButton) clearButton.disabled = value;
   if (webSearchToggle) webSearchToggle.disabled = value;
+  if (tutorToggle) tutorToggle.disabled = value;
   if (simplerButton) simplerButton.disabled = value;
   if (deeperButton) deeperButton.disabled = value;
   if (copyButton) copyButton.disabled = value;
@@ -187,16 +221,88 @@ function setFollowupsVisible(visible) {
   if (followupsEl) followupsEl.hidden = !visible;
 }
 
+// ---- Conversation list (like ChatGPT's sidebar): date groups, search, a "⋯" menu per chat ----
+
+/** Which group a chat belongs to, by when it was last used. */
+function dateGroup(updatedAt) {
+  const date = new Date(updatedAt);
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const days = Math.floor((startOfToday.getTime() - date.getTime()) / 86_400_000) + 1;
+  if (date >= startOfToday) return { key: 'today', label: t('chat.group.today') };
+  if (days <= 1) return { key: 'yesterday', label: t('chat.group.yesterday') };
+  if (days <= 7) return { key: 'week', label: t('chat.group.week') };
+  if (days <= 30) return { key: 'month', label: t('chat.group.month') };
+  const label = new Intl.DateTimeFormat(getLanguage(), { month: 'long', year: 'numeric' }).format(
+    date,
+  );
+  return { key: `m-${date.getFullYear()}-${date.getMonth()}`, label };
+}
+
+/** The open "⋯" menu, if any: closed by a click elsewhere or Escape. */
+let openMenu = null;
+
+function closeMenu() {
+  if (!openMenu) return;
+  openMenu.menu.remove();
+  openMenu.button.setAttribute('aria-expanded', 'false');
+  openMenu.item.classList.remove('has-menu');
+  openMenu = null;
+}
+
+document.addEventListener('click', (event) => {
+  if (openMenu && !openMenu.item.contains(/** @type {Node} */ (event.target))) closeMenu();
+});
+
+function startRename(item, conversation) {
+  closeMenu();
+  const field = el('input', {
+    className: 'chat-list__rename',
+    attrs: { type: 'text', maxlength: '200', 'aria-label': t('chat.rename') },
+  });
+  field.value = conversation.title;
+  let done = false;
+  const finish = async (save) => {
+    if (done) return;
+    done = true;
+    const title = field.value.trim();
+    if (save && title && title !== conversation.title) {
+      try {
+        const updated = await renameConversation(conversation.id, title);
+        conversation.title = updated.title;
+        if (conversation.id === activeId) setTitle(updated.title);
+      } catch (error) {
+        showListError(errorMessage(error));
+      }
+    }
+    renderConversationList();
+  };
+  field.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      void finish(true);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      void finish(false);
+    }
+  });
+  field.addEventListener('blur', () => void finish(true));
+  item.replaceChildren(field);
+  field.focus();
+  field.select();
+}
+
 function conversationItem(conversation) {
   const isActive = conversation.id === activeId;
-  // Two sibling buttons in one pill: a button inside a button is invalid HTML.
+  // Two sibling buttons in one row: a button inside a button is invalid HTML.
   const select = el(
     'button',
     {
       className: 'chat-list__select',
       attrs: {
         type: 'button',
-        'aria-current': isActive ? 'true' : 'false',
+        'aria-current': isActive ? 'page' : 'false',
         title: conversation.title,
       },
       on: {
@@ -207,33 +313,93 @@ function conversationItem(conversation) {
     },
     [el('span', { className: 'chat-list__item-title', text: conversation.title })],
   );
-  const remove = el(
+  const more = el(
     'button',
     {
-      className: 'chat-list__delete',
+      className: 'chat-list__more',
       attrs: {
         type: 'button',
-        'aria-label': t('chat.delete'),
-        title: t('chat.delete'),
-      },
-      on: {
-        click: () => {
-          void removeConversation(conversation.id);
-        },
+        'aria-label': t('chat.options', { title: conversation.title }),
+        'aria-haspopup': 'menu',
+        'aria-expanded': 'false',
       },
     },
-    [icon('close', 'icon--sm')],
+    [icon('more_horiz', 'icon--sm')],
   );
-  return el('li', { className: `chat-list__item${isActive ? ' is-active' : ''}` }, [
+  const item = el('li', { className: `chat-list__item${isActive ? ' is-active' : ''}` }, [
     select,
-    remove,
+    more,
   ]);
+  more.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (openMenu?.item === item) {
+      closeMenu();
+      return;
+    }
+    closeMenu();
+    const menuItem = (iconName, label, action, danger = false) =>
+      el(
+        'button',
+        {
+          className: `chat-menu__item${danger ? ' is-danger' : ''}`,
+          attrs: { type: 'button', role: 'menuitem' },
+          on: { click: action },
+        },
+        [icon(iconName, 'icon--sm'), el('span', { text: label })],
+      );
+    const menu = el('div', { className: 'chat-menu', attrs: { role: 'menu' } }, [
+      menuItem('edit', t('chat.rename'), () => startRename(item, conversation)),
+      menuItem(
+        'delete',
+        t('common.delete'),
+        () => {
+          closeMenu();
+          void removeConversation(conversation.id);
+        },
+        true,
+      ),
+    ]);
+    item.append(menu);
+    item.classList.add('has-menu');
+    more.setAttribute('aria-expanded', 'true');
+    openMenu = { item, menu, button: more };
+    // Open upwards when the row is near the bottom of the list.
+    const list = listEl.getBoundingClientRect();
+    if (item.getBoundingClientRect().bottom + menu.offsetHeight + 8 > list.bottom) {
+      menu.classList.add('is-up');
+    }
+    menu.querySelector('button')?.focus();
+  });
+  return item;
 }
 
 function renderConversationList() {
+  closeMenu();
+  const query = (searchInput?.value ?? '').trim().toLocaleLowerCase();
+  const shown = query
+    ? conversations.filter((item) => item.title.toLocaleLowerCase().includes(query))
+    : conversations;
   listEmpty.hidden = conversations.length > 0;
-  listEl.hidden = conversations.length === 0;
-  listEl.replaceChildren(...conversations.map(conversationItem));
+  if (searchEmpty) {
+    searchEmpty.hidden = !(conversations.length > 0 && query && shown.length === 0);
+    searchEmpty.textContent = t('chat.searchNone');
+  }
+  listEl.hidden = shown.length === 0;
+  const groups = [];
+  for (const conversation of shown) {
+    const group = dateGroup(conversation.updated_at);
+    const last = groups[groups.length - 1];
+    if (last?.key === group.key) last.items.push(conversation);
+    else groups.push({ ...group, items: [conversation] });
+  }
+  listEl.replaceChildren(
+    ...groups.map((group) =>
+      el('section', { className: 'chat-list__group' }, [
+        el('h3', { className: 'chat-list__heading', text: group.label }),
+        el('ul', { className: 'chat-list__items' }, group.items.map(conversationItem)),
+      ]),
+    ),
+  );
 }
 
 function sourceList(sources) {
@@ -480,10 +646,12 @@ async function handleSubmit(event) {
   let sources = [];
 
   const useWebSearch = Boolean(webSearchToggle?.checked);
+  const useTutor = Boolean(tutorToggle?.checked);
 
   try {
     await streamMessage(conversationId, content, {
       webSearch: useWebSearch,
+      tutor: useTutor,
       file,
       onToken(text) {
         answer += text;
@@ -546,6 +714,12 @@ closeListButton?.addEventListener('click', () => {
 });
 scrimEl?.addEventListener('click', () => setListOpen(false));
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && openMenu) {
+    const button = openMenu.button;
+    closeMenu();
+    button.focus();
+    return;
+  }
   if (event.key === 'Escape' && sidebarEl?.classList.contains('is-open')) {
     setListOpen(false);
     openListButton?.focus();
@@ -570,14 +744,8 @@ newChatButton.addEventListener('click', () => {
   lastAssistantText = '';
   void startNewChat();
 });
-clearButton?.addEventListener('click', () => {
-  if (sending) return;
-  clearMessages();
-  lastAssistantText = '';
-  setFollowupsVisible(false);
-  showChatError('');
-  input.focus();
-});
+searchInput?.addEventListener('input', () => renderConversationList());
+tutorToggle?.addEventListener('change', () => setTutor(tutorToggle.checked));
 simplerButton?.addEventListener('click', () => {
   void sendPreset(t('chat.explainSimpler'));
 });
@@ -598,6 +766,8 @@ copyButton?.addEventListener('click', async () => {
 });
 // Messages are drawn from code (labels, Visualize, sources), so redraw them in the new language.
 document.addEventListener('app:languagechange', () => {
+  renderConversationList();
+  showTutorState();
   if (activeId && !sending) void selectConversation(activeId);
 });
 form.addEventListener('submit', (event) => {
@@ -617,11 +787,26 @@ input.addEventListener('keydown', (event) => {
   }
 });
 
+// ?tutor=1&ask=… (from exam prep): tutor mode on and the question ready in a new chat.
+const params = new URLSearchParams(window.location.search);
+const askParam = (params.get('ask') ?? '').slice(0, 2000);
+if (params.get('tutor') === '1') setTutor(true);
+else if (tutorToggle) setTutor(readTutorSetting());
+if (params.has('tutor') || params.has('ask')) {
+  window.history.replaceState(null, '', '/chat.html');
+}
+
 const user = await requireAuth();
 mountAppShell({ activeNav: 'chat', titleKey: 'chat.documentTitle', user });
 await loadConversations();
-// Desktop opens the latest conversation; phones start on the chat home (greeting and list).
-if (conversations.length > 0 && !phone.matches) {
+if (askParam) {
+  // A new conversation for the question; the student reads it and presses Send.
+  input.value = askParam;
+  fitInput();
+  if (phone.matches) enterFullscreen();
+  input.focus();
+} else if (conversations.length > 0 && !phone.matches) {
+  // Desktop opens the latest conversation; phones start on the chat home (greeting and list).
   await selectConversation(conversations[0].id);
 } else if (!phone.matches) {
   input.focus();

@@ -28,6 +28,7 @@ const NAV_ITEMS = [
   { id: 'notes', href: '/notes.html', icon: 'description' },
   { id: 'quizzes', href: '/quizzes.html', icon: 'quiz' },
   { id: 'flashcards', href: '/flashcards.html', icon: 'style' },
+  { id: 'exams', href: '/exams.html', icon: 'school' },
   { id: 'messages', href: '/messages.html', icon: 'chat', countId: 'messages' },
   { id: 'competitions', href: '/competitions.html', icon: 'emoji_events' },
 ];

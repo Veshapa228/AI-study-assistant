@@ -535,3 +535,21 @@ def test_unsupported_files_are_refused_before_streaming(
     )
     assert response.status_code == 422
     assert not list(uploads_root.rglob("attachments/*"))
+
+
+def test_tutor_mode_guides_instead_of_answering(user_a: UserClient) -> None:
+    _upload_ready_pdf(user_a, text="Photosynthesis turns light energy into chemical energy.")
+    conversation_id = user_a.post("/api/v1/conversations", json={"scope_type": "all"}).json()["id"]
+
+    def reply(body: dict[str, object]) -> str:
+        response = user_a.post(f"/api/v1/conversations/{conversation_id}/messages", json=body)
+        assert response.status_code == 200, response.text
+        return "".join(
+            str(payload["text"])
+            for name, payload in _parse_sse(response.text)
+            if name == "token" and "text" in payload
+        )
+
+    # The fake AI answers in the tutor's voice only when the tutor rule is in the prompt.
+    assert "work it out together" in reply({"content": "What is photosynthesis?", "tutor": True})
+    assert "work it out together" not in reply({"content": "What is photosynthesis?"})

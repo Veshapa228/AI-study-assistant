@@ -3,12 +3,16 @@
 import { requireAuth } from '../api/auth.js';
 import { getProgressSummary, getWeakTopics } from '../api/progress.js';
 import { mountAppShell } from '../components/app-shell.js';
+import { openPhotoStudy } from '../components/photo-study.js';
 import { t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 
 const user = await requireAuth();
 mountAppShell({ activeNav: 'dashboard', titleKey: 'home.documentTitle', user });
+document.getElementById('open-photo-study')?.addEventListener('click', () => {
+  void openPhotoStudy();
+});
 
 const continueCard = document.getElementById('continue-card');
 const continueTitle = document.getElementById('continue-title');

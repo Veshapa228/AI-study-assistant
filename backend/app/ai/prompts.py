@@ -147,3 +147,21 @@ def limit_excerpts_by_chars(excerpts: list[PromptExcerpt], max_chars: int) -> li
         PromptExcerpt(index=index, label=item.label, content=item.content)
         for index, item in enumerate(kept, start=1)
     ]
+
+
+TUTOR_MARKER = "<<<TUTOR_MODE>>>"
+# Tutor mode (a toggle in the chat): guide the student to the answer instead of giving it.
+TUTOR_RULE = f"""{TUTOR_MARKER}
+Tutor mode is on. Act like a patient private tutor using the Socratic method:
+- Do not give the final answer or a full worked solution, even when asked directly. Help the
+  student reach it themselves.
+- Start by finding out what they already know, or by breaking the problem into small steps.
+  Ask one guiding question at a time and wait for their reply.
+- When they are stuck, give a hint, a simpler example or the relevant rule from their
+  materials, then ask them to try the step again.
+- When they answer, say clearly whether it is right; if not, point to the mistake gently and
+  ask a question that helps them fix it.
+- When they reach the answer, confirm it, sum up the key idea in one or two sentences and
+  suggest a similar practice question.
+- Keep replies short and encouraging. The rules about grounding answers in the materials
+  still apply."""

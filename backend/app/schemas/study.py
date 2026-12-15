@@ -75,6 +75,9 @@ class QuizOut(BaseModel):
     question_count: int
     created_at: datetime
     updated_at: datetime
+    # Mock exams (exam prep) only: the exam and the time limit; null for ordinary quizzes.
+    exam_id: uuid.UUID | None = None
+    time_limit_minutes: int | None = None
 
 
 class QuizDetailOut(QuizOut):
@@ -97,7 +100,8 @@ class AttemptOut(BaseModel):
 
 class AttemptAnswerIn(BaseModel):
     question_id: uuid.UUID
-    given_answer: str = Field(min_length=1, max_length=500)
+    # May be empty only in a timed mock exam, for a question left open when time ran out.
+    given_answer: str = Field(max_length=500)
 
 
 class AttemptSubmit(BaseModel):

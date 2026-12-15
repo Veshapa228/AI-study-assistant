@@ -247,3 +247,152 @@ def test_note_translation_is_made_once_and_kept_private(
         user_b.post(f"/api/v1/notes/{note_id}/translate", json={"language": "ka"}).status_code
         == 404
     )
+
+
+PHOTO = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+
+
+def _process_all(client: UserClient) -> None:
+    app = client.app
+    assert isinstance(app, FastAPI)
+    processor = DocumentProcessor(
+        app.state.database.session_factory,
+        app.state.settings,
+        app.state.storage,
+        app.state.embeddings,
+    )
+    for _ in range(20):
+        if not processor.process_next():
+            break
+
+
+def test_photos_become_a_document_that_study_tools_can_use(
+    user_a: UserClient, user_b: UserClient
+) -> None:
+    subject = _create_subject(user_a, f"Photos {uuid.uuid4().hex[:6]}")
+    created = user_a.post(
+        "/api/v1/documents/from-photos",
+        data={"subject_id": subject["id"]},
+        files=[
+            ("files", ("page1.png", PHOTO, "image/png")),
+            ("files", ("page2.jpg", b"\xff\xd8\xff" + b"\x00" * 40, "image/jpeg")),
+        ],
+    )
+    assert created.status_code == 201, created.text
+    document = created.json()
+    assert document["file_type"] == "md"
+    assert document["original_filename"] == "Photo notes (2 photos).md"
+
+    _process_all(user_a)
+    ready = user_a.get(f"/api/v1/documents/{document['id']}").json()
+    assert ready["status"] == "ready"
+
+    note = user_a.post(
+        "/api/v1/notes", json={"subject_id": subject["id"], "document_id": document["id"]}
+    )
+    assert note.status_code == 201, note.text
+
+    # Another user cannot add photos to this subject.
+    foreign = user_b.post(
+        "/api/v1/documents/from-photos",
+        data={"subject_id": subject["id"]},
+        files=[("files", ("page.png", PHOTO, "image/png"))],
+    )
+    assert foreign.status_code == 404
+
+
+def test_photos_must_be_pictures_and_at_most_six(user_a: UserClient) -> None:
+    subject = _create_subject(user_a, f"Photos {uuid.uuid4().hex[:6]}")
+    not_photo = user_a.post(
+        "/api/v1/documents/from-photos",
+        data={"subject_id": subject["id"]},
+        files=[("files", ("notes.pdf", build_pdf("Text"), "application/pdf"))],
+    )
+    assert not_photo.status_code == 422
+    assert not_photo.json()["error"]["details"]["reason"] == "not_a_photo"
+
+    too_many = user_a.post(
+        "/api/v1/documents/from-photos",
+        data={"subject_id": subject["id"]},
+        files=[("files", (f"p{i}.png", PHOTO, "image/png")) for i in range(7)],
+    )
+    assert too_many.status_code == 422
+    assert too_many.json()["error"]["details"]["reason"] == "too_many_photos"
+
+
+def test_exam_prep_mock_exams_history_and_plan(user_a: UserClient, user_b: UserClient) -> None:
+    from datetime import date, timedelta
+
+    subject_id, _document_id = _ready_subject_document(user_a)
+    today = date.today()
+    exam_day = (today + timedelta(days=20)).isoformat()
+    created = user_a.post(
+        f"/api/v1/exams?today={today.isoformat()}",
+        json={"subject_id": subject_id, "title": "Biology final", "exam_date": exam_day},
+    )
+    assert created.status_code == 201, created.text
+    exam = created.json()
+    assert exam["days_left"] == 20
+    assert exam["mock_count"] == 0
+
+    detail = user_a.get(f"/api/v1/exams/{exam['id']}?today={today.isoformat()}").json()
+    assert detail["has_documents"] is True
+    assert [item["kind"] for item in detail["plan"]][0] == "mock_exam"
+
+    mock = user_a.post(f"/api/v1/exams/{exam['id']}/mocks", json={"question_count": 10})
+    assert mock.status_code == 201, mock.text
+    assert mock.json()["time_limit_minutes"] == 15
+    quiz_id = mock.json()["quiz_id"]
+
+    quiz = user_a.get(f"/api/v1/quizzes/{quiz_id}").json()
+    assert quiz["exam_id"] == exam["id"]
+    assert quiz["time_limit_minutes"] == 15
+
+    # Time ran out with only the first question answered: the rest count as wrong.
+    attempt = user_a.post(f"/api/v1/quizzes/{quiz_id}/attempts").json()
+    questions = quiz["questions"]
+    first = questions[0]
+    answers = [{"question_id": first["id"], "given_answer": (first["options"] or ["True"])[0]}]
+    answers += [{"question_id": q["id"], "given_answer": ""} for q in questions[1:]]
+    submitted = user_a.post(
+        f"/api/v1/quizzes/{quiz_id}/attempts/{attempt['id']}/submit", json={"answers": answers}
+    )
+    assert submitted.status_code == 200, submitted.text
+    assert submitted.json()["attempt"]["score"] <= 1
+
+    detail = user_a.get(f"/api/v1/exams/{exam['id']}?today={today.isoformat()}").json()
+    assert len(detail["mocks"]) == 1
+    assert detail["mocks"][0]["attempts"] == 1
+    assert len(detail["history"]) == 1
+    assert detail["weak_topics"]
+    kinds = [item["kind"] for item in detail["plan"]]
+    assert "mock_exam" not in kinds  # just taken one
+    assert "weak_topic" in kinds
+
+    assert user_b.get(f"/api/v1/exams/{exam['id']}").status_code == 404
+    assert (
+        user_b.post(f"/api/v1/exams/{exam['id']}/mocks", json={"question_count": 10}).status_code
+        == 404
+    )
+    past = user_a.post(
+        "/api/v1/exams",
+        json={"subject_id": subject_id, "title": "Old", "exam_date": "2020-01-01"},
+    )
+    assert past.status_code == 422
+
+    assert user_a.delete(f"/api/v1/exams/{exam['id']}").status_code == 204
+    assert user_a.get(f"/api/v1/quizzes/{quiz_id}").status_code == 404
+
+
+def test_ordinary_quizzes_still_need_every_answer(user_a: UserClient) -> None:
+    subject_id, document_id = _ready_subject_document(user_a)
+    quiz = user_a.post(
+        "/api/v1/quizzes",
+        json={"subject_id": subject_id, "document_id": document_id, "question_count": 3},
+    ).json()
+    attempt = user_a.post(f"/api/v1/quizzes/{quiz['id']}/attempts").json()
+    blank = [{"question_id": q["id"], "given_answer": ""} for q in quiz["questions"]]
+    response = user_a.post(
+        f"/api/v1/quizzes/{quiz['id']}/attempts/{attempt['id']}/submit", json={"answers": blank}
+    )
+    assert response.status_code == 422

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -109,6 +110,37 @@ class Quiz(TimestampMixin, Base):
     subject_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
     document_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
+    # Mock exams (exam prep): the exam they belong to and their time limit; null otherwise.
+    exam_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("exams.id", ondelete="CASCADE"), index=True
+    )
+    time_limit_minutes: Mapped[int | None] = mapped_column(Integer)
+
+
+class Exam(TimestampMixin, Base):
+    """An exam the student is preparing for: its date and the subject that holds its material."""
+
+    __tablename__ = "exams"
+    __table_args__ = (
+        Index("ix_exams_subject_id", "subject_id"),
+        ForeignKeyConstraint(
+            ["subject_id", "user_id"],
+            ["subjects.id", "subjects.user_id"],
+            ondelete="CASCADE",
+            name="fk_exams_subject_user",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    subject_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    title: Mapped[str] = mapped_column(String(120), nullable=False)
+    exam_date: Mapped[date] = mapped_column(Date, nullable=False)
+    # What the exam covers, in the student's words; used for mock exams when the subject has
+    # no ready documents.
+    topics: Mapped[str | None] = mapped_column(String(500))
 
 
 class QuizQuestion(CreatedAtMixin, Base):

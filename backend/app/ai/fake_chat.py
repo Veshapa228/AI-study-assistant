@@ -15,6 +15,7 @@ from app.ai.study_prompts import (
     NOTE_END,
     NOTE_START,
     NOTES_MARKER,
+    PHOTO_MARKER,
     QUIZ_MARKER,
     TRANSLATE_MARKER,
 )
@@ -60,7 +61,22 @@ class FakeChatClient:
         # Fake study prompts and RAG may split static + context across system messages.
         context = "\n\n".join(m.content for m in messages if m.role == "system")
 
-        if TRANSLATE_MARKER in context:
+        from app.ai.prompts import TUTOR_MARKER
+
+        if TUTOR_MARKER in context:
+            answer = (
+                "Let's work it out together. What do you already know about this? "
+                "Hint: start from the definition in your notes. What is the first step?"
+            )
+        elif PHOTO_MARKER in context:
+            pages = sum(len(m.images) for m in messages)
+            answer = (
+                f"# Photo notes ({pages} photos)\n\n## Photosynthesis\n\n"
+                "Plants use chlorophyll to turn light energy into chemical energy (ATP). "
+                "The light reactions happen in the thylakoids; the Calvin cycle fixes carbon "
+                "dioxide in the stroma.\n\n$$6CO_2 + 6H_2O \\to C_6H_{12}O_6 + 6O_2$$\n"
+            )
+        elif TRANSLATE_MARKER in context:
             body = user.split(NOTE_START, 1)[-1].split(NOTE_END, 1)[0].strip()
             language = "Georgian" if "into Georgian" in context else "English"
             answer = f"[{language}] {body}"

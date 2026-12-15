@@ -43,7 +43,7 @@ class DocumentResponse(BaseModel):
     id: UUID
     subject_id: UUID
     original_filename: str
-    file_type: Literal["pdf", "docx", "pptx"]
+    file_type: Literal["pdf", "docx", "pptx", "md"]
     size_bytes: int
     status: Literal["pending", "processing", "ready", "failed"]
     error_code: str | None

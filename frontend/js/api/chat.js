@@ -68,11 +68,20 @@ export function visualizeMessage(conversationId, messageId) {
  * Stream an assistant reply via Server-Sent Events (FR-CHAT-6).
  * @param {string} conversationId
  * @param {string} content
- * @param {StreamHandlers & {webSearch?: boolean}} [handlers]
+ * @param {StreamHandlers & {webSearch?: boolean, tutor?: boolean}} [handlers]
  * @returns {Promise<void>}
  */
 export async function streamMessage(conversationId, content, handlers = {}) {
-  const { onToken, onSources, onDone, onError, signal, webSearch = false, file = null } = handlers;
+  const {
+    onToken,
+    onSources,
+    onDone,
+    onError,
+    signal,
+    webSearch = false,
+    tutor = false,
+    file = null,
+  } = handlers;
   const headers = { Accept: 'text/event-stream' };
   // A picture or file goes as a form upload; plain questions as JSON.
   let body;
@@ -80,10 +89,11 @@ export async function streamMessage(conversationId, content, handlers = {}) {
     body = new FormData();
     body.append('content', content);
     body.append('web_search', webSearch ? 'true' : 'false');
+    body.append('tutor', tutor ? 'true' : 'false');
     body.append('file', file);
   } else {
     headers['Content-Type'] = 'application/json';
-    body = JSON.stringify({ content, web_search: Boolean(webSearch) });
+    body = JSON.stringify({ content, web_search: Boolean(webSearch), tutor: Boolean(tutor) });
   }
   const csrf = readCsrfToken();
   if (csrf) headers['X-CSRF-Token'] = csrf;
