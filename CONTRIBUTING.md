@@ -9,8 +9,8 @@ recorded in `docs/` (and `docs/adr/`) so both developers stay aligned.
 Install Git, Docker Desktop, [uv](https://docs.astral.sh/uv/) and Node.js 22.13 or newer, then:
 
 ```powershell
-git clone https://github.com/Veshapa228/AI-study-assistant.git
-cd AI-study-assistant
+git clone https://github.com/Veshapa228/GiLu-AI-study-assistant.git
+cd GiLu-AI-study-assistant
 uv sync                                   # Python 3.12 virtual environment with all dependencies
 npm ci                                    # ESLint and Prettier, exactly as locked
 uv run pre-commit install                 # run the checks automatically before each commit
