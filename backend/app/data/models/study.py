@@ -334,3 +334,49 @@ class StudyEvent(CreatedAtMixin, Base):
     resource_type: Mapped[str | None] = mapped_column(String(40))
     resource_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     resource_title: Mapped[str | None] = mapped_column(String(200))
+
+
+class NationalExamPaper(CreatedAtMixin, Base):
+    """A Georgian national exam test read once from naec.ge, for answer sheets and grading.
+
+    The texts are used on the server only and never sent to students: students see the test on
+    naec.ge. ``sheet`` holds the tasks, their points and the multiple-choice key.
+    """
+
+    __tablename__ = "national_exam_papers"
+
+    exam_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    test_text: Mapped[str] = mapped_column(Text, nullable=False)
+    key_text: Mapped[str] = mapped_column(Text, nullable=False)
+    sheet: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+
+
+class NationalExamAttempt(TimestampMixin, Base):
+    """A student's go at a national exam test: the official one, or a similar generated one."""
+
+    __tablename__ = "national_exam_attempts"
+    __table_args__ = (
+        Index("ix_national_exam_attempts_user_created", "user_id", "created_at"),
+        CheckConstraint("kind IN ('official', 'generated')", name="kind_values"),
+        CheckConstraint("status IN ('in_progress', 'graded')", name="status_values"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    exam_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    subject: Mapped[str] = mapped_column(String(40), nullable=False)
+    variant: Mapped[str] = mapped_column(String(20), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="in_progress")
+    # The tasks: number, points, kind, options; for generated tests also text, answer, rubric.
+    questions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    time_limit_minutes: Mapped[int | None] = mapped_column(Integer)
+    answers: Mapped[dict[str, str] | None] = mapped_column(JSONB)
+    # Per task: number, earned, points, feedback, correct answer.
+    results: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
+    score: Mapped[int | None] = mapped_column(Integer)
+    max_score: Mapped[int] = mapped_column(Integer, nullable=False)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

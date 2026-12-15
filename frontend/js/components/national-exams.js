@@ -1,163 +1,37 @@
-// The Georgian national exams section of Exam prep: the tests of the last two years by subject,
-// with links to the test, answer key and listening audio on naec.ge (the tests belong to NAEC,
-// so GiLu links to them instead of copying them), and "Practise", which loads a test privately
-// into one of the student's own subjects.
+// The Georgian national exams section of Exam prep: pick a subject, a year and a test, then take
+// the real test (it opens from naec.ge beside GiLu's answer sheet) or a similar one the AI
+// writes. Both are graded in GiLu and kept apart from the student's subjects.
 
-import { createSubject, listSubjects } from '../api/documents.js';
-import { importPastExam, listPastExams } from '../api/national-exams.js';
+import { listNationalAttempts, listPastExams, startNationalExam } from '../api/national-exams.js';
 import { t } from '../i18n/index.js';
 import { el, icon, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
+import {
+  attemptHref,
+  attemptTitle,
+  subjectHue,
+  subjectInitials,
+  subjectName,
+  variantLabel,
+} from './national-labels.js';
 
-const NEW_SUBJECT = '__new__';
-const ROMAN = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
-
-function variantLabel(variant) {
-  if (ROMAN[variant]) return t('national.variant', { number: ROMAN[variant] });
-  return t(`national.variant.${variant}`);
-}
-
-function subjectName(key) {
-  return t(`national.subject.${key}`);
-}
-
-function externalLink(href, iconName, label, extraClass = '') {
+function badge(subject, extraClass = '') {
   return el(
-    'a',
+    'span',
     {
-      className: `button button--secondary button--sm national__link ${extraClass}`.trim(),
-      attrs: { href, target: '_blank', rel: 'noopener noreferrer' },
+      className: `national-badge ${extraClass}`.trim(),
+      attrs: { 'aria-hidden': 'true' },
+      style: { '--subject-hue': subjectHue(subject) },
     },
-    [icon(iconName, 'icon--sm'), el('span', { text: label })],
+    [subjectInitials(subject)],
   );
 }
 
-function createPractiseDialog() {
-  let current = null;
-  let busy = false;
-  const title = el('h2', { attrs: { id: 'national-dialog-title' } });
-  const intro = el('p', { className: 'text-body-sm text-muted' });
-  const label = el('label', { attrs: { for: 'national-subject' } });
-  const select = el('select', { attrs: { id: 'national-subject' } });
-  const errorText = el('p', { className: 'form-error', attrs: { role: 'alert' } });
-  errorText.hidden = true;
-  const done = el('div', { className: 'national-done' });
-  done.hidden = true;
-  const submit = el('button', { className: 'button button--primary', attrs: { type: 'submit' } });
-  const cancel = el('button', {
-    className: 'button button--secondary',
-    attrs: { type: 'button' },
-    on: { click: () => dialog.close() },
-  });
-  const fields = el('div', { className: 'form-field' }, [label, select]);
-  const actions = el('div', { className: 'form-actions' }, [submit, cancel]);
-  const form = el('form', { className: 'modal__panel', attrs: { novalidate: '' } }, [
-    el('div', { className: 'generate-dialog__heading' }, [title]),
-    intro,
-    fields,
-    errorText,
-    done,
-    actions,
+function step(number, title) {
+  return el('h3', { className: 'national__step' }, [
+    el('span', { className: 'national__step-number', text: String(number) }),
+    el('span', { text: title }),
   ]);
-  const dialog = el(
-    'dialog',
-    { className: 'modal generate-dialog', attrs: { 'aria-labelledby': 'national-dialog-title' } },
-    [form],
-  );
-  document.body.append(dialog);
-  dialog.addEventListener('cancel', (event) => {
-    if (busy) event.preventDefault();
-  });
-
-  const fail = (message) => {
-    errorText.textContent = message;
-    errorText.hidden = !message;
-  };
-
-  const fileTitle = (exam) =>
-    `${t('national.fileTitle', { year: exam.year, subject: subjectName(exam.subject) })} — ${variantLabel(exam.variant)}`;
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (busy || !current) return;
-    fail('');
-    busy = true;
-    setBusy(submit, true);
-    try {
-      let subjectId = select.value;
-      let subjectLabel = select.selectedOptions[0]?.textContent ?? '';
-      if (subjectId === NEW_SUBJECT) {
-        const created = await createSubject(subjectName(current.subject));
-        subjectId = created.id;
-        subjectLabel = created.name;
-      }
-      await importPastExam(current.id, subjectId, fileTitle(current));
-      fields.hidden = true;
-      submit.hidden = true;
-      cancel.textContent = t('national.close');
-      done.replaceChildren(
-        el('p', { className: 'national-done__text' }, [
-          icon('check_circle', 'icon--sm'),
-          el('span', { text: t('national.loaded', { subject: subjectLabel }) }),
-        ]),
-        el(
-          'a',
-          {
-            className: 'button button--primary',
-            attrs: { href: `/subject.html?id=${encodeURIComponent(subjectId)}` },
-          },
-          [t('national.openSubject')],
-        ),
-      );
-      done.hidden = false;
-    } catch (error) {
-      fail(errorMessage(error));
-    } finally {
-      busy = false;
-      setBusy(submit, false);
-    }
-  });
-
-  return {
-    async open(exam) {
-      current = exam;
-      fail('');
-      done.hidden = true;
-      fields.hidden = false;
-      submit.hidden = false;
-      title.textContent = t('national.practiseTitle', {
-        subject: subjectName(exam.subject),
-        year: exam.year,
-      });
-      intro.textContent = t('national.practiseIntro');
-      label.textContent = t('national.chooseSubject');
-      submit.textContent = t('national.load');
-      cancel.textContent = t('common.cancel');
-      const name = subjectName(exam.subject);
-      select.replaceChildren(
-        el('option', {
-          attrs: { value: NEW_SUBJECT },
-          text: t('national.newSubject', { name }),
-        }),
-      );
-      dialog.showModal();
-      try {
-        const data = await listSubjects();
-        const items = data.items ?? data;
-        const same = items.find(
-          (subject) => subject.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase(),
-        );
-        select.append(
-          ...items.map((subject) =>
-            el('option', { attrs: { value: subject.id }, text: subject.name }),
-          ),
-        );
-        if (same) select.value = same.id;
-      } catch (error) {
-        fail(errorMessage(error));
-      }
-    },
-  };
 }
 
 /**
@@ -166,126 +40,229 @@ function createPractiseDialog() {
  */
 export function mountNationalExams(container) {
   let catalog = null;
+  let attempts = [];
+  let subject = null;
   let year = null;
-  const open = new Set();
-  const practise = createPractiseDialog();
+  let starting = false;
   const status = el('p', { className: 'text-body-sm text-muted', attrs: { role: 'status' } });
+  const startError = el('p', { className: 'form-error', attrs: { role: 'alert' } });
+  startError.hidden = true;
+
+  const start = async (button, exam, kind) => {
+    if (starting) return;
+    starting = true;
+    startError.hidden = true;
+    setBusy(button, true);
+    const label = button.querySelector('span');
+    const before = label.textContent;
+    label.textContent = t(kind === 'official' ? 'national.preparing' : 'national.writing');
+    try {
+      const attempt = await startNationalExam(exam.id, kind);
+      window.location.href = attemptHref(attempt);
+    } catch (error) {
+      startError.textContent = errorMessage(error);
+      startError.hidden = false;
+      label.textContent = before;
+      setBusy(button, false);
+      starting = false;
+    }
+  };
+
+  const yourTests = () => {
+    if (!attempts.length) return null;
+    return el('div', { className: 'national__mine' }, [
+      el('h3', { className: 'national__mine-title', text: t('national.yourTests') }),
+      el(
+        'ul',
+        { className: 'national__mine-list' },
+        attempts.slice(0, 8).map((attempt) =>
+          el('li', {}, [
+            el('a', { className: 'national-attempt', attrs: { href: attemptHref(attempt) } }, [
+              badge(attempt.subject, 'national-badge--sm'),
+              el('span', { className: 'national-attempt__body' }, [
+                el('span', { className: 'national-attempt__title', text: attemptTitle(attempt) }),
+                el('span', {
+                  className: 'national-attempt__meta',
+                  text: t(
+                    attempt.kind === 'official' ? 'national.kindReal' : 'national.kindSimilar',
+                  ),
+                }),
+              ]),
+              attempt.status === 'graded'
+                ? el('span', {
+                    className: `national-attempt__score ${scoreClass(attempt.percent)}`,
+                    text: `${attempt.percent}%`,
+                  })
+                : el('span', {
+                    className: 'national-attempt__continue',
+                    text: t('national.continue'),
+                  }),
+            ]),
+          ]),
+        ),
+      ),
+    ]);
+  };
+
+  const subjectGrid = (items) =>
+    el(
+      'div',
+      { className: 'national__subjects', attrs: { role: 'list' } },
+      catalog.subjects
+        .filter((key) => items.some((item) => item.subject === key))
+        .map((key) => {
+          const count = items.filter((item) => item.subject === key).length;
+          return el(
+            'button',
+            {
+              className: `national-subject${key === subject ? ' is-selected' : ''}`,
+              attrs: { type: 'button', role: 'listitem', 'aria-pressed': String(key === subject) },
+              on: {
+                click: () => {
+                  subject = subject === key ? null : key;
+                  render();
+                  if (subject) {
+                    container
+                      .querySelector('.national__tests-panel')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                  }
+                },
+              },
+            },
+            [
+              badge(key),
+              el('span', { className: 'national-subject__name', text: subjectName(key) }),
+              el('span', {
+                className: 'national-subject__count',
+                text: t('national.testCount', { count }),
+              }),
+            ],
+          );
+        }),
+    );
+
+  const testsPanel = (items) => {
+    const years = [...new Set(items.map((item) => item.year))].sort((a, b) => b - a);
+    if (!years.includes(year)) year = years[0];
+    const exams = items.filter((item) => item.subject === subject && item.year === year);
+    return el('div', { className: 'national__tests-panel' }, [
+      el('div', { className: 'national__panel-head' }, [
+        step(2, t('national.stepYear')),
+        el(
+          'div',
+          {
+            className: 'national__years',
+            attrs: { role: 'radiogroup', 'aria-label': t('national.year') },
+          },
+          years.map((value) =>
+            el(
+              'button',
+              {
+                className: `national__year${value === year ? ' is-active' : ''}`,
+                attrs: { type: 'button', role: 'radio', 'aria-checked': String(value === year) },
+                on: {
+                  click: () => {
+                    year = value;
+                    render();
+                  },
+                },
+              },
+              [String(value)],
+            ),
+          ),
+        ),
+      ]),
+      step(3, t('national.stepTest')),
+      el(
+        'ul',
+        { className: 'national__variants' },
+        exams.map((exam) => {
+          const real = el(
+            'button',
+            { className: 'button button--primary', attrs: { type: 'button' } },
+            [icon('timer', 'icon--sm'), el('span', { text: t('national.takeReal') })],
+          );
+          real.addEventListener('click', () => void start(real, exam, 'official'));
+          const similar = el(
+            'button',
+            { className: 'button button--secondary', attrs: { type: 'button' } },
+            [icon('auto_awesome', 'icon--sm'), el('span', { text: t('national.makeSimilar') })],
+          );
+          similar.addEventListener('click', () => void start(similar, exam, 'generated'));
+          return el('li', { className: 'national-variant' }, [
+            el('div', { className: 'national-variant__head' }, [
+              el('strong', { text: variantLabel(exam.variant) }),
+              el('span', { className: 'national-variant__meta' }, [
+                `${subjectName(exam.subject)} · ${exam.year}`,
+                exam.has_audio ? icon('headphones', 'icon--sm') : null,
+              ]),
+            ]),
+            el('div', { className: 'national-variant__actions' }, [real, similar]),
+          ]);
+        }),
+      ),
+      startError,
+      el('p', { className: 'national__hint', text: t('national.startHint') }),
+    ]);
+  };
 
   const render = () => {
     if (!catalog) {
       container.replaceChildren(status);
       return;
     }
-    const years = [...new Set(catalog.items.map((item) => item.year))].sort((a, b) => b - a);
-    year = year ?? years[0];
-    const source = catalog.sources.find((item) => item.year === year);
-    const yearTabs = el(
-      'div',
-      {
-        className: 'national__years',
-        attrs: { role: 'tablist', 'aria-label': t('national.year') },
-      },
-      years.map((value) =>
-        el(
-          'button',
-          {
-            className: `national__year${value === year ? ' is-active' : ''}`,
-            attrs: { type: 'button', role: 'tab', 'aria-selected': String(value === year) },
-            on: {
-              click: () => {
-                year = value;
-                render();
-              },
-            },
-          },
-          [String(value)],
-        ),
-      ),
-    );
-    const items = catalog.items.filter((item) => item.year === year);
-    const subjects = catalog.subjects.filter((key) => items.some((item) => item.subject === key));
-    const cards = subjects.map((key) => {
-      const exams = items.filter((item) => item.subject === key);
-      const details = el('details', { className: 'national__subject' }, [
-        el('summary', { className: 'national__summary' }, [
-          el('span', { className: 'national__name', text: subjectName(key) }),
-          el('span', {
-            className: 'national__count',
-            text: t('national.testCount', { count: exams.length }),
-          }),
-          icon('expand_more', 'national__chevron'),
-        ]),
-        el(
-          'ul',
-          { className: 'national__tests' },
-          exams.map((exam) =>
-            el('li', { className: 'national__test' }, [
-              el('strong', { className: 'national__variant', text: variantLabel(exam.variant) }),
-              el('div', { className: 'national__actions' }, [
-                externalLink(exam.test_url, 'description', t('national.test')),
-                exam.key_url ? externalLink(exam.key_url, 'fact_check', t('national.key')) : null,
-                exam.audio_url
-                  ? externalLink(exam.audio_url, 'headphones', t('national.audio'))
-                  : null,
-                el(
-                  'button',
-                  {
-                    className: 'button button--primary button--sm',
-                    attrs: { type: 'button' },
-                    on: { click: () => void practise.open(exam) },
-                  },
-                  [icon('school', 'icon--sm'), el('span', { text: t('national.practise') })],
-                ),
-              ]),
-            ]),
-          ),
-        ),
-      ]);
-      details.open = open.has(key);
-      details.addEventListener('toggle', () => {
-        if (details.open) open.add(key);
-        else open.delete(key);
-      });
-      return details;
-    });
+    const items = catalog.items;
+    const source = catalog.sources[0];
     container.replaceChildren(
-      el('div', { className: 'national__head' }, [
-        el('span', { className: 'national__badge', attrs: { 'aria-hidden': 'true' } }, [
-          icon('emoji_events'),
+      ...[
+        el('div', { className: 'national__head' }, [
+          el('span', { className: 'national__icon', attrs: { 'aria-hidden': 'true' } }, [
+            icon('emoji_events'),
+          ]),
+          el('div', {}, [
+            el('h2', {
+              className: 'national__title',
+              text: t('national.title'),
+              attrs: { id: 'national-title' },
+            }),
+            el('p', { className: 'national__subtitle', text: t('national.subtitle') }),
+          ]),
         ]),
-        el('div', {}, [
-          el('h2', {
-            className: 'national__title',
-            text: t('national.title'),
-            attrs: { id: 'national-title' },
-          }),
-          el('p', { className: 'text-body-sm text-muted', text: t('national.subtitle') }),
+        yourTests(),
+        step(1, t('national.stepSubject')),
+        subjectGrid(items),
+        subject ? testsPanel(items) : null,
+        el('p', { className: 'national__note' }, [
+          el('span', { text: t('national.note') }),
+          ' ',
+          source
+            ? el('a', {
+                text: t('national.sourceLink'),
+                attrs: { href: 'https://naec.ge', target: '_blank', rel: 'noopener noreferrer' },
+              })
+            : null,
         ]),
-      ]),
-      yearTabs,
-      el('div', { className: 'national__list' }, cards),
-      el('p', { className: 'national__note' }, [
-        el('span', { text: t('national.note') }),
-        ' ',
-        source
-          ? el('a', {
-              text: t('national.source', { year }),
-              attrs: { href: source.url, target: '_blank', rel: 'noopener noreferrer' },
-            })
-          : null,
-      ]),
+      ].filter(Boolean),
     );
   };
 
   status.textContent = t('common.loading');
   render();
-  listPastExams()
-    .then((data) => {
+  Promise.all([listPastExams(), listNationalAttempts(20).catch(() => ({ items: [] }))])
+    .then(([data, mine]) => {
       catalog = data;
+      attempts = mine.items;
       render();
     })
     .catch((error) => {
       status.textContent = errorMessage(error);
     });
   document.addEventListener('app:languagechange', render);
+}
+
+export function scoreClass(value) {
+  if (value === null || value === undefined) return '';
+  if (value >= 75) return 'is-good';
+  if (value >= 50) return 'is-ok';
+  return 'is-low';
 }

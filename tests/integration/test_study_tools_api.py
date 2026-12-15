@@ -398,42 +398,76 @@ def test_ordinary_quizzes_still_need_every_answer(user_a: UserClient) -> None:
     assert response.status_code == 422
 
 
-def test_national_exam_tests_are_linked_and_load_privately(
+def test_national_exam_tests_are_taken_and_graded(
     user_a: UserClient, user_b: UserClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.application import national_exams
 
     catalog = user_a.get("/api/v1/national-exams").json()
     assert {item["year"] for item in catalog["items"]} == {2025, 2026}
-    math = next(item for item in catalog["items"] if item["id"] == "2026-math-1")
-    assert math["test_url"].startswith("https://naec.ge/uploads/postData/")
-    assert math["key_url"]
+    assert "key_url" not in catalog["items"][0]  # the key only shows after grading
 
     fetched: list[str] = []
 
     def fake_download(url: str, *, max_bytes: int) -> bytes:
         fetched.append(url)
-        return build_pdf(f"National exam mathematics {uuid.uuid4().hex}")
+        return build_pdf("Mathematics national exam task text. " * 20)
 
     monkeypatch.setattr(national_exams, "_download", fake_download)
-    subject = _create_subject(user_a, f"Math {uuid.uuid4().hex[:6]}")
-    loaded = user_a.post(
-        "/api/v1/national-exams/2026-math-1/import",
-        json={"subject_id": subject["id"], "title": "ეროვნული გამოცდა 2026 — მათემატიკა I"},
+    # A test nobody has opened yet, so it is read from naec.ge in this test.
+    exam_id = "2025-math-extra"
+    started = user_a.post(f"/api/v1/national-exams/{exam_id}/attempts", json={})
+    assert started.status_code == 201, started.text
+    attempt = started.json()
+    assert attempt["status"] == "in_progress"
+    assert attempt["time_limit_minutes"] == 30
+    assert attempt["test_url"].startswith("https://naec.ge/uploads/postData/")
+    assert attempt["key_url"] is None and attempt["results"] is None
+    assert all("answer" not in q for q in attempt["questions"])  # the key stays on the server
+    reads = len(fetched)
+    assert reads == 2  # the test and its marking scheme
+
+    # Fake key: task n's answer is letters[n % 4]; tasks 7 and 8 are written (3 and 4 points).
+    letters = ["ა", "ბ", "გ", "დ"]
+    answers = {str(n): letters[n % 4] for n in range(1, 6)}  # 5 right, task 6 left blank
+    answers["7"] = "A complete, well explained written solution."
+    answers["8"] = "short"
+    graded = user_a.post(
+        f"/api/v1/national-exams/attempts/{attempt['id']}/submit",
+        json={"answers": answers, "language": "en"},
     )
-    assert loaded.status_code == 201, loaded.text
-    assert fetched == [math["test_url"]]
-    assert loaded.json()["original_filename"] == "ეროვნული გამოცდა 2026 — მათემატიკა I.pdf"
-    # Private: other users cannot see it or load into this subject.
-    assert user_b.get(f"/api/v1/documents/{loaded.json()['id']}").status_code == 404
-    other = user_b.post(
-        "/api/v1/national-exams/2026-math-1/import",
-        json={"subject_id": subject["id"], "title": "x"},
+    assert graded.status_code == 200, graded.text
+    body = graded.json()
+    assert body["status"] == "graded"
+    assert body["score"] == 5 + 3 + 2 and body["max_score"] == 6 + 3 + 4
+    assert body["results"][5]["earned"] == 0 and body["results"][5]["correct_answer"] == "გ"
+    assert body["key_url"]
+    again = user_a.post(
+        f"/api/v1/national-exams/attempts/{attempt['id']}/submit", json={"answers": {}}
     )
-    assert other.status_code == 404
-    assert len(fetched) == 1  # nothing downloaded for someone else's subject
-    missing = user_a.post(
-        "/api/v1/national-exams/1999-math-1/import",
-        json={"subject_id": subject["id"], "title": "x"},
-    )
+    assert again.status_code == 422
+
+    # The paper is kept: a second start reads nothing from naec.ge.
+    second = user_a.post(f"/api/v1/national-exams/{exam_id}/attempts", json={})
+    assert second.status_code == 201 and len(fetched) == reads
+
+    similar = user_a.post(
+        f"/api/v1/national-exams/{exam_id}/attempts", json={"kind": "generated"}
+    ).json()
+    assert similar["kind"] == "generated" and similar["test_url"] is None
+    assert similar["questions"][0]["text"] and similar["questions"][0]["choices"]
+    assert all("answer" not in q and "rubric" not in q for q in similar["questions"])
+
+    # Private to its owner, and not added to any subject.
+    assert user_b.get(f"/api/v1/national-exams/attempts/{attempt['id']}").status_code == 404
+    assert user_a.get("/api/v1/documents").json()["total"] == 0
+
+    progress = user_a.get("/api/v1/national-exams/progress").json()
+    assert progress["graded"] == 1 and progress["average_percent"] == round(100 * 10 / 13)
+    assert progress["subjects"][0]["subject"] == "math"
+    assert len(progress["in_progress"]) == 2
+
+    deleted = user_a.delete(f"/api/v1/national-exams/attempts/{second.json()['id']}")
+    assert deleted.status_code == 204
+    missing = user_a.post("/api/v1/national-exams/1999-math-1/attempts", json={})
     assert missing.status_code == 404

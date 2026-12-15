@@ -1,25 +1,45 @@
 """Georgian national exams (ერთიანი ეროვნული გამოცდები): the tests of the last two years.
 
 The tests and answer keys belong to the National Assessment and Examinations Center (NAEC) and
-must not be republished without its permission, so GiLu only links to them on naec.ge. A student
-may load a test privately into one of their own subjects (like downloading it and uploading it
-themselves); it is then only visible to them.
+must not be republished without its permission. Students read a test on naec.ge itself (the page
+shows naec.ge's own file) and fill in GiLu's answer sheet; the server reads the test and its
+marking scheme only to build that sheet and to grade, and never sends them to students. A
+"similar test" is new practice material the AI writes in the same style.
 
 Lists copied from naec.ge, "ტესტები" (posts 3639 for 2026 and 3407 for 2025).
 """
 
 from __future__ import annotations
 
+import io
+import json
+import logging
+import math
 import uuid
 from dataclasses import dataclass
-from urllib.parse import quote, urlsplit
+from datetime import UTC, datetime
+from typing import Any
+from urllib.parse import quote
 
 import httpx
+from pypdf import PdfReader
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
-from app.application.documents import DocumentService
-from app.data.models.document import Document
-from app.data.models.user import User
-from app.domain.exceptions import NotFoundError, ValidationError
+from app.ai.chat import ChatClient, ChatMessage
+from app.ai.national_prompts import (
+    build_generate_prompt,
+    build_grade_prompt,
+    build_sheet_prompt,
+)
+from app.application.usage_quotas import UsageQuotaService
+from app.config.settings import Settings
+from app.data.models.study import NationalExamAttempt, NationalExamPaper
+from app.data.models.usage import LlmUsage
+from app.domain.exceptions import NotFoundError, ServiceUnavailableError, ValidationError
+
+logger = logging.getLogger(__name__)
 
 NAEC_ORIGIN = "https://naec.ge"
 _FILES = f"{NAEC_ORIGIN}/uploads/postData/"
@@ -534,25 +554,429 @@ def _download(url: str, *, max_bytes: int) -> bytes:
         ) from exc
 
 
-def import_past_exam(
-    documents: DocumentService,
-    user: User,
-    *,
-    exam_id: str,
-    subject_id: uuid.UUID,
-    title: str,
-    max_bytes: int,
-) -> Document:
-    """Load a past test from naec.ge into the student's own subject, privately.
+# ---- Taking tests -----------------------------------------------------------------------------
 
-    ``title`` names the file (the page sends it in the student's language). The caller commits,
-    and discards the stored file if the commit fails.
-    """
-    exam = find_past_exam(exam_id)
-    documents.require_subject(user, subject_id)  # before downloading anything
-    url = file_url(exam.test)
-    if urlsplit(url).netloc != "naec.ge":  # pragma: no cover - the catalog only holds naec.ge
-        raise ValidationError("Only tests from naec.ge can be loaded.")
-    data = _download(url, max_bytes=max_bytes)
-    name = " ".join(title.split())[:120] or f"National exam {exam.year}"
-    return documents.upload_document(user, subject_id=subject_id, filename=f"{name}.pdf", data=data)
+LETTERS = ("ა", "ბ", "გ", "დ", "ე", "ვ")
+KINDS = ("official", "generated")
+OPERATION = "exam"
+PDF_MAX_PAGES = 120
+QUESTIONS_MAX = 120
+NUMBER_MAX = 12
+OPEN_ANSWER_MAX = 6000
+# A similar test is shorter than the real one, so it fits in one sitting and one AI answer.
+GENERATED_TASKS = 15
+GENERATED_OPEN_MAX = 5
+
+
+def _pdf_text(data: bytes) -> str:
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        pages = reader.pages[:PDF_MAX_PAGES]
+        return "\n".join((page.extract_text() or "").strip() for page in pages).strip()
+    except Exception as exc:
+        raise ValidationError(
+            "This test could not be read.", details={"reason": "naec_unreadable"}
+        ) from exc
+
+
+def _parse_json(raw: str) -> Any:
+    """The first JSON value in an AI answer (it may be wrapped in a code fence or prose)."""
+    starts = [i for i in (raw.find("{"), raw.find("[")) if i >= 0]
+    if not starts:
+        raise ValueError("no JSON")
+    value, _end = json.JSONDecoder().raw_decode(raw, min(starts))
+    return value
+
+
+def _int(value: Any, *, low: int, high: int) -> int | None:
+    try:
+        number = round(float(value))
+    except (TypeError, ValueError):
+        return None
+    return number if low <= number <= high else None
+
+
+def _clean_number(value: Any) -> str:
+    return " ".join(str(value).split())[:NUMBER_MAX]
+
+
+def validate_sheet(data: Any) -> dict[str, Any]:
+    """Keep the well-formed tasks of an AI answer sheet. Raises if none are left."""
+    if not isinstance(data, dict) or not isinstance(data.get("questions"), list):
+        raise ValueError("not a sheet")
+    questions: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in data["questions"][:QUESTIONS_MAX]:
+        if not isinstance(item, dict):
+            continue
+        number = _clean_number(item.get("number", ""))
+        points = _int(item.get("points"), low=1, high=40)
+        if not number or number in seen or points is None:
+            continue
+        seen.add(number)
+        question: dict[str, Any] = {"number": number, "points": points, "kind": "open"}
+        options = item.get("options")
+        answer = str(item.get("answer", "")).strip()
+        if item.get("kind") == "choice" and isinstance(options, list):
+            labels = [str(option).strip()[:4] for option in options if str(option).strip()]
+            labels = list(dict.fromkeys(labels))
+            # A choice task whose key is unclear is graded like a written one, from the scheme.
+            if 2 <= len(labels) <= 6 and answer in labels:
+                question.update(kind="choice", options=labels, answer=answer)
+        questions.append(question)
+    if not questions:
+        raise ValueError("empty sheet")
+    duration = _int(data.get("duration_minutes"), low=10, high=300)
+    return {"duration_minutes": duration, "questions": questions}
+
+
+def validate_generated(data: Any) -> list[dict[str, Any]]:
+    """Keep the well-formed tasks of a generated test, numbered from 1."""
+    items = data.get("questions") if isinstance(data, dict) else data
+    if not isinstance(items, list):
+        raise ValueError("not a test")
+    questions: list[dict[str, Any]] = []
+    for item in items[: GENERATED_TASKS + GENERATED_OPEN_MAX]:
+        if not isinstance(item, dict):
+            continue
+        text = str(item.get("text", "")).strip()[:3000]
+        if not text:
+            continue
+        number = str(len(questions) + 1)
+        if item.get("kind") == "choice":
+            options = item.get("options")
+            answer = _int(item.get("answer"), low=0, high=3)
+            if not isinstance(options, list) or len(options) != 4 or answer is None:
+                continue
+            texts = [str(option).strip()[:600] for option in options]
+            if not all(texts):
+                continue
+            questions.append(
+                {
+                    "number": number,
+                    "points": 1,
+                    "kind": "choice",
+                    "text": text,
+                    "choices": texts,
+                    "options": list(LETTERS[:4]),
+                    "answer": LETTERS[answer],
+                    "explanation": str(item.get("explanation", "")).strip()[:1000],
+                }
+            )
+        else:
+            points = _int(item.get("points"), low=1, high=10) or 2
+            questions.append(
+                {
+                    "number": number,
+                    "points": points,
+                    "kind": "open",
+                    "text": text,
+                    "rubric": str(item.get("rubric", "")).strip()[:2000],
+                }
+            )
+    if not questions:
+        raise ValueError("empty test")
+    return questions
+
+
+def generated_mix(sheet: dict[str, Any]) -> tuple[int, int]:
+    """How many choice and written tasks a similar test has, in the real test's proportions."""
+    choices = sum(1 for q in sheet["questions"] if q["kind"] == "choice")
+    opens = len(sheet["questions"]) - choices
+    if choices == 0:
+        return 0, GENERATED_OPEN_MAX
+    open_count = min(GENERATED_OPEN_MAX, round(GENERATED_TASKS * opens / (choices + opens)))
+    if opens and not open_count:
+        open_count = 1
+    return GENERATED_TASKS - open_count, open_count
+
+
+# Fields a student may see while taking a test (the key and rubric stay on the server).
+_PUBLIC_FIELDS = ("number", "points", "kind", "options", "text", "choices")
+
+
+def public_questions(attempt: NationalExamAttempt) -> list[dict[str, Any]]:
+    return [{k: q[k] for k in _PUBLIC_FIELDS if k in q} for q in attempt.questions]
+
+
+@dataclass(frozen=True, slots=True)
+class SubjectProgress:
+    subject: str
+    attempts: int
+    best_percent: int
+    last_percent: int
+
+
+@dataclass(frozen=True, slots=True)
+class NationalProgress:
+    graded: int
+    average_percent: int | None
+    subjects: list[SubjectProgress]
+    recent: list[NationalExamAttempt]
+    in_progress: list[NationalExamAttempt]
+
+
+def percent(attempt: NationalExamAttempt) -> int:
+    if attempt.score is None or not attempt.max_score:
+        return 0
+    return round(100 * attempt.score / attempt.max_score)
+
+
+class NationalExamService:
+    def __init__(self, session: Session, settings: Settings, chat: ChatClient) -> None:
+        self._session = session
+        self._settings = settings
+        self._chat = chat
+        self._quotas = UsageQuotaService(session, settings)
+
+    # -- AI -------------------------------------------------------------------------------------
+
+    def _ask(self, user_id: uuid.UUID, prompt: str, *, max_tokens: int) -> Any:
+        self._quotas.ensure_chat_quota(user_id)
+        try:
+            text, usage = self._chat.complete(
+                [
+                    ChatMessage(role="system", content=prompt),
+                    ChatMessage(role="user", content="Answer now with JSON only."),
+                ],
+                max_completion_tokens=max_tokens,
+            )
+        except ServiceUnavailableError:
+            raise
+        except Exception as exc:
+            logger.exception("National exam AI call failed")
+            raise ServiceUnavailableError(
+                "The study assistant is temporarily unavailable. Please try again later."
+            ) from exc
+        self._session.add(
+            LlmUsage(
+                user_id=user_id,
+                operation=OPERATION,
+                provider=usage.provider,
+                model=usage.model,
+                input_tokens=usage.input_tokens,
+                output_tokens=usage.output_tokens,
+            )
+        )
+        try:
+            return _parse_json(text)
+        except ValueError as exc:
+            logger.warning("National exam AI answer was not JSON")
+            raise ValidationError(
+                "GiLu could not prepare this test. Try again.",
+                details={"reason": "generation_failed"},
+            ) from exc
+
+    # -- Papers ---------------------------------------------------------------------------------
+
+    def _paper(self, user_id: uuid.UUID, exam: PastExam) -> NationalExamPaper:
+        """The test read from naec.ge, with its answer sheet; read once and kept."""
+        paper = self._session.get(NationalExamPaper, exam.id)
+        if paper is not None:
+            return paper
+        max_bytes = self._settings.document_max_upload_bytes
+        test_text = _pdf_text(_download(file_url(exam.test), max_bytes=max_bytes))
+        key_text = _pdf_text(_download(file_url(exam.key), max_bytes=max_bytes)) if exam.key else ""
+        if len(test_text) < 200:
+            raise ValidationError(
+                "This test could not be read.", details={"reason": "naec_unreadable"}
+            )
+        data = self._ask(
+            user_id,
+            build_sheet_prompt(test_text, key_text, exam.variant),
+            max_tokens=self._settings.study_max_completion_tokens,
+        )
+        try:
+            sheet = validate_sheet(data)
+        except ValueError as exc:
+            raise ValidationError(
+                "GiLu could not prepare this test. Try again.",
+                details={"reason": "generation_failed"},
+            ) from exc
+        paper = NationalExamPaper(
+            exam_id=exam.id, test_text=test_text, key_text=key_text, sheet=sheet
+        )
+        try:
+            with self._session.begin_nested():
+                self._session.add(paper)
+        except IntegrityError:
+            # Someone else read the same test at the same moment; use theirs.
+            existing = self._session.get(NationalExamPaper, exam.id)
+            if existing is None:  # pragma: no cover - the conflict means it exists
+                raise
+            return existing
+        return paper
+
+    # -- Attempts -------------------------------------------------------------------------------
+
+    def start(
+        self, user_id: uuid.UUID, exam_id: str, *, kind: str, subject_name: str
+    ) -> NationalExamAttempt:
+        if kind not in KINDS:
+            raise ValidationError("Unknown test kind.", details={"field": "kind"})
+        exam = find_past_exam(exam_id)
+        paper = self._paper(user_id, exam)
+        if kind == "official":
+            questions = [dict(q) for q in paper.sheet["questions"]]
+            time_limit = paper.sheet.get("duration_minutes")
+        else:
+            choices, opens = generated_mix(paper.sheet)
+            data = self._ask(
+                user_id,
+                build_generate_prompt(
+                    test_text=paper.test_text,
+                    subject_name=subject_name,
+                    choice_count=choices,
+                    open_count=opens,
+                ),
+                max_tokens=self._settings.study_max_completion_tokens,
+            )
+            try:
+                questions = validate_generated(data)
+            except ValueError as exc:
+                raise ValidationError(
+                    "GiLu could not write a similar test. Try again.",
+                    details={"reason": "generation_failed"},
+                ) from exc
+            open_count = sum(1 for q in questions if q["kind"] == "open")
+            time_limit = (len(questions) - open_count) * 2 + open_count * 8
+        attempt = NationalExamAttempt(
+            user_id=user_id,
+            exam_id=exam.id,
+            year=exam.year,
+            subject=exam.subject,
+            variant=exam.variant,
+            kind=kind,
+            status="in_progress",
+            questions=questions,
+            time_limit_minutes=time_limit,
+            max_score=sum(int(q["points"]) for q in questions),
+        )
+        self._session.add(attempt)
+        self._session.flush()
+        return attempt
+
+    def get(self, user_id: uuid.UUID, attempt_id: uuid.UUID) -> NationalExamAttempt:
+        attempt = self._session.get(NationalExamAttempt, attempt_id)
+        if attempt is None or attempt.user_id != user_id:
+            raise NotFoundError("Test not found.")
+        return attempt
+
+    def list_attempts(self, user_id: uuid.UUID, *, limit: int = 50) -> list[NationalExamAttempt]:
+        return list(
+            self._session.scalars(
+                select(NationalExamAttempt)
+                .where(NationalExamAttempt.user_id == user_id)
+                .order_by(NationalExamAttempt.created_at.desc())
+                .limit(limit)
+            )
+        )
+
+    def delete(self, user_id: uuid.UUID, attempt_id: uuid.UUID) -> None:
+        self._session.delete(self.get(user_id, attempt_id))
+
+    def submit(
+        self,
+        user_id: uuid.UUID,
+        attempt_id: uuid.UUID,
+        answers: dict[str, str],
+        *,
+        feedback_language: str,
+    ) -> NationalExamAttempt:
+        attempt = self.get(user_id, attempt_id)
+        if attempt.status == "graded":
+            raise ValidationError(
+                "This test has already been graded.", details={"reason": "already_graded"}
+            )
+        numbers = {q["number"] for q in attempt.questions}
+        given = {
+            number: str(answer).strip()[:OPEN_ANSWER_MAX]
+            for number, answer in answers.items()
+            if number in numbers and str(answer).strip()
+        }
+        key: dict[str, str] = {}
+        if attempt.kind == "official":
+            paper = self._session.get(NationalExamPaper, attempt.exam_id)
+            key = {q["number"]: q["answer"] for q in attempt.questions if q["kind"] == "choice"}
+        else:
+            paper = None
+        results: dict[str, dict[str, Any]] = {}
+        for question in attempt.questions:
+            if question["kind"] != "choice":
+                continue
+            correct = key.get(question["number"]) or question.get("answer", "")
+            right = given.get(question["number"], "") == correct
+            results[question["number"]] = {
+                "number": question["number"],
+                "points": question["points"],
+                "earned": question["points"] if right else 0,
+                "correct_answer": correct,
+                "feedback": question.get("explanation", ""),
+            }
+        written = [q for q in attempt.questions if q["kind"] == "open"]
+        answered = [q for q in written if given.get(q["number"])]
+        graded: dict[str, dict[str, Any]] = {}
+        if answered:
+            data = self._ask(
+                user_id,
+                build_grade_prompt(
+                    questions=[
+                        {k: q[k] for k in ("number", "points", "text", "rubric") if k in q}
+                        for q in answered
+                    ],
+                    answers=given,
+                    test_text=paper.test_text if paper else None,
+                    key_text=paper.key_text if paper else None,
+                    feedback_language=feedback_language,
+                ),
+                max_tokens=self._settings.study_max_completion_tokens,
+            )
+            for item in data if isinstance(data, list) else []:
+                if isinstance(item, dict):
+                    graded[_clean_number(item.get("number", ""))] = item
+        for question in written:
+            item = graded.get(question["number"], {})
+            earned = (
+                _int(item.get("earned"), low=0, high=question["points"])
+                if given.get(question["number"])
+                else 0
+            )
+            results[question["number"]] = {
+                "number": question["number"],
+                "points": question["points"],
+                "earned": earned or 0,
+                "feedback": str(item.get("feedback", "")).strip()[:1500],
+            }
+        ordered = [results[q["number"]] for q in attempt.questions]
+        attempt.answers = given
+        attempt.results = ordered
+        attempt.score = sum(int(r["earned"]) for r in ordered)
+        attempt.status = "graded"
+        attempt.submitted_at = datetime.now(UTC)
+        return attempt
+
+    def progress(self, user_id: uuid.UUID) -> NationalProgress:
+        attempts = self.list_attempts(user_id, limit=200)
+        graded = [a for a in attempts if a.status == "graded"]
+        by_subject: dict[str, list[NationalExamAttempt]] = {}
+        for attempt in graded:
+            by_subject.setdefault(attempt.subject, []).append(attempt)
+        subjects = [
+            SubjectProgress(
+                subject=subject,
+                attempts=len(items),
+                best_percent=max(percent(a) for a in items),
+                last_percent=percent(items[0]),
+            )
+            for subject, items in by_subject.items()
+        ]
+        average = (
+            math.floor(sum(percent(a) for a in graded) / len(graded) + 0.5) if graded else None
+        )
+        return NationalProgress(
+            graded=len(graded),
+            average_percent=average,
+            subjects=subjects,
+            recent=graded[:5],
+            in_progress=[a for a in attempts if a.status == "in_progress"][:3],
+        )
