@@ -2034,6 +2034,40 @@ a.nav-link:hover {
     display: inline-flex;
   }
 
+  /* Top-right button: expand on the chat home, collapse while full screen */
+  .chat-fullscreen-toggle__close,
+  .chat-fullscreen .chat-fullscreen-toggle__open {
+    display: none;
+  }
+
+  .chat-fullscreen .chat-fullscreen-toggle__close {
+    display: block;
+  }
+
+  /* chat.js switches full screen inside a view transition: the chat grows from its place under
+     the top bar to the whole screen (and shrinks back) instead of jumping */
+  .chat-layout {
+    view-transition-name: chat-layout;
+  }
+
+  ::view-transition-group(chat-layout) {
+    animation-duration: 320ms;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  ::view-transition-old(chat-layout),
+  ::view-transition-new(chat-layout) {
+    height: 100%;
+    animation-duration: 320ms;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 320ms;
+  }
+
   .chat-fullscreen .chat-layout {
     position: fixed;
     inset: 0;

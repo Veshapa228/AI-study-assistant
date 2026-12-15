@@ -277,6 +277,8 @@ export default {
   'chat.openList': 'საუბრების ჩვენება',
   'chat.closeList': 'საუბრების დახურვა',
   'chat.back': 'უკან',
+  'chat.fullscreen': 'სრულ ეკრანზე',
+  'chat.exitFullscreen': 'სრული ეკრანიდან გასვლა',
   'chat.emptyHistory': 'საუბრები ჯერ არ გაქვთ. დაიწყეთ ახალი ჩატი, რომ ჰკითხოთ მასალებზე.',
   'chat.readyTitle': 'ჰკითხეთ სასწავლო მასალებს',
   'chat.readySubtitle': 'პასუხები მხოლოდ თქვენს ატვირთულ დოკუმენტებზეა დაფუძნებული, წყაროებით.',

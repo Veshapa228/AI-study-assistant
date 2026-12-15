@@ -41,7 +41,7 @@ const sidebarEl = document.getElementById('chat-sidebar');
 const scrimEl = document.getElementById('chat-scrim');
 const openListButton = document.getElementById('chat-open-list');
 const closeListButton = document.getElementById('chat-close-list');
-const mobileNewButton = document.getElementById('chat-mobile-new');
+const fullscreenToggle = document.getElementById('chat-fullscreen-toggle');
 const backButton = document.getElementById('chat-back');
 const attachButton = document.getElementById('chat-attach');
 const fileInput = document.getElementById('chat-file');
@@ -116,20 +116,56 @@ function setListOpen(open) {
 }
 
 // Phones: an open conversation covers the whole screen until Back (the arrow or the phone's
-// own back gesture, through a history entry) returns to the chat home.
+// own back gesture, through a history entry) returns to the chat home. The button at the top
+// right switches full screen on and off by hand; switching it off keeps the conversation open.
 let fullscreen = false;
+// Set when the student left full screen with the button: sending then keeps the smaller view.
+let fullscreenDeclined = false;
+let keepConversationOnExit = false;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+/** Run a DOM change as a smooth view transition where the browser supports one. */
+function withTransition(update) {
+  if (typeof document.startViewTransition !== 'function' || reducedMotion.matches) {
+    update();
+    return;
+  }
+  document.startViewTransition(update);
+}
+
+function renderFullscreenToggle() {
+  if (!fullscreenToggle) return;
+  const key = fullscreen ? 'chat.exitFullscreen' : 'chat.fullscreen';
+  fullscreenToggle.setAttribute('aria-pressed', String(fullscreen));
+  fullscreenToggle.dataset.i18nAttr = `aria-label:${key};title:${key}`;
+  fullscreenToggle.setAttribute('aria-label', t(key));
+  fullscreenToggle.title = t(key);
+}
 
 function enterFullscreen() {
   if (fullscreen || !phone.matches) return;
   fullscreen = true;
-  document.body.classList.add('chat-fullscreen');
+  withTransition(() => {
+    document.body.classList.add('chat-fullscreen');
+    renderFullscreenToggle();
+  });
   window.history.pushState({ chatOpen: true }, '', window.location.href);
 }
 
 function leaveFullscreen() {
   if (!fullscreen) return;
   fullscreen = false;
-  document.body.classList.remove('chat-fullscreen');
+  const keep = keepConversationOnExit;
+  keepConversationOnExit = false;
+  withTransition(() => {
+    document.body.classList.remove('chat-fullscreen');
+    renderFullscreenToggle();
+    if (!keep) resetToChatHome();
+  });
+}
+
+function resetToChatHome() {
+  fullscreenDeclined = false;
   if (sending) return;
   activeId = null;
   clearMessages();
@@ -529,6 +565,7 @@ function clearMessages() {
 async function selectConversation(conversationId) {
   if (sending) return;
   setListOpen(false);
+  fullscreenDeclined = false;
   enterFullscreen();
   activeId = conversationId;
   renderConversationList();
@@ -565,6 +602,7 @@ async function startNewChat() {
     activeId = conversation.id;
     clearMessages();
     setTitle(conversation.title);
+    fullscreenDeclined = false;
     enterFullscreen();
     input.focus();
     renderConversationList();
@@ -611,7 +649,7 @@ async function handleSubmit(event) {
   }
   showChatError('');
   setSending(true);
-  enterFullscreen();
+  if (!fullscreenDeclined) enterFullscreen();
 
   let conversationId;
   try {
@@ -725,7 +763,17 @@ document.addEventListener('keydown', (event) => {
     openListButton?.focus();
   }
 });
-mobileNewButton?.addEventListener('click', () => newChatButton.click());
+fullscreenToggle?.addEventListener('click', () => {
+  if (!fullscreen) {
+    fullscreenDeclined = false;
+    enterFullscreen();
+    return;
+  }
+  // Leave through history so the entry enterFullscreen() pushed is used up.
+  fullscreenDeclined = true;
+  keepConversationOnExit = true;
+  window.history.back();
+});
 attachButton?.addEventListener('click', () => fileInput?.click());
 fileInput?.addEventListener('change', () => setPendingFile(fileInput.files?.[0] ?? null));
 // Pasting a screenshot attaches it.
