@@ -12412,8 +12412,9 @@ body:has(.topbar--hidden) .ne-bar {
   text-align: center;
 }
 
-/* Phones: the test and the answer sheet are two tabs, switched from a bar at the bottom. */
-.ne-tabs {
+/* Phones: a dock at the bottom switches between the test and the answer sheet; in full screen
+   the test fills the screen and the dock adds the time and a way back. */
+.ne-dock {
   display: none;
 }
 
@@ -12427,48 +12428,224 @@ body:has(.topbar--hidden) .ne-bar {
     padding: 6px;
   }
 
+  .ne-paper__source {
+    white-space: nowrap;
+  }
+
+  /* Only the icon on phones; the label stays for screen readers. */
+  .ne-paper__open-link > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .ne-layout--split .ne-paper__frame {
     height: calc(100dvh - 230px);
     min-height: 380px;
   }
 
   .ne-layout--split {
-    padding-bottom: 76px;
+    padding-bottom: 84px;
   }
 
-  .ne-tabs {
+  .ne-dock {
     position: fixed;
-    bottom: calc(var(--space-md) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
     left: 50%;
-    z-index: 20;
+    z-index: 1001;
     display: flex;
-    gap: 4px;
-    padding: 4px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-full);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-md);
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100vw - 2 * var(--space-sm));
     transform: translateX(-50%);
   }
 
+  .ne-tabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 4px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+    box-shadow: var(--shadow-md);
+    backdrop-filter: blur(12px);
+  }
+
+  /* The highlight slides between the two tabs. */
+  .ne-tabs::before {
+    position: absolute;
+    inset: 4px auto 4px 4px;
+    width: calc(50% - 4px);
+    border-radius: var(--radius-full);
+    background: var(--color-primary);
+    content: '';
+    transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .ne-tabs[data-active='answers']::before {
+    transform: translateX(100%);
+  }
+
   .ne-tabs__tab {
+    position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
-    min-height: 40px;
-    padding: 0 18px;
+    min-width: 112px;
+    min-height: 42px;
+    padding: 0 14px;
     border: 0;
     border-radius: var(--radius-full);
     background: none;
     color: var(--color-text-muted);
     font: inherit;
+    font-size: var(--text-label-lg-size);
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 220ms ease;
+  }
+
+  .ne-tabs__tab.is-active {
+    color: var(--color-on-primary);
+  }
+
+  .ne-tabs__count {
+    padding: 1px 7px;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-container);
+    color: var(--color-text-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ne-tabs__tab.is-active .ne-tabs__count {
+    background: color-mix(in srgb, var(--color-on-primary) 20%, transparent);
+    color: inherit;
+  }
+
+  .ne-dock__clock,
+  .ne-dock__answers,
+  .ne-dock__exit {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 50px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+    box-shadow: var(--shadow-md);
+    color: var(--color-text);
+    backdrop-filter: blur(12px);
+  }
+
+  .ne-dock__clock {
+    padding: 0 14px;
+    white-space: nowrap;
+    font-size: var(--text-label-lg-size);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  .ne-dock__clock.is-warning {
+    color: var(--color-streak-text);
+  }
+
+  .ne-dock__clock.is-over {
+    color: var(--color-error);
+  }
+
+  .ne-dock__exit {
+    width: 50px;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  /* Full screen: the test covers the page (the page's entry animation is switched off so the
+     fixed layer is placed against the screen). */
+  body.ne-full #national-exam {
+    animation: none;
+    transform: none;
+  }
+
+  body.ne-full .ne-layout--split .ne-paper {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  body.ne-full .ne-paper > :not(.ne-paper__frame) {
+    display: none;
+  }
+
+  body.ne-full .ne-layout--split .ne-paper__frame {
+    height: calc(100dvh - var(--ne-full-bar));
+    min-height: 0;
+    border-radius: 0;
+  }
+
+  body.ne-full {
+    overflow: hidden;
+  }
+
+  /* In full screen the dock becomes a bar under the test: time, answers, exit. */
+  body.ne-full {
+    --ne-full-bar: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.ne-full .ne-dock {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    justify-content: space-between;
+    max-width: none;
+    height: var(--ne-full-bar);
+    padding: 0 var(--space-sm) env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
+    transform: none;
+  }
+
+  body.ne-full .ne-tabs {
+    display: none;
+  }
+
+  body.ne-full .ne-dock__clock,
+  body.ne-full .ne-dock__answers,
+  body.ne-full .ne-dock__exit {
+    display: inline-flex;
+    min-height: 44px;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  body.ne-full .ne-dock__exit {
+    width: 44px;
+  }
+
+  .ne-dock__answers {
+    padding: 0 16px;
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font: inherit;
+    font-size: var(--text-label-lg-size);
     font-weight: 600;
     cursor: pointer;
   }
 
-  .ne-tabs__tab.is-active {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
+  .ne-dock__answers .ne-tabs__count {
+    background: color-mix(in srgb, var(--color-on-primary) 20%, transparent);
+    color: inherit;
   }
 }
 
