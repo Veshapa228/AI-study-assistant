@@ -3,11 +3,12 @@
 import logging
 from collections.abc import Mapping
 from http import HTTPStatus
+from pathlib import Path
 from typing import Any, cast
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from sqlalchemy.exc import DBAPIError, OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -94,8 +95,24 @@ async def handle_domain_error(_request: Request, exc: Exception) -> JSONResponse
     return error_response(status_code, error.code, error.message, error.details, headers=headers)
 
 
-async def handle_http_exception(_request: Request, exc: Exception) -> JSONResponse:
+# The friendly page for an address that matches no page. API and other machine paths keep the
+# JSON error format.
+NOT_FOUND_PAGE = Path(__file__).resolve().parents[3] / "frontend" / "not-found.html"
+_MACHINE_PATHS = ("/api/", "/mcp", "/oauth", "/.well-known/")
+
+
+def _wants_page(request: Request) -> bool:
+    return (
+        request.method in {"GET", "HEAD"}
+        and not request.url.path.startswith(_MACHINE_PATHS)
+        and "text/html" in request.headers.get("accept", "")
+    )
+
+
+async def handle_http_exception(request: Request, exc: Exception) -> Response:
     error = cast(StarletteHTTPException, exc)
+    if error.status_code == 404 and _wants_page(request) and NOT_FOUND_PAGE.is_file():
+        return HTMLResponse(NOT_FOUND_PAGE.read_text(encoding="utf-8"), status_code=404)
     code = ERROR_CODES_BY_STATUS.get(error.status_code, "HTTP_ERROR")
     message = (
         error.detail if isinstance(error.detail, str) else HTTPStatus(error.status_code).phrase

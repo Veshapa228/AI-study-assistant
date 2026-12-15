@@ -33,7 +33,7 @@ let lastLanguage = null;
  * @param {'note'|'quiz'|'deck'} options.kind
  * @param {(choice: GenerateChoice) => Promise<void>} options.onGenerate - Creates the item and
  *   refreshes the page; a rejected promise keeps the dialog open and shows the error.
- * @returns {{ open: () => Promise<void> }}
+ * @returns {{ open: (preset?: {subjectId?: string|null, documentId?: string|null}) => Promise<void> }}
  */
 export function createGenerateDialog({ kind, onGenerate }) {
   const id = `generate-${kind}`;
@@ -169,7 +169,7 @@ export function createGenerateDialog({ kind, onGenerate }) {
     submitButton.disabled = true;
   }
 
-  async function loadDocuments() {
+  async function loadDocuments(preferredDocumentId = null) {
     const subjectId = subjectSelect.value;
     const request = ++documentsRequest;
     documentSelect.replaceChildren(
@@ -203,6 +203,9 @@ export function createGenerateDialog({ kind, onGenerate }) {
           el('option', { attrs: { value: document.id }, text: document.original_filename }),
         ),
       );
+      if (preferredDocumentId && ready.some((document) => document.id === preferredDocumentId)) {
+        documentSelect.value = preferredDocumentId;
+      }
       documentSelect.disabled = false;
       submitButton.disabled = false;
       const waiting = documents.length - ready.length;
@@ -255,7 +258,7 @@ export function createGenerateDialog({ kind, onGenerate }) {
     }
   });
 
-  async function open() {
+  async function open({ subjectId = null, documentId = null } = {}) {
     translate();
     const language = lastLanguage ?? getLanguage();
     for (const input of languageInputs) input.checked = input.value === language;
@@ -280,15 +283,28 @@ export function createGenerateDialog({ kind, onGenerate }) {
           el('option', { attrs: { value: subject.id }, text: subject.name }),
         ),
       );
-      if (lastSubjectId && subjects.some((subject) => subject.id === lastSubjectId)) {
-        subjectSelect.value = lastSubjectId;
+      const wanted = subjectId ?? lastSubjectId;
+      if (wanted && subjects.some((subject) => subject.id === wanted)) {
+        subjectSelect.value = wanted;
       }
       subjectSelect.focus();
-      await loadDocuments();
+      await loadDocuments(documentId);
     } catch (error) {
       showError(errorMessage(error));
     }
   }
 
   return { open };
+}
+
+/**
+ * Open the dialog when the page was reached from a document's study buttons
+ * (``?generate=1&subject=…&document=…``), with that subject and document chosen.
+ * @param {{ open: (preset?: object) => Promise<void> }} dialog
+ */
+export function openFromLink(dialog) {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('generate') !== '1') return;
+  window.history.replaceState(null, '', window.location.pathname);
+  void dialog.open({ subjectId: params.get('subject'), documentId: params.get('document') });
 }

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found — GiLu</title>
+    <link rel="icon" href="/assets/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      href="/assets/fonts/noto-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/boot.js"></script>
+    <script type="module" src="/js/pages/not-found.js"></script>
+  </head>
+  <body class="legal-body">
+    <a class="skip-link" href="#main" data-i18n="shell.skipToContent">Skip to main content</a>
+    <header class="legal-header">
+      <a class="legal-header__brand" href="/">
+        <img src="/assets/logo-mark.png" alt="" width="28" height="28" />
+        <span data-i18n="app.name">GiLu</span>
+      </a>
+      <div id="auth-toolbar" class="auth-toolbar"></div>
+    </header>
+    <main id="main" class="legal-page shared-note-page" tabindex="-1">
+      <article class="card legal-card">
+        <div class="shared-note__missing">
+          <img
+            class="shared-note__missing-bird"
+            src="/assets/logo-mark.png"
+            alt=""
+            width="72"
+            height="72"
+          />
+          <h1 data-i18n="notFound.title">This page doesn't exist</h1>
+          <p class="text-muted" data-i18n="notFound.text">
+            The address may be mistyped, or the page has moved.
+          </p>
+          <a class="button button--primary" href="/" data-i18n="notFound.home">Go to GiLu</a>
+        </div>
+      </article>
+    </main>
+  </body>
+</html>

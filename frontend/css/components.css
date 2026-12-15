@@ -902,6 +902,17 @@ a.nav-link:hover {
   font-size: var(--text-label-md-size);
 }
 
+/* A ready document's study tools and Delete sit on one line in the table. */
+.data-table .data-table__actions:has(.doc-study-link) {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.data-table .data-table__actions .icon-button {
+  width: 34px;
+  height: 34px;
+}
+
 /* Long file names wrap instead of widening the table. */
 .data-table__name {
   max-width: 24rem;

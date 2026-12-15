@@ -206,7 +206,7 @@ class StudyToolsService:
             subject_name=subject.name,
             max_completion_tokens=self._settings.notes_max_completion_tokens,
         )
-        title = self._title_from_markdown(text) or f"Notes — {subject.name}"
+        title = self._title_from_markdown(text) or f"Notes — {_source_name(subject, document)}"
         note = Note(
             user_id=user_id,
             subject_id=subject.id,
@@ -338,7 +338,7 @@ class StudyToolsService:
             user_id=user_id,
             subject_id=subject.id,
             document_id=document.id if document else None,
-            title=f"Quiz — {subject.name}"[:200],
+            title=f"Quiz — {_source_name(subject, document)}"[:200],
         )
         self._quizzes.add(quiz)
         questions: list[QuizQuestion] = []
@@ -702,7 +702,7 @@ class StudyToolsService:
             user_id=user_id,
             subject_id=subject.id,
             document_id=document.id if document else None,
-            title=f"Deck — {subject.name}"[:200],
+            title=f"Deck — {_source_name(subject, document)}"[:200],
         )
         self._flashcards.add_deck(deck)
         now = datetime.now(UTC)
@@ -1063,3 +1063,13 @@ class StudyToolsService:
             if stripped.startswith("# "):
                 return stripped[2:].strip()[:200] or None
         return None
+
+
+def _source_name(subject: Subject, document: Document | None) -> str:
+    """What a generated item was made from: the file's name (without its extension) when one
+    file was chosen, otherwise the subject's name."""
+    if document is None:
+        return subject.name
+    name = document.original_filename
+    stem, dot, _extension = name.rpartition(".")
+    return stem if dot and stem else name

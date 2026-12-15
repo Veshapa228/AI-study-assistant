@@ -8,7 +8,7 @@ import {
   translateNote,
 } from '../api/study.js';
 import { mountAppShell } from '../components/app-shell.js';
-import { createGenerateDialog } from '../components/generate-dialog.js';
+import { createGenerateDialog, openFromLink } from '../components/generate-dialog.js';
 import { shareButton } from '../components/share-dialog.js';
 import { LANGUAGES, t } from '../i18n/index.js';
 import { el, emptyState, icon, setBusy } from '../utils/dom.js';
@@ -293,6 +293,7 @@ const user = await requireAuth();
 mountAppShell({ activeNav: 'notes', titleKey: 'notes.documentTitle', user });
 try {
   await load();
+  openFromLink(generator);
 } catch (error) {
   showError(errorMessage(error));
 }
