@@ -12850,10 +12850,13 @@ body:has(.topbar--hidden) .ne-bar {
   font-weight: 700;
 }
 
+/* The letters sit centred in the row's space after the task number. */
 .ne-choices {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
-  gap: 6px;
+  justify-content: center;
+  gap: var(--space-sm);
 }
 
 .ne-choice {
@@ -12863,15 +12866,16 @@ body:has(.topbar--hidden) .ne-bar {
   min-width: 40px;
   min-height: 40px;
   padding: 0 var(--space-sm);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
-  background: var(--color-surface);
+  background: transparent;
   color: var(--color-text);
   font: inherit;
   cursor: pointer;
   transition:
-    background var(--duration-state) var(--ease-state),
-    border-color var(--duration-state) var(--ease-state);
+    background-color var(--duration-state) var(--ease-state),
+    border-color var(--duration-state) var(--ease-state),
+    color var(--duration-state) var(--ease-state);
 }
 
 .ne-choice__letter {
@@ -12881,11 +12885,19 @@ body:has(.topbar--hidden) .ne-bar {
   font-weight: 700;
 }
 
+/* No fill until hovered; the chosen answer is filled green. */
 .ne-choice:hover {
-  border-color: var(--color-primary);
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-container);
 }
 
-.ne-choice.is-selected {
+.ne-choice:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.ne-choice.is-selected,
+.ne-choice.is-selected:hover {
   border-color: var(--color-primary);
   background: var(--color-primary);
   color: var(--color-on-primary);
@@ -12893,6 +12905,7 @@ body:has(.topbar--hidden) .ne-bar {
 
 .ne-choices--text {
   display: grid;
+  justify-content: stretch;
   gap: var(--space-xs);
 }
 
@@ -12907,17 +12920,20 @@ body:has(.topbar--hidden) .ne-bar {
 .ne-choices--text .ne-choice__letter {
   width: 2rem;
   height: 2rem;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
-  background: var(--color-surface-low);
   color: var(--color-text);
 }
 
-.ne-choices--text .ne-choice.is-selected {
+.ne-choices--text .ne-choice.is-selected,
+.ne-choices--text .ne-choice.is-selected:hover {
+  border-color: var(--color-primary);
   background: var(--color-primary-soft);
   color: var(--color-on-primary-soft);
 }
 
 .ne-choices--text .ne-choice.is-selected .ne-choice__letter {
+  border-color: var(--color-primary);
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
