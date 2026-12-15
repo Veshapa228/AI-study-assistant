@@ -12240,6 +12240,15 @@ select {
   max-width: 1400px;
 }
 
+/* While a test is taken the app's top bar is hidden (national-exam.js); the back arrow leaves. */
+body.ne-focus .app {
+  --shell-offset: 0px;
+}
+
+body.ne-focus .topbar {
+  display: none;
+}
+
 .ne-bar {
   position: sticky;
   top: var(--shell-offset);
@@ -12466,7 +12475,8 @@ body:has(.topbar--hidden) .ne-bar {
   .ne-tabs {
     position: relative;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(320px, calc(100vw - 2 * var(--space-md)));
     padding: 4px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-full);
@@ -12483,7 +12493,7 @@ body:has(.topbar--hidden) .ne-bar {
     border-radius: var(--radius-full);
     background: var(--color-primary);
     content: '';
-    transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .ne-tabs[data-active='answers']::before {
@@ -12492,13 +12502,14 @@ body:has(.topbar--hidden) .ne-bar {
 
   .ne-tabs__tab {
     position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-width: 112px;
+    min-width: 0;
     min-height: 42px;
-    padding: 0 14px;
+    padding: 0 10px;
     border: 0;
     border-radius: var(--radius-full);
     background: none;
@@ -12512,6 +12523,20 @@ body:has(.topbar--hidden) .ne-bar {
 
   .ne-tabs__tab.is-active {
     color: var(--color-on-primary);
+  }
+
+  .ne-tabs__tab > .icon {
+    flex: none;
+  }
+
+  .ne-tabs__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ne-tabs__count {
+    flex: none;
   }
 
   .ne-tabs__count {
@@ -12529,7 +12554,6 @@ body:has(.topbar--hidden) .ne-bar {
   }
 
   .ne-dock__clock,
-  .ne-dock__answers,
   .ne-dock__exit {
     display: none;
     align-items: center;
@@ -12545,7 +12569,8 @@ body:has(.topbar--hidden) .ne-bar {
   }
 
   .ne-dock__clock {
-    padding: 0 14px;
+    flex: none;
+    padding: 0 12px;
     white-space: nowrap;
     font-size: var(--text-label-lg-size);
     font-variant-numeric: tabular-nums;
@@ -12561,6 +12586,7 @@ body:has(.topbar--hidden) .ne-bar {
   }
 
   .ne-dock__exit {
+    flex: none;
     width: 50px;
     padding: 0;
     font: inherit;
@@ -12615,12 +12641,34 @@ body:has(.topbar--hidden) .ne-bar {
     transform: none;
   }
 
+  /* Both tabs stay in full screen: the answer sheet then covers the screen too. */
   body.ne-full .ne-tabs {
+    flex: 1;
+    width: auto;
+    max-width: 300px;
+    box-shadow: none;
+  }
+
+  body.ne-full .ne-tabs__tab > .icon {
     display: none;
   }
 
+  body.ne-full .ne-layout--split[data-tab='answers'] > .ne-paper {
+    display: grid;
+    visibility: hidden;
+  }
+
+  body.ne-full .ne-layout--split .ne-sheet {
+    position: fixed;
+    inset: 0 0 var(--ne-full-bar);
+    z-index: 1000;
+    padding: var(--space-md);
+    overflow-y: auto;
+    background: var(--color-background);
+    overscroll-behavior: contain;
+  }
+
   body.ne-full .ne-dock__clock,
-  body.ne-full .ne-dock__answers,
   body.ne-full .ne-dock__exit {
     display: inline-flex;
     min-height: 44px;
@@ -12630,22 +12678,6 @@ body:has(.topbar--hidden) .ne-bar {
 
   body.ne-full .ne-dock__exit {
     width: 44px;
-  }
-
-  .ne-dock__answers {
-    padding: 0 16px;
-    border-color: var(--color-primary);
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    font: inherit;
-    font-size: var(--text-label-lg-size);
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .ne-dock__answers .ne-tabs__count {
-    background: color-mix(in srgb, var(--color-on-primary) 20%, transparent);
-    color: inherit;
   }
 }
 
