@@ -5,6 +5,8 @@
 
 import { requireAuth } from '../api/auth.js';
 import {
+  addNationalPhoto,
+  deleteNationalPhoto,
   getNationalAttempt,
   startNationalExam,
   submitNationalAttempt,
@@ -59,8 +61,14 @@ function formatClock(seconds) {
   return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${pad(m)}:${pad(s % 60)}`;
 }
 
+function photosOf(number) {
+  return (attempt.photos ?? []).filter((photo) => photo.number === number);
+}
+
 function answeredCount() {
-  return attempt.questions.filter((q) => (answers[q.number] ?? '').trim()).length;
+  return attempt.questions.filter(
+    (q) => (answers[q.number] ?? '').trim() || photosOf(q.number).length,
+  ).length;
 }
 
 function kindTag() {
@@ -113,6 +121,116 @@ function choiceButtons(question, { withText = false } = {}) {
   return group;
 }
 
+// ---- Photos of handwritten work ---------------------------------------------------------------
+
+const PHOTOS_PER_TASK = 3;
+const PHOTO_MAX_SIDE = 2000;
+
+/** Phone photos are large: send a JPEG at most 2000px on its longest side. */
+async function shrinkPhoto(file) {
+  if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type) && file.type !== '') return file;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    return blob ? new File([blob], 'answer.jpg', { type: 'image/jpeg' }) : file;
+  } catch {
+    return file; // the server checks the type and size
+  }
+}
+
+function photoBox(question) {
+  const list = el('ul', { className: 'ne-photos__list' });
+  const error = el('p', { className: 'form-error ne-photos__error', attrs: { role: 'alert' } });
+  error.hidden = true;
+  const input = el('input', {
+    className: 'visually-hidden',
+    attrs: { type: 'file', accept: 'image/*', tabindex: '-1', 'aria-hidden': 'true' },
+  });
+  const add = el(
+    'button',
+    { className: 'button button--secondary button--sm', attrs: { type: 'button' } },
+    [icon('photo_camera', 'icon--sm'), el('span', { text: t('national.addPhoto') })],
+  );
+  add.addEventListener('click', () => input.click());
+
+  const draw = () => {
+    const photos = photosOf(question.number);
+    list.replaceChildren(
+      ...photos.map((photo, index) => {
+        const remove = el(
+          'button',
+          {
+            className: 'ne-photo__remove',
+            attrs: { type: 'button', 'aria-label': t('national.removePhoto') },
+          },
+          [icon('close', 'icon--sm')],
+        );
+        remove.addEventListener('click', async () => {
+          remove.disabled = true;
+          try {
+            await deleteNationalPhoto(attempt.id, photo.id);
+            attempt.photos = attempt.photos.filter((p) => p.id !== photo.id);
+            draw();
+            updateProgress();
+          } catch (err) {
+            remove.disabled = false;
+            error.textContent = errorMessage(err);
+            error.hidden = false;
+          }
+        });
+        return el('li', { className: 'ne-photo' }, [
+          el('a', { attrs: { href: photo.url, target: '_blank', rel: 'noopener' } }, [
+            el('img', {
+              attrs: {
+                src: photo.url,
+                alt: t('national.photoAlt', { number: question.number, index: index + 1 }),
+                loading: 'lazy',
+              },
+            }),
+          ]),
+          remove,
+        ]);
+      }),
+    );
+    add.hidden = photos.length >= PHOTOS_PER_TASK;
+  };
+
+  input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    error.hidden = true;
+    setBusy(add, true);
+    try {
+      const photo = await addNationalPhoto(attempt.id, question.number, await shrinkPhoto(file));
+      attempt.photos = [...(attempt.photos ?? []), photo];
+      draw();
+      updateProgress();
+    } catch (err) {
+      error.textContent = errorMessage(err);
+      error.hidden = false;
+    } finally {
+      setBusy(add, false);
+    }
+  });
+  draw();
+  return el('div', { className: 'ne-photos' }, [
+    list,
+    el('div', { className: 'ne-photos__actions' }, [
+      add,
+      el('span', { className: 'ne-photos__hint', text: t('national.photoHint') }),
+    ]),
+    input,
+    error,
+  ]);
+}
+
 function openAnswer(question) {
   const id = `ne-answer-${question.number}`;
   const field = el('textarea', {
@@ -132,7 +250,7 @@ function openAnswer(question) {
     },
   });
   field.value = answers[question.number] ?? '';
-  return { id, field };
+  return { id, field, photos: photoBox(question) };
 }
 
 function pointsLabel(points) {
@@ -163,13 +281,14 @@ function officialSheet() {
           el('h2', { className: 'ne-sheet__title', text: t('national.writtenTasks') }),
           el('p', { className: 'ne-sheet__hint', text: t('national.writtenHint') }),
           ...written.map((q) => {
-            const { id, field } = openAnswer(q);
+            const { id, field, photos } = openAnswer(q);
             return el('div', { className: 'ne-open' }, [
               el('label', { className: 'ne-open__label', attrs: { for: id } }, [
                 el('strong', { text: t('national.taskLabel', { number: q.number }) }),
                 el('span', { text: pointsLabel(q.points) }),
               ]),
               field,
+              photos,
             ]);
           }),
         ])
@@ -197,11 +316,12 @@ function generatedSheet() {
               choiceButtons(q, { withText: true }),
             ]);
           }
-          const { id, field } = openAnswer(q);
+          const { id, field, photos } = openAnswer(q);
           return el('li', { className: 'ne-question' }, [
             head,
             el('label', { className: 'ne-question__text', attrs: { for: id }, text: q.text }),
             field,
+            photos,
           ]);
         }),
       ),
@@ -595,10 +715,38 @@ function resultRow(question, result) {
             })
           : null,
       ])
-    : el('details', { className: 'ne-result-row__written' }, [
-        el('summary', { text: t('national.yourWrittenAnswer') }),
-        el('p', { text: given || t('national.noAnswer') }),
-      ]);
+    : el(
+        'details',
+        { className: 'ne-result-row__written' },
+        [
+          el('summary', { text: t('national.yourWrittenAnswer') }),
+          given || !photosOf(question.number).length
+            ? el('p', { text: given || t('national.noAnswer') })
+            : null,
+          photosOf(question.number).length
+            ? el(
+                'ul',
+                { className: 'ne-photos__list' },
+                photosOf(question.number).map((photo, index) =>
+                  el('li', { className: 'ne-photo' }, [
+                    el('a', { attrs: { href: photo.url, target: '_blank', rel: 'noopener' } }, [
+                      el('img', {
+                        attrs: {
+                          src: photo.url,
+                          alt: t('national.photoAlt', {
+                            number: question.number,
+                            index: index + 1,
+                          }),
+                          loading: 'lazy',
+                        },
+                      }),
+                    ]),
+                  ]),
+                ),
+              )
+            : null,
+        ].filter(Boolean),
+      );
   return el('li', { className: `ne-result-row is-${state}` }, [
     el('span', { className: 'ne-result-row__icon', attrs: { 'aria-hidden': 'true' } }, [
       icon(iconName),

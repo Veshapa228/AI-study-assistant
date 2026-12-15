@@ -1222,7 +1222,7 @@ export default {
   'national.choiceTasks': 'არჩევითპასუხიანი დავალებები',
   'national.writtenTasks': 'ღია დავალებები',
   'national.writtenHint':
-    'დაწერე პასუხი ან ამოხსნა სრულად: GiLu მას ოფიციალური შეფასების სქემით შეაფასებს.',
+    'ჩაწერე პასუხი ან ამოხსენი ქაღალდზე და დაამატე ფოტო: GiLu მას ოფიციალური შეფასების სქემით შეაფასებს.',
   'national.taskLabel': 'დავალება {number}',
   'national.points': '{count} ქულა',
   'national.writePlaceholder': 'შენი პასუხი…',
@@ -1282,4 +1282,10 @@ export default {
   'national.statOpen': 'მიმდინარე',
   'national.fullScreen': 'სრულ ეკრანზე',
   'national.exitFullScreen': 'სრული ეკრანიდან გასვლა',
+  'national.addPhoto': 'ფოტოს დამატება',
+  'national.photoHint': 'გადაუღე ფოტო ქაღალდზე დაწერილ ამოხსნას, მაქსიმუმ 3 ფოტო.',
+  'national.removePhoto': 'ფოტოს წაშლა',
+  'national.photoAlt': 'დავალება {number}-ის პასუხის ფოტო {index}',
+  'error.reason.too_many_answer_photos': 'თითო დავალებას შეგიძლია დაამატო მაქსიმუმ 3 ფოტო.',
+  'error.reason.photo_not_written': 'ფოტოს დამატება მხოლოდ წერით დავალებებზეა შესაძლებელი.',
 };

@@ -16,6 +16,7 @@ import json
 import logging
 import math
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -27,7 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.ai.chat import ChatClient, ChatMessage
+from app.ai.chat import ChatClient, ChatImage, ChatMessage
 from app.ai.national_prompts import (
     build_generate_prompt,
     build_grade_prompt,
@@ -37,6 +38,7 @@ from app.application.usage_quotas import UsageQuotaService
 from app.config.settings import Settings
 from app.data.models.study import NationalExamAttempt, NationalExamPaper
 from app.data.models.usage import LlmUsage
+from app.domain.attachments import clean_attachment_name, detect_attachment
 from app.domain.exceptions import NotFoundError, ServiceUnavailableError, ValidationError
 
 logger = logging.getLogger(__name__)
@@ -563,6 +565,9 @@ PDF_MAX_PAGES = 120
 QUESTIONS_MAX = 120
 NUMBER_MAX = 12
 OPEN_ANSWER_MAX = 6000
+# Photos of handwritten work for written tasks.
+PHOTOS_PER_TASK = 3
+PHOTOS_PER_TEST = 15
 # A similar test is shorter than the real one, so it fits in one sitting and one AI answer.
 GENERATED_TASKS = 15
 GENERATED_OPEN_MAX = 5
@@ -731,13 +736,20 @@ class NationalExamService:
 
     # -- AI -------------------------------------------------------------------------------------
 
-    def _ask(self, user_id: uuid.UUID, prompt: str, *, max_tokens: int) -> Any:
+    def _ask(
+        self,
+        user_id: uuid.UUID,
+        prompt: str,
+        *,
+        max_tokens: int,
+        images: tuple[ChatImage, ...] = (),
+    ) -> Any:
         self._quotas.ensure_chat_quota(user_id)
         try:
             text, usage = self._chat.complete(
                 [
                     ChatMessage(role="system", content=prompt),
-                    ChatMessage(role="user", content="Answer now with JSON only."),
+                    ChatMessage(role="user", content="Answer now with JSON only.", images=images),
                 ],
                 max_completion_tokens=max_tokens,
             )
@@ -872,8 +884,83 @@ class NationalExamService:
             )
         )
 
-    def delete(self, user_id: uuid.UUID, attempt_id: uuid.UUID) -> None:
-        self._session.delete(self.get(user_id, attempt_id))
+    def delete(self, user_id: uuid.UUID, attempt_id: uuid.UUID) -> list[str]:
+        """Delete the attempt; returns the storage keys of its photos for the caller to remove."""
+        attempt = self.get(user_id, attempt_id)
+        keys = [str(photo["key"]) for photo in attempt.photos or []]
+        self._session.delete(attempt)
+        return keys
+
+    # -- Photos of written answers --------------------------------------------------------------
+
+    @staticmethod
+    def _ensure_open(attempt: NationalExamAttempt) -> None:
+        if attempt.status == "graded":
+            raise ValidationError(
+                "This test has already been graded.", details={"reason": "already_graded"}
+            )
+
+    def add_photo(
+        self,
+        user_id: uuid.UUID,
+        attempt_id: uuid.UUID,
+        *,
+        number: str,
+        name: str | None,
+        data: bytes,
+        save: Callable[[uuid.UUID, bytes], str],
+    ) -> dict[str, Any]:
+        """Keep a photo of handwritten work for a written task. ``save`` stores the bytes under
+        the photo's id and returns the storage key."""
+        attempt = self.get(user_id, attempt_id)
+        self._ensure_open(attempt)
+        question = next((q for q in attempt.questions if q["number"] == number), None)
+        if question is None or question["kind"] != "open":
+            raise ValidationError(
+                "Photos can be added to written tasks only.",
+                details={"field": "number", "reason": "photo_not_written"},
+            )
+        photos = list(attempt.photos or [])
+        if (
+            sum(1 for photo in photos if photo["number"] == number) >= PHOTOS_PER_TASK
+            or len(photos) >= PHOTOS_PER_TEST
+        ):
+            raise ValidationError(
+                f"Add up to {PHOTOS_PER_TASK} photos per task.",
+                details={"field": "file", "reason": "too_many_answer_photos"},
+            )
+        kind = detect_attachment(clean_attachment_name(name), data)
+        if not kind.is_image:
+            raise ValidationError(
+                "Only photos (PNG, JPEG, GIF or WebP) can be added.",
+                details={"field": "file", "reason": "not_a_photo"},
+            )
+        photo_id = uuid.uuid4()
+        photo = {
+            "id": str(photo_id),
+            "number": number,
+            "key": save(photo_id, data),
+            "content_type": kind.content_type,
+        }
+        attempt.photos = [*photos, photo]
+        return photo
+
+    def photo(
+        self, user_id: uuid.UUID, attempt_id: uuid.UUID, photo_id: uuid.UUID
+    ) -> dict[str, Any]:
+        attempt = self.get(user_id, attempt_id)
+        for photo in attempt.photos or []:
+            if photo["id"] == str(photo_id):
+                return photo
+        raise NotFoundError("Photo not found.")
+
+    def remove_photo(self, user_id: uuid.UUID, attempt_id: uuid.UUID, photo_id: uuid.UUID) -> str:
+        """Forget a photo while the test is open; returns its storage key to delete."""
+        attempt = self.get(user_id, attempt_id)
+        self._ensure_open(attempt)
+        photo = self.photo(user_id, attempt_id, photo_id)
+        attempt.photos = [p for p in attempt.photos if p["id"] != photo["id"]]
+        return str(photo["key"])
 
     def submit(
         self,
@@ -882,12 +969,10 @@ class NationalExamService:
         answers: dict[str, str],
         *,
         feedback_language: str,
+        read_file: Callable[[str], bytes] | None = None,
     ) -> NationalExamAttempt:
         attempt = self.get(user_id, attempt_id)
-        if attempt.status == "graded":
-            raise ValidationError(
-                "This test has already been graded.", details={"reason": "already_graded"}
-            )
+        self._ensure_open(attempt)
         numbers = {q["number"] for q in attempt.questions}
         given = {
             number: str(answer).strip()[:OPEN_ANSWER_MAX]
@@ -914,7 +999,29 @@ class NationalExamService:
                 "feedback": question.get("explanation", ""),
             }
         written = [q for q in attempt.questions if q["kind"] == "open"]
-        answered = [q for q in written if given.get(q["number"])]
+        photos_by: dict[str, list[dict[str, Any]]] = {}
+        for photo in attempt.photos or []:
+            photos_by.setdefault(photo["number"], []).append(photo)
+        answered = [q for q in written if given.get(q["number"]) or photos_by.get(q["number"])]
+        # Each written answer: the typed text and the numbers of the photos sent with it.
+        images: list[ChatImage] = []
+        student: dict[str, dict[str, Any]] = {}
+        for question in answered:
+            number = question["number"]
+            entry: dict[str, Any] = {"text": given.get(number, "")}
+            shown: list[int] = []
+            for photo in photos_by.get(number, []):
+                if read_file is None:
+                    break
+                try:
+                    data_bytes = read_file(str(photo["key"]))
+                except FileNotFoundError:
+                    continue
+                images.append(ChatImage(content_type=str(photo["content_type"]), data=data_bytes))
+                shown.append(len(images))
+            if shown:
+                entry["photos"] = shown
+            student[number] = entry
         graded: dict[str, dict[str, Any]] = {}
         if answered:
             data = self._ask(
@@ -924,12 +1031,13 @@ class NationalExamService:
                         {k: q[k] for k in ("number", "points", "text", "rubric") if k in q}
                         for q in answered
                     ],
-                    answers=given,
+                    answers=student,
                     test_text=paper.test_text if paper else None,
                     key_text=paper.key_text if paper else None,
                     feedback_language=feedback_language,
                 ),
                 max_tokens=self._settings.study_max_completion_tokens,
+                images=tuple(images),
             )
             for item in data if isinstance(data, list) else []:
                 if isinstance(item, dict):
@@ -938,7 +1046,7 @@ class NationalExamService:
             item = graded.get(question["number"], {})
             earned = (
                 _int(item.get("earned"), low=0, high=question["points"])
-                if given.get(question["number"])
+                if given.get(question["number"]) or photos_by.get(question["number"])
                 else 0
             )
             results[question["number"]] = {

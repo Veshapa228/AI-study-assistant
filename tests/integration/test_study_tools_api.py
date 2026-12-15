@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -471,3 +472,50 @@ def test_national_exam_tests_are_taken_and_graded(
     assert deleted.status_code == 204
     missing = user_a.post("/api/v1/national-exams/1999-math-1/attempts", json={})
     assert missing.status_code == 404
+
+
+def test_national_exam_written_answers_can_be_photos(
+    user_a: UserClient, user_b: UserClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.application import national_exams
+
+    monkeypatch.setattr(
+        national_exams,
+        "_download",
+        lambda url, *, max_bytes: build_pdf("Mathematics national exam task text. " * 20),
+    )
+    attempt = user_a.post("/api/v1/national-exams/2025-math-extra/attempts", json={}).json()
+    base = f"/api/v1/national-exams/attempts/{attempt['id']}"
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+
+    def add(number: str, data: bytes = png, client: UserClient = user_a) -> Any:
+        return client.post(
+            f"{base}/photos",
+            data={"number": number},
+            files={"file": ("work.png", data, "image/png")},
+        )
+
+    added = add("8")
+    assert added.status_code == 201, added.text
+    photo = added.json()
+    assert photo["number"] == "8" and photo["url"].endswith(photo["id"])
+    assert add("1").status_code == 422  # a multiple-choice task
+    assert add("8", b"just some text").status_code == 422  # not a picture
+    assert add("8", client=user_b).status_code == 404
+    extra = add("7").json()
+    assert user_a.delete(f"{base}/photos/{extra['id']}").status_code == 204
+    assert user_a.get(f"{base}/photos/{extra['id']}").status_code == 404
+
+    served = user_a.get(photo["url"])
+    assert served.status_code == 200 and served.content == png
+    assert user_b.get(photo["url"]).status_code == 404
+    assert [p["id"] for p in user_a.get(base).json()["photos"]] == [photo["id"]]
+
+    # Task 8 has only a photo: it is graded (the fake AI gives photos full marks).
+    graded = user_a.post(f"{base}/submit", json={"answers": {}, "language": "en"}).json()
+    assert graded["results"][7]["earned"] == 4
+    assert graded["photos"][0]["id"] == photo["id"]
+    assert add("8").status_code == 422  # the test is graded
+
+    assert user_a.delete(base).status_code == 204
+    assert user_a.get(photo["url"]).status_code == 404

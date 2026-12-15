@@ -1222,7 +1222,7 @@ export default {
   'national.choiceTasks': 'Multiple choice',
   'national.writtenTasks': 'Written answers',
   'national.writtenHint':
-    'Write your answer or solution in full: GiLu grades it with the official marking scheme.',
+    'Type your answer, or solve it on paper and add a photo: GiLu grades it with the official marking scheme.',
   'national.taskLabel': 'Task {number}',
   'national.points': '{count} pt',
   'national.writePlaceholder': 'Your answer…',
@@ -1282,4 +1282,10 @@ export default {
   'national.statOpen': 'in progress',
   'national.fullScreen': 'Full screen',
   'national.exitFullScreen': 'Exit full screen',
+  'national.addPhoto': 'Add a photo',
+  'national.photoHint': 'Photograph your working on paper, up to 3 photos.',
+  'national.removePhoto': 'Remove photo',
+  'national.photoAlt': 'Photo {index} of your answer to task {number}',
+  'error.reason.too_many_answer_photos': 'You can add up to 3 photos to each task.',
+  'error.reason.photo_not_written': 'Photos can be added to written tasks only.',
 };
