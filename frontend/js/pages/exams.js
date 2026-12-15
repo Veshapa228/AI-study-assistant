@@ -13,6 +13,7 @@ import {
 } from '../api/exams.js';
 import { mountAppShell } from '../components/app-shell.js';
 import { confirmAction } from '../components/confirm-dialog.js';
+import { mountNationalExams } from '../components/national-exams.js';
 import { getLanguage, t } from '../i18n/index.js';
 import { el, emptyState, icon, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
@@ -23,6 +24,7 @@ const detailEl = document.getElementById('exam-detail');
 const headerEl = document.getElementById('exams-header');
 const errorEl = document.getElementById('exams-error');
 const addButton = document.getElementById('add-exam');
+const nationalEl = document.getElementById('national-exams');
 
 const MOCK_SIZES = [10, 15, 20];
 // Common subjects of the Georgian national exams, offered as suggestions for the name.
@@ -400,6 +402,7 @@ async function openExam(examId, { push = false } = {}) {
   );
   headerEl.hidden = true;
   listEl.hidden = true;
+  nationalEl.hidden = true;
   detailEl.hidden = false;
   window.scrollTo({ top: 0 });
 }
@@ -410,6 +413,7 @@ function closeExam({ push = false } = {}) {
   detailEl.replaceChildren();
   headerEl.hidden = false;
   listEl.hidden = false;
+  nationalEl.hidden = false;
   if (push) window.history.pushState(null, '', '/exams.html');
   void loadList().catch((error) => showError(errorMessage(error)));
 }
@@ -571,6 +575,7 @@ document.addEventListener('app:languagechange', () => {
 
 const user = await requireAuth();
 mountAppShell({ activeNav: 'exams', titleKey: 'exams.documentTitle', user });
+mountNationalExams(nationalEl);
 try {
   await loadList();
   await routeFromUrl();
