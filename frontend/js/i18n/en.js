@@ -398,7 +398,7 @@ export default {
   'subject.queueReady': '{type} · {size} · Ready',
   'subject.documentsTitle': 'Course documents',
   'subject.documentsSubtitle':
-    'Select a document to inspect details, chat with AI, or generate study aids.',
+    'Your uploaded files. Once a file is Ready, use it in Chat, Notes, Quizzes and Flashcards.',
   'subject.documentsEmptyTitle': 'No documents uploaded yet',
   'subject.documentsEmpty':
     'Upload PDFs, Word documents, or lecture slides to start generating notes, quizzes, and AI chat answers.',
@@ -745,7 +745,7 @@ export default {
   'auth.privacyLink': 'Privacy Policy',
   'privacy.title': 'Privacy Policy',
   'privacy.documentTitle': 'Privacy Policy — GiLu',
-  'privacy.updated': 'Last updated: 14 December 2026',
+  'privacy.updated': 'Last updated: 15 December 2026',
   'common.confirm': 'Confirm',
   'common.ok': 'OK',
   'common.delete': 'Delete',
@@ -1288,4 +1288,6 @@ export default {
   'national.photoAlt': 'Photo {index} of your answer to task {number}',
   'error.reason.too_many_answer_photos': 'You can add up to 3 photos to each task.',
   'error.reason.photo_not_written': 'Photos can be added to written tasks only.',
+  'error.reason.inactive_member': "Some of these people can't be added right now.",
+  'error.reason.naec_too_large': 'This test is too large to open here. Open it on naec.ge instead.',
 };

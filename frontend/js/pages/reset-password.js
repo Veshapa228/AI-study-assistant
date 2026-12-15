@@ -30,8 +30,9 @@ function showSuccess() {
 }
 
 async function init() {
-  await redirectIfAuthenticated();
+  // A reset link from the e-mail works even in a browser that is already signed in.
   if (!token) {
+    await redirectIfAuthenticated();
     form.hidden = true;
     showError(t('auth.missingResetToken'));
   }

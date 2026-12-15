@@ -125,6 +125,8 @@ function closeReview() {
   panelEl.hidden = true;
   panelEl.replaceChildren();
   queue = [];
+  // Cards marked during the review change the decks' "not learned yet" counts.
+  void load().catch((error) => showError(errorMessage(error)));
 }
 
 function progressBar(done, total) {
