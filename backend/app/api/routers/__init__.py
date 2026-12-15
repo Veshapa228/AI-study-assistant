@@ -14,6 +14,7 @@ from app.api.routers import (
     flashcards,
     health,
     messages,
+    national_exams,
     notes,
     notifications,
     oauth,
@@ -37,6 +38,7 @@ api_router.include_router(conversations.router)
 api_router.include_router(notes.router)
 api_router.include_router(quizzes.router)
 api_router.include_router(exams.router)
+api_router.include_router(national_exams.router)
 api_router.include_router(decks.router)
 api_router.include_router(flashcards.router)
 api_router.include_router(progress.router)

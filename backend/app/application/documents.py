@@ -63,6 +63,10 @@ class DocumentService:
             raise NotFoundError("Document not found.")
         return document
 
+    def require_subject(self, user: User, subject_id: uuid.UUID) -> None:
+        """Raise NotFoundError unless the subject is the user's own."""
+        self._subjects.require_subject(user, subject_id)
+
     def upload_document(
         self,
         user: User,

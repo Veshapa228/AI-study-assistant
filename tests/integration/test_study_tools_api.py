@@ -396,3 +396,44 @@ def test_ordinary_quizzes_still_need_every_answer(user_a: UserClient) -> None:
         f"/api/v1/quizzes/{quiz['id']}/attempts/{attempt['id']}/submit", json={"answers": blank}
     )
     assert response.status_code == 422
+
+
+def test_national_exam_tests_are_linked_and_load_privately(
+    user_a: UserClient, user_b: UserClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.application import national_exams
+
+    catalog = user_a.get("/api/v1/national-exams").json()
+    assert {item["year"] for item in catalog["items"]} == {2025, 2026}
+    math = next(item for item in catalog["items"] if item["id"] == "2026-math-1")
+    assert math["test_url"].startswith("https://naec.ge/uploads/postData/")
+    assert math["key_url"]
+
+    fetched: list[str] = []
+
+    def fake_download(url: str, *, max_bytes: int) -> bytes:
+        fetched.append(url)
+        return build_pdf(f"National exam mathematics {uuid.uuid4().hex}")
+
+    monkeypatch.setattr(national_exams, "_download", fake_download)
+    subject = _create_subject(user_a, f"Math {uuid.uuid4().hex[:6]}")
+    loaded = user_a.post(
+        "/api/v1/national-exams/2026-math-1/import",
+        json={"subject_id": subject["id"], "title": "ეროვნული გამოცდა 2026 — მათემატიკა I"},
+    )
+    assert loaded.status_code == 201, loaded.text
+    assert fetched == [math["test_url"]]
+    assert loaded.json()["original_filename"] == "ეროვნული გამოცდა 2026 — მათემატიკა I.pdf"
+    # Private: other users cannot see it or load into this subject.
+    assert user_b.get(f"/api/v1/documents/{loaded.json()['id']}").status_code == 404
+    other = user_b.post(
+        "/api/v1/national-exams/2026-math-1/import",
+        json={"subject_id": subject["id"], "title": "x"},
+    )
+    assert other.status_code == 404
+    assert len(fetched) == 1  # nothing downloaded for someone else's subject
+    missing = user_a.post(
+        "/api/v1/national-exams/1999-math-1/import",
+        json={"subject_id": subject["id"], "title": "x"},
+    )
+    assert missing.status_code == 404

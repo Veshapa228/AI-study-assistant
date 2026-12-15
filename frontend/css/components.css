@@ -11812,3 +11812,187 @@ select {
     padding: 0 var(--space-sm);
   }
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Exam prep: Georgian national exams (tests of the last two years, linked on naec.ge)
+   --------------------------------------------------------------------------------------------- */
+.national {
+  display: grid;
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+}
+
+.national[hidden] {
+  display: none;
+}
+
+.national__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.national__badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: var(--color-streak-surface);
+  color: var(--color-streak-label);
+}
+
+.national__title {
+  margin: 0;
+  font-size: var(--text-title-md-size);
+  line-height: var(--text-title-md-line);
+}
+
+.national__head p {
+  margin: 2px 0 0;
+}
+
+.national__years {
+  display: inline-flex;
+  justify-self: start;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-low);
+}
+
+.national__year {
+  min-width: 4.5rem;
+  min-height: 36px;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.national__year.is-active {
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.national__list {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+@media (min-width: 900px) {
+  .national__list {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.national__subject {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.national__subject[open] {
+  border-color: color-mix(in srgb, var(--color-primary) 40%, var(--color-border));
+}
+
+.national__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 48px;
+  padding: 0 var(--space-md);
+  cursor: pointer;
+  list-style: none;
+}
+
+.national__summary::-webkit-details-marker {
+  display: none;
+}
+
+.national__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.national__count {
+  color: var(--color-text-muted);
+  font-size: var(--text-label-sm-size);
+  white-space: nowrap;
+}
+
+.national__chevron {
+  flex: none;
+  color: var(--color-text-muted);
+  transition: transform var(--duration-state) var(--ease-state);
+}
+
+.national__subject[open] .national__chevron {
+  transform: rotate(180deg);
+}
+
+.national__tests {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0 var(--space-sm) var(--space-sm);
+  list-style: none;
+}
+
+.national__test {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-low);
+}
+
+.national__variant {
+  font-size: var(--text-body-sm-size);
+}
+
+.national__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.national__actions .button {
+  gap: 6px;
+  border-radius: var(--radius-full);
+}
+
+.national__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-label-sm-size);
+  line-height: 1.5;
+}
+
+.national-done {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.national-done__text {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  margin: 0;
+  color: var(--color-on-success-container);
+}
+
+@media (max-width: 479px) {
+  .national__actions .button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
