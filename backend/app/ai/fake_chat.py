@@ -8,6 +8,15 @@ from collections.abc import Iterator
 
 from app.ai.chat import ChatMessage, ChatStream, ChatUsage
 from app.ai.diagram_prompts import DIAGRAM_MARKER
+from app.ai.national_prompts import (
+    ANSWERS_END,
+    ANSWERS_START,
+    GENERATE_MARKER,
+    GRADE_MARKER,
+    QUESTIONS_END,
+    QUESTIONS_START,
+    SHEET_MARKER,
+)
 from app.ai.study_prompts import (
     EXCERPT_END,
     EXCERPT_START,
@@ -63,7 +72,13 @@ class FakeChatClient:
 
         from app.ai.prompts import TUTOR_MARKER
 
-        if TUTOR_MARKER in context:
+        if SHEET_MARKER in context:
+            answer = self._national_sheet()
+        elif GRADE_MARKER in context:
+            answer = self._national_grade(context)
+        elif GENERATE_MARKER in context:
+            answer = self._national_generate(context)
+        elif TUTOR_MARKER in context:
             answer = (
                 "Let's work it out together. What do you already know about this? "
                 "Hint: start from the definition in your notes. What is the first step?"
@@ -99,6 +114,76 @@ class FakeChatClient:
             finish_reason="stop",
         )
         return answer, usage
+
+    @staticmethod
+    def _national_sheet() -> str:
+        letters = ["ა", "ბ", "გ", "დ"]
+        questions: list[dict[str, object]] = [
+            {
+                "number": str(n),
+                "points": 1,
+                "kind": "choice",
+                "options": letters,
+                "answer": letters[n % 4],
+            }
+            for n in range(1, 7)
+        ]
+        questions += [
+            {"number": "7", "points": 3, "kind": "open"},
+            {"number": "8", "points": 4, "kind": "open"},
+        ]
+        return json.dumps({"duration_minutes": 30, "questions": questions}, ensure_ascii=False)
+
+    @staticmethod
+    def _national_grade(context: str) -> str:
+        def section(start: str, end: str) -> str:
+            return context.split(start, 1)[-1].split(end, 1)[0]
+
+        questions = json.loads(section(QUESTIONS_START, QUESTIONS_END))
+        answers = json.loads(section(ANSWERS_START, ANSWERS_END))
+        graded = []
+        for question in questions:
+            text = str(answers.get(str(question["number"]), "")).strip()
+            # Long answers get full marks, short ones half, empty ones none.
+            points = int(question["points"])
+            earned = points if len(text) >= 20 else (points // 2 if text else 0)
+            graded.append(
+                {
+                    "number": question["number"],
+                    "earned": earned,
+                    "feedback": "Good, complete answer." if earned == points else "Too short.",
+                }
+            )
+        return json.dumps(graded, ensure_ascii=False)
+
+    @staticmethod
+    def _national_generate(context: str) -> str:
+        counts = re.findall(r"exactly\s+(\d+)", context)
+        choices = int(counts[0]) if counts else 5
+        opens = int(counts[1]) if len(counts) > 1 else 2
+        questions: list[dict[str, object]] = [
+            {
+                "number": str(n),
+                "points": 1,
+                "kind": "choice",
+                "text": f"Practice task {n}: which option is correct?",
+                "options": [f"Option {k + 1}" for k in range(4)],
+                "answer": n % 4,
+                "explanation": "Because the fake AI says so.",
+            }
+            for n in range(1, choices + 1)
+        ]
+        questions += [
+            {
+                "number": str(choices + n),
+                "points": 3,
+                "kind": "open",
+                "text": f"Written task {n}: explain your reasoning.",
+                "rubric": "A full explanation earns 3 points.",
+            }
+            for n in range(1, opens + 1)
+        ]
+        return json.dumps({"questions": questions}, ensure_ascii=False)
 
     def _rag_chat(self, context: str, user: str) -> str:
         from app.ai.prompts import (

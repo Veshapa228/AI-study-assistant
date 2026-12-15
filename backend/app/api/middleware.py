@@ -29,6 +29,10 @@ CONTENT_SECURITY_POLICY = "; ".join(
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
+        # The official national exam tests are shown from naec.ge itself (never copied).
+        "frame-src https://naec.ge https://www.naec.ge",
+        # The listening part of the language exams plays from naec.ge too.
+        "media-src 'self' https://naec.ge https://www.naec.ge",
         "frame-ancestors 'none'",
     ]
 )
