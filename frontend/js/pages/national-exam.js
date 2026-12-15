@@ -219,8 +219,13 @@ function paperPanel() {
   const openLink = el(
     'a',
     {
-      className: 'button button--secondary button--sm',
-      attrs: { href: attempt.test_url, target: '_blank', rel: 'noopener noreferrer' },
+      className: 'button button--secondary button--sm ne-paper__open-link',
+      attrs: {
+        href: attempt.test_url,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        title: t('national.openTest'),
+      },
     },
     [icon('open_in_new', 'icon--sm'), el('span', { text: t('national.openTest') })],
   );
@@ -261,6 +266,19 @@ function paperPanel() {
       frame.src = src;
     }, 50);
   });
+  const expand = el(
+    'button',
+    {
+      className: 'icon-button icon-button--sm',
+      attrs: {
+        type: 'button',
+        'aria-label': t('national.fullScreen'),
+        title: t('national.fullScreen'),
+      },
+    },
+    [icon('open_in_full', 'icon--sm')],
+  );
+  expand.addEventListener('click', () => setFullScreen(true));
   return el(
     'section',
     { className: 'ne-paper', attrs: { 'aria-label': t('national.test') } },
@@ -273,7 +291,7 @@ function paperPanel() {
         el(
           'div',
           { className: 'ne-paper__actions' },
-          [native ? null : reload, openLink].filter(Boolean),
+          native ? [openLink] : [reload, expand, openLink],
         ),
       ]),
       audio,
@@ -283,26 +301,63 @@ function paperPanel() {
   );
 }
 
-/** Phones: switch between the test and the answer sheet without leaving the page. */
-function phoneTabs(layout) {
-  const make = (tab, iconName, label) => {
+// Phones: a dock at the bottom switches between the test and the answer sheet. In full
+// screen the test fills the screen and the dock also shows the time and a way back.
+let dockEl = null;
+let dockClockEl = null;
+let answersCountEls = [];
+let selectTab = null;
+
+function setFullScreen(on, { fromHistory = false } = {}) {
+  const now = document.body.classList.contains('ne-full');
+  if (on === now) return;
+  if (on) {
+    selectTab?.('test');
+    // The phone's back gesture leaves full screen instead of the page.
+    history.pushState({ neFull: true }, '');
+  } else if (!fromHistory && history.state?.neFull) {
+    history.back();
+    return;
+  }
+  document.body.classList.toggle('ne-full', on);
+  window.scrollTo({ top: 0 });
+}
+
+window.addEventListener('popstate', () => setFullScreen(false, { fromHistory: true }));
+
+function phoneDock(layout) {
+  const make = (tab, iconName, label, extra = null) => {
     const button = el(
       'button',
       {
         className: 'ne-tabs__tab',
         attrs: { type: 'button', role: 'tab', 'data-tab': tab },
       },
-      [icon(iconName, 'icon--sm'), el('span', { text: label })],
+      [icon(iconName, 'icon--sm'), el('span', { text: label }), extra].filter(Boolean),
     );
-    button.addEventListener('click', () => select(tab));
+    button.addEventListener('click', () => {
+      if (tab === 'answers') setFullScreen(false);
+      selectTab(tab);
+    });
     return button;
   };
+  answersCountEls = [
+    el('span', { className: 'ne-tabs__count' }),
+    el('span', { className: 'ne-tabs__count' }),
+  ];
   const tabs = [
     make('test', 'description', t('national.tabTest')),
-    make('answers', 'edit', t('national.tabAnswers')),
+    make('answers', 'edit', t('national.tabAnswers'), answersCountEls[0]),
   ];
-  const select = (tab) => {
+  const tablist = el(
+    'div',
+    { className: 'ne-tabs', attrs: { role: 'tablist', 'aria-label': t('national.test') } },
+    tabs,
+  );
+  selectTab = (tab) => {
+    if (layout.dataset.tab === tab) return;
     layout.dataset.tab = tab;
+    tablist.dataset.active = tab;
     for (const button of tabs) {
       const on = button.dataset.tab === tab;
       button.classList.toggle('is-active', on);
@@ -310,16 +365,44 @@ function phoneTabs(layout) {
     }
     window.scrollTo({ top: 0 });
   };
-  select('test');
+  selectTab('test');
+  dockClockEl = deadline()
+    ? el('span', { className: 'ne-dock__clock', attrs: { 'aria-hidden': 'true' } }, [
+        icon('timer', 'icon--sm'),
+        el('span', { text: '' }),
+      ])
+    : null;
+  const exit = el(
+    'button',
+    {
+      className: 'ne-dock__exit',
+      attrs: {
+        type: 'button',
+        'aria-label': t('national.exitFullScreen'),
+        title: t('national.exitFullScreen'),
+      },
+    },
+    [icon('close_fullscreen', 'icon--sm')],
+  );
+  exit.addEventListener('click', () => setFullScreen(false));
+  // Full screen shows this instead of the switch: the test is already on screen.
+  const toAnswers = el('button', { className: 'ne-dock__answers', attrs: { type: 'button' } }, [
+    icon('edit', 'icon--sm'),
+    el('span', { text: t('national.tabAnswers') }),
+    answersCountEls[1],
+  ]);
+  toAnswers.addEventListener('click', () => {
+    setFullScreen(false);
+    selectTab('answers');
+  });
   return el(
     'div',
-    { className: 'ne-tabs', attrs: { role: 'tablist', 'aria-label': t('national.test') } },
-    tabs,
+    { className: 'ne-dock' },
+    [dockClockEl, tablist, toAnswers, exit].filter(Boolean),
   );
 }
 
 let progressEl = null;
-let tabsEl = null;
 let clockEl = null;
 
 function updateProgress() {
@@ -327,6 +410,7 @@ function updateProgress() {
   const total = attempt.questions.length;
   const done = answeredCount();
   progressEl.textContent = t('national.answered', { done, total });
+  for (const count of answersCountEls) count.textContent = `${done}/${total}`;
   progressEl.style.setProperty('--progress', `${Math.round((100 * done) / total)}%`);
 }
 
@@ -334,9 +418,11 @@ function tick() {
   const end = deadline();
   if (!end || !clockEl) return;
   const left = (end - Date.now()) / 1000;
-  clockEl.querySelector('span').textContent = formatClock(left);
-  clockEl.classList.toggle('is-warning', left <= WARN_SECONDS && left > 0);
-  clockEl.classList.toggle('is-over', left <= 0);
+  for (const clock of [clockEl, dockClockEl].filter(Boolean)) {
+    clock.querySelector('span').textContent = formatClock(left);
+    clock.classList.toggle('is-warning', left <= WARN_SECONDS && left > 0);
+    clock.classList.toggle('is-over', left <= 0);
+  }
   if (left <= 0) {
     clearInterval(timerId);
     timerId = null;
@@ -387,9 +473,11 @@ function renderTaking() {
     layout,
   );
   // On the body: the page's fade-in transform would otherwise stop it staying in place.
-  tabsEl?.remove();
-  tabsEl = official ? phoneTabs(layout) : null;
-  if (tabsEl) document.body.append(tabsEl);
+  dockEl?.remove();
+  dockClockEl = null;
+  answersCountEls = [];
+  dockEl = official ? phoneDock(layout) : null;
+  if (dockEl) document.body.append(dockEl);
   root.querySelector('.ne-error').hidden = true;
   updateProgress();
   if (clockEl) {
@@ -398,8 +486,10 @@ function renderTaking() {
       tick();
       timerId = setInterval(tick, 1000);
     } else {
-      clockEl.querySelector('span').textContent = t('national.timeUp');
-      clockEl.classList.add('is-over');
+      for (const clock of [clockEl, dockClockEl].filter(Boolean)) {
+        clock.querySelector('span').textContent = t('national.timeUp');
+        clock.classList.add('is-over');
+      }
     }
   }
 }
@@ -518,8 +608,10 @@ function resultRow(question, result) {
 }
 
 function renderResults() {
-  tabsEl?.remove();
-  tabsEl = null;
+  setFullScreen(false);
+  document.body.classList.remove('ne-full');
+  dockEl?.remove();
+  dockEl = null;
   const value = attempt.percent ?? 0;
   const results = attempt.results ?? [];
   const byNumber = new Map(attempt.questions.map((q) => [q.number, q]));

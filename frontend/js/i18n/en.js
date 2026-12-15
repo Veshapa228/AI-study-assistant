@@ -1280,4 +1280,6 @@ export default {
   'national.statDone': 'tests done',
   'national.statAverage': 'average score',
   'national.statOpen': 'in progress',
+  'national.fullScreen': 'Full screen',
+  'national.exitFullScreen': 'Exit full screen',
 };

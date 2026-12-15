@@ -1280,4 +1280,6 @@ export default {
   'national.statDone': 'დასრულებული ტესტი',
   'national.statAverage': 'საშუალო ქულა',
   'national.statOpen': 'მიმდინარე',
+  'national.fullScreen': 'სრულ ეკრანზე',
+  'national.exitFullScreen': 'სრული ეკრანიდან გასვლა',
 };
