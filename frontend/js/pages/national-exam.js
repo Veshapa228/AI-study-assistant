@@ -211,6 +211,9 @@ function generatedSheet() {
 
 // Google's document viewer shows the PDF from naec.ge as page images, which works on phones
 // (their browsers cannot show a PDF inside a page). The file still comes from naec.ge itself.
+const VIEWER_WAIT_MS = 5000;
+const VIEWER_RETRIES = 4;
+
 function viewerUrl(url) {
   return `https://docs.google.com/viewer?embedded=true&url=${encodeURIComponent(url)}`;
 }
@@ -248,6 +251,9 @@ function paperPanel() {
     className: 'ne-paper__frame',
     attrs: { src, title: t('national.test'), referrerpolicy: 'no-referrer' },
   });
+  // When Google's viewer fails it can send the frame to the PDF itself, which a phone then
+  // downloads; the sandbox lets the viewer run but not start downloads (a retry follows).
+  if (!native) frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups');
   const reload = el(
     'button',
     {
@@ -260,12 +266,32 @@ function paperPanel() {
     },
     [icon('refresh', 'icon--sm')],
   );
-  reload.addEventListener('click', () => {
+  let requestedAt = Date.now();
+  const load = () => {
     frame.src = 'about:blank';
     window.setTimeout(() => {
+      requestedAt = Date.now();
       frame.src = src;
     }, 50);
-  });
+  };
+  reload.addEventListener('click', load);
+  // Google's viewer sometimes answers with nothing, and the frame then never reports loading:
+  // try again a few times before leaving it to the reload button.
+  if (!native) {
+    let loaded = false;
+    let tries = 0;
+    frame.addEventListener('load', () => {
+      // A late load event of the blank page in between does not count.
+      if (frame.src !== 'about:blank' && Date.now() - requestedAt > 150) loaded = true;
+    });
+    const check = () => {
+      if (loaded || !frame.isConnected || tries >= VIEWER_RETRIES) return;
+      tries += 1;
+      load();
+      window.setTimeout(check, VIEWER_WAIT_MS);
+    };
+    window.setTimeout(check, VIEWER_WAIT_MS);
+  }
   const expand = el(
     'button',
     {
@@ -333,18 +359,16 @@ function phoneDock(layout) {
         className: 'ne-tabs__tab',
         attrs: { type: 'button', role: 'tab', 'data-tab': tab },
       },
-      [icon(iconName, 'icon--sm'), el('span', { text: label }), extra].filter(Boolean),
+      [
+        icon(iconName, 'icon--sm'),
+        el('span', { className: 'ne-tabs__label', text: label }),
+        extra,
+      ].filter(Boolean),
     );
-    button.addEventListener('click', () => {
-      if (tab === 'answers') setFullScreen(false);
-      selectTab(tab);
-    });
+    button.addEventListener('click', () => selectTab(tab));
     return button;
   };
-  answersCountEls = [
-    el('span', { className: 'ne-tabs__count' }),
-    el('span', { className: 'ne-tabs__count' }),
-  ];
+  answersCountEls = [el('span', { className: 'ne-tabs__count' })];
   const tabs = [
     make('test', 'description', t('national.tabTest')),
     make('answers', 'edit', t('national.tabAnswers'), answersCountEls[0]),
@@ -364,6 +388,7 @@ function phoneDock(layout) {
       button.setAttribute('aria-selected', String(on));
     }
     window.scrollTo({ top: 0 });
+    layout.querySelector('.ne-sheet')?.scrollTo({ top: 0 });
   };
   selectTab('test');
   dockClockEl = deadline()
@@ -385,21 +410,7 @@ function phoneDock(layout) {
     [icon('close_fullscreen', 'icon--sm')],
   );
   exit.addEventListener('click', () => setFullScreen(false));
-  // Full screen shows this instead of the switch: the test is already on screen.
-  const toAnswers = el('button', { className: 'ne-dock__answers', attrs: { type: 'button' } }, [
-    icon('edit', 'icon--sm'),
-    el('span', { text: t('national.tabAnswers') }),
-    answersCountEls[1],
-  ]);
-  toAnswers.addEventListener('click', () => {
-    setFullScreen(false);
-    selectTab('answers');
-  });
-  return el(
-    'div',
-    { className: 'ne-dock' },
-    [dockClockEl, tablist, toAnswers, exit].filter(Boolean),
-  );
+  return el('div', { className: 'ne-dock' }, [dockClockEl, tablist, exit].filter(Boolean));
 }
 
 let progressEl = null;
@@ -432,6 +443,8 @@ function tick() {
 
 function renderTaking() {
   answers = loadAnswers();
+  // While a test is taken the app's top bar is hidden; the back arrow leaves the test.
+  document.body.classList.add('ne-focus');
   const submitButton = el(
     'button',
     { className: 'button button--primary', attrs: { type: 'button' } },
@@ -608,6 +621,7 @@ function resultRow(question, result) {
 }
 
 function renderResults() {
+  document.body.classList.remove('ne-focus');
   setFullScreen(false);
   document.body.classList.remove('ne-full');
   dockEl?.remove();
