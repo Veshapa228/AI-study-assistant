@@ -12,12 +12,7 @@ import {
 import { mountAppShell } from '../components/app-shell.js';
 import { confirmAction } from '../components/confirm-dialog.js';
 import { scoreClass } from '../components/national-exams.js';
-import {
-  attemptHref,
-  attemptTitle,
-  subjectHue,
-  subjectInitials,
-} from '../components/national-labels.js';
+import { attemptHref, attemptTitle } from '../components/national-labels.js';
 import { getLanguage, t } from '../i18n/index.js';
 import { el, emptyState, icon, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
@@ -66,18 +61,6 @@ function formatClock(seconds) {
 
 function answeredCount() {
   return attempt.questions.filter((q) => (answers[q.number] ?? '').trim()).length;
-}
-
-function subjectBadge() {
-  return el(
-    'span',
-    {
-      className: 'national-badge',
-      attrs: { 'aria-hidden': 'true' },
-      style: { '--subject-hue': subjectHue(attempt.subject) },
-    },
-    [subjectInitials(attempt.subject)],
-  );
 }
 
 function kindTag() {
@@ -331,7 +314,6 @@ function renderTaking() {
       },
       [icon('arrow_back')],
     ),
-    subjectBadge(),
     el('div', { className: 'ne-bar__title' }, [
       el('h1', { text: attemptTitle(attempt) }),
       el('div', { className: 'ne-bar__meta' }, [kindTag(), progressEl]),
@@ -527,7 +509,6 @@ function renderResults() {
         },
         [icon('arrow_back')],
       ),
-      subjectBadge(),
       el('div', { className: 'ne-bar__title' }, [
         el('h1', { text: attemptTitle(attempt) }),
         el('div', { className: 'ne-bar__meta' }, [kindTag()]),

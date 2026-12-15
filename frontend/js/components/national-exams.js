@@ -6,26 +6,7 @@ import { listNationalAttempts, listPastExams, startNationalExam } from '../api/n
 import { t } from '../i18n/index.js';
 import { el, icon, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
-import {
-  attemptHref,
-  attemptTitle,
-  subjectHue,
-  subjectInitials,
-  subjectName,
-  variantLabel,
-} from './national-labels.js';
-
-function badge(subject, extraClass = '') {
-  return el(
-    'span',
-    {
-      className: `national-badge ${extraClass}`.trim(),
-      attrs: { 'aria-hidden': 'true' },
-      style: { '--subject-hue': subjectHue(subject) },
-    },
-    [subjectInitials(subject)],
-  );
-}
+import { attemptHref, attemptTitle, subjectName, variantLabel } from './national-labels.js';
 
 function step(number, title) {
   return el('h3', { className: 'national__step' }, [
@@ -78,7 +59,6 @@ export function mountNationalExams(container) {
         attempts.slice(0, 8).map((attempt) =>
           el('li', {}, [
             el('a', { className: 'national-attempt', attrs: { href: attemptHref(attempt) } }, [
-              badge(attempt.subject, 'national-badge--sm'),
               el('span', { className: 'national-attempt__body' }, [
                 el('span', { className: 'national-attempt__title', text: attemptTitle(attempt) }),
                 el('span', {
@@ -130,7 +110,6 @@ export function mountNationalExams(container) {
               },
             },
             [
-              badge(key),
               el('span', { className: 'national-subject__name', text: subjectName(key) }),
               el('span', {
                 className: 'national-subject__count',
@@ -179,14 +158,14 @@ export function mountNationalExams(container) {
         exams.map((exam) => {
           const real = el(
             'button',
-            { className: 'button button--primary', attrs: { type: 'button' } },
-            [icon('timer', 'icon--sm'), el('span', { text: t('national.takeReal') })],
+            { className: 'button button--secondary', attrs: { type: 'button' } },
+            [icon('open_in_new', 'icon--sm'), el('span', { text: t('national.takeReal') })],
           );
           real.addEventListener('click', () => void start(real, exam, 'official'));
           const similar = el(
             'button',
-            { className: 'button button--secondary', attrs: { type: 'button' } },
-            [icon('auto_awesome', 'icon--sm'), el('span', { text: t('national.makeSimilar') })],
+            { className: 'button button--primary', attrs: { type: 'button' } },
+            [el('span', { text: t('national.makeSimilar') })],
           );
           similar.addEventListener('click', () => void start(similar, exam, 'generated'));
           return el('li', { className: 'national-variant' }, [
@@ -197,7 +176,7 @@ export function mountNationalExams(container) {
                 exam.has_audio ? icon('headphones', 'icon--sm') : null,
               ]),
             ]),
-            el('div', { className: 'national-variant__actions' }, [real, similar]),
+            el('div', { className: 'national-variant__actions' }, [similar, real]),
           ]);
         }),
       ),
@@ -216,9 +195,6 @@ export function mountNationalExams(container) {
     container.replaceChildren(
       ...[
         el('div', { className: 'national__head' }, [
-          el('span', { className: 'national__icon', attrs: { 'aria-hidden': 'true' } }, [
-            icon('emoji_events'),
-          ]),
           el('div', {}, [
             el('h2', {
               className: 'national__title',

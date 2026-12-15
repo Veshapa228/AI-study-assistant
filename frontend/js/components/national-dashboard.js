@@ -4,27 +4,9 @@
 import { getNationalProgress } from '../api/national-exams.js';
 import { t } from '../i18n/index.js';
 import { el, icon } from '../utils/dom.js';
-import {
-  attemptHref,
-  attemptTitle,
-  subjectHue,
-  subjectInitials,
-  subjectName,
-} from './national-labels.js';
+import { attemptHref, attemptTitle, subjectName } from './national-labels.js';
 
 const ALL_HREF = '/exams.html#national-exams';
-
-function badge(subject) {
-  return el(
-    'span',
-    {
-      className: 'national-badge national-badge--sm',
-      attrs: { 'aria-hidden': 'true' },
-      style: { '--subject-hue': subjectHue(subject) },
-    },
-    [subjectInitials(subject)],
-  );
-}
 
 /** @param {HTMLElement} container */
 export function mountNationalProgress(container) {
@@ -33,10 +15,7 @@ export function mountNationalProgress(container) {
   const render = () => {
     if (!data) return;
     const head = el('div', { className: 'national-dash__head' }, [
-      el('h2', { attrs: { id: 'national-dash-title' } }, [
-        icon('emoji_events'),
-        el('span', { text: t('national.dashTitle') }),
-      ]),
+      el('h2', { attrs: { id: 'national-dash-title' }, text: t('national.dashTitle') }),
       el('a', { className: 'button button--secondary button--sm', attrs: { href: ALL_HREF } }, [
         t(data.graded ? 'national.dashAll' : 'national.dashStart'),
       ]),
@@ -76,7 +55,6 @@ export function mountNationalProgress(container) {
               { className: 'national-dash__subjects' },
               subjects.map((item) =>
                 el('li', { className: 'national-dash__subject' }, [
-                  badge(item.subject),
                   el('div', { className: 'national-dash__bar' }, [
                     el('span', {
                       className: 'national-dash__bar-name',
@@ -123,7 +101,6 @@ export function mountNationalProgress(container) {
                       'a',
                       { className: 'national-attempt', attrs: { href: attemptHref(attempt) } },
                       [
-                        badge(attempt.subject),
                         el('span', { className: 'national-attempt__body' }, [
                           el('span', {
                             className: 'national-attempt__title',
