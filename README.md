@@ -44,8 +44,8 @@ Requirements: Git, Docker Desktop, [uv](https://docs.astral.sh/uv/), Node.js 22.
 (for frontend lint/format only).
 
 ```powershell
-git clone https://github.com/Veshapa228/AI-study-assistant.git
-cd AI-study-assistant
+git clone https://github.com/Veshapa228/GiLu-AI-study-assistant.git
+cd GiLu-AI-study-assistant
 uv sync
 npm ci
 uv run pre-commit install
