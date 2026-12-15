@@ -1208,8 +1208,6 @@ export default {
   'national.kindSimilar': 'სავარჯიშო ტესტი',
   'national.continue': 'გაგრძელება',
   'national.stepSubject': 'აირჩიე საგანი',
-  'national.stepYear': 'წელი',
-  'national.stepTest': 'აირჩიე ტესტი',
   'national.takeReal': 'ოფიციალური ტესტი (naec.ge)',
   'national.makeSimilar': 'სავარჯიშო ტესტი',
   'national.preparing': 'მზადდება…',
@@ -1232,7 +1230,6 @@ export default {
   'national.audio': 'მოსმენა',
   'national.fromNaec': 'ოფიციალური ტესტი · naec.ge',
   'national.openTest': 'ტესტის გახსნა',
-  'national.openOnPhone': 'გახსენი ტესტი ახალ ჩანართში და პასუხები აქ მონიშნე.',
   'national.answered': '{done} / {total} პასუხი',
   'national.submit': 'ჩაბარება',
   'national.submitTitle': 'ჩააბარო ტესტი?',
@@ -1274,4 +1271,13 @@ export default {
   'error.reason.already_graded': 'ეს ტესტი უკვე შეფასებულია.',
   'error.reason.ai_rate_limited':
     'GiLu-ს ხელოვნურმა ინტელექტმა ამ ეტაპზე გამოყენების ლიმიტს მიაღწია. გთხოვ, სცადე მოგვიანებით.',
+  'national.reloadTest': 'ტესტის თავიდან ჩატვირთვა',
+  'national.viewerHint':
+    'ნაჩვენებია naec.ge-დან. თუ ტესტი არ გამოჩნდა, ჩატვირთე თავიდან ან გახსენი naec.ge-ზე.',
+  'national.tabTest': 'ტესტი',
+  'national.tabAnswers': 'პასუხები',
+  'national.eyebrow': 'შეფასების ცენტრის ტესტები · {years} · {count} ტესტი',
+  'national.statDone': 'დასრულებული ტესტი',
+  'national.statAverage': 'საშუალო ქულა',
+  'national.statOpen': 'მიმდინარე',
 };

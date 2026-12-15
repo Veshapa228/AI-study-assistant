@@ -1208,8 +1208,6 @@ export default {
   'national.kindSimilar': 'Practice test',
   'national.continue': 'Continue',
   'national.stepSubject': 'Choose a subject',
-  'national.stepYear': 'Year',
-  'national.stepTest': 'Choose a test',
   'national.takeReal': 'Official test (naec.ge)',
   'national.makeSimilar': 'Practice test',
   'national.preparing': 'Preparing…',
@@ -1232,7 +1230,6 @@ export default {
   'national.audio': 'Listening',
   'national.fromNaec': 'Official test · naec.ge',
   'national.openTest': 'Open the test',
-  'national.openOnPhone': 'Open the test in a new tab, then come back here to mark your answers.',
   'national.answered': '{done} of {total} answered',
   'national.submit': 'Hand in',
   'national.submitTitle': 'Hand in the test?',
@@ -1274,4 +1271,13 @@ export default {
   'error.reason.already_graded': 'This test has already been graded.',
   'error.reason.ai_rate_limited':
     "GiLu's AI has reached its usage limit for now. Please try again later.",
+  'national.reloadTest': 'Reload the test',
+  'national.viewerHint':
+    "Shown from naec.ge. If the test doesn't appear, reload it or open it on naec.ge.",
+  'national.tabTest': 'Test',
+  'national.tabAnswers': 'Answers',
+  'national.eyebrow': 'NAEC tests · {years} · {count} papers',
+  'national.statDone': 'tests done',
+  'national.statAverage': 'average score',
+  'national.statOpen': 'in progress',
 };
