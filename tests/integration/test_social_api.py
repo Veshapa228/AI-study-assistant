@@ -262,6 +262,17 @@ def test_share_copies_and_isolation(alice: UserClient, bob: UserClient, carol: U
     assert bob.delete(f"/api/v1/social/shares/{share_id}").status_code == 204
     assert bob.get("/api/v1/social/shares").json()["items"] == []
 
+    # After switching to Georgian, new copies still go to the same "Shared with me" subject.
+    assert bob.patch("/api/v1/account/profile", json={"ui_language": "ka"}).status_code == 200
+    alice.post(
+        "/api/v1/social/shares",
+        json={"item_type": "note", "item_id": note["id"], "recipient_ids": [str(bob.user_id)]},
+    )
+    share_id = bob.get("/api/v1/social/shares").json()["items"][0]["id"]
+    assert bob.post(f"/api/v1/social/shares/{share_id}/accept").status_code == 200
+    subjects = bob.get("/api/v1/subjects").json()["items"]
+    assert [s["name"] for s in subjects] == ["Shared with me"]
+
 
 def test_username_can_be_chosen_when_registering(app: FastAPI, alice: UserClient) -> None:
     taken = _username(alice, "taken")

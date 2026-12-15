@@ -397,7 +397,7 @@ export default {
   'subject.queueReady': '{type} · {size} · მზადაა',
   'subject.documentsTitle': 'კურსის დოკუმენტები',
   'subject.documentsSubtitle':
-    'აირჩიეთ დოკუმენტი დეტალების სანახავად, AI ჩატისთვის ან სასწავლო მასალების შესაქმნელად.',
+    'ატვირთული ფაილები. როცა ფაილი მზადაა, გამოიყენეთ ის ჩატში, ჩანაწერებში, ქვიზებსა და ბარათებში.',
   'subject.documentsEmptyTitle': 'დოკუმენტები ჯერ არ არის ატვირთული',
   'subject.documentsEmpty':
     'ატვირთეთ PDF, Word დოკუმენტები ან ლექციების სლაიდები, რომ დაიწყოთ ჩანაწერების, ქვიზების და AI პასუხების გენერაცია.',
@@ -742,7 +742,7 @@ export default {
   'auth.privacyLink': 'კონფიდენციალურობის პოლიტიკას',
   'privacy.title': 'კონფიდენციალურობის პოლიტიკა',
   'privacy.documentTitle': 'კონფიდენციალურობის პოლიტიკა — GiLu',
-  'privacy.updated': 'ბოლო განახლება: 14 დეკემბერი, 2026',
+  'privacy.updated': 'ბოლო განახლება: 15 დეკემბერი, 2026',
   'common.confirm': 'დადასტურება',
   'common.ok': 'კარგი',
   'common.delete': 'წაშლა',
@@ -1288,4 +1288,6 @@ export default {
   'national.photoAlt': 'დავალება {number}-ის პასუხის ფოტო {index}',
   'error.reason.too_many_answer_photos': 'თითო დავალებას შეგიძლია დაამატო მაქსიმუმ 3 ფოტო.',
   'error.reason.photo_not_written': 'ფოტოს დამატება მხოლოდ წერით დავალებებზეა შესაძლებელი.',
+  'error.reason.inactive_member': 'ამ ადამიანებიდან ზოგიერთის დამატება ახლა შეუძლებელია.',
+  'error.reason.naec_too_large': 'ეს ტესტი აქ გასახსნელად ძალიან დიდია. გახსენი naec.ge-ზე.',
 };

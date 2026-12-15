@@ -528,10 +528,14 @@ class SocialService:
         except ValueError:
             language = UiLanguage.EN
         name = SHARED_SUBJECT_NAMES[language]
+        # Reuse the subject made in either language, so switching language later does not
+        # start a second "Shared with me" subject.
+        known = [value.lower() for value in SHARED_SUBJECT_NAMES.values()]
         subject = self._session.scalar(
-            select(Subject).where(
-                Subject.user_id == user.id, func.lower(Subject.name) == name.lower()
-            )
+            select(Subject)
+            .where(Subject.user_id == user.id, func.lower(Subject.name).in_(known))
+            .order_by(Subject.created_at)
+            .limit(1)
         )
         if subject is None:
             subject = Subject(user_id=user.id, name=name)

@@ -451,6 +451,10 @@ def test_national_exam_tests_are_taken_and_graded(
     # The paper is kept: a second start reads nothing from naec.ge.
     second = user_a.post(f"/api/v1/national-exams/{exam_id}/attempts", json={})
     assert second.status_code == 201 and len(fetched) == reads
+    assert second.json()["id"] != attempt["id"]  # the first one is graded, so a new attempt
+    # Opening the official test again carries on with the unfinished attempt.
+    reopened = user_a.post(f"/api/v1/national-exams/{exam_id}/attempts", json={})
+    assert reopened.status_code == 201 and reopened.json()["id"] == second.json()["id"]
 
     similar = user_a.post(
         f"/api/v1/national-exams/{exam_id}/attempts", json={"kind": "generated"}

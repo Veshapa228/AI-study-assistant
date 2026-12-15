@@ -827,6 +827,12 @@ class NationalExamService:
         if kind not in KINDS:
             raise ValidationError("Unknown test kind.", details={"field": "kind"})
         exam = find_past_exam(exam_id)
+        if kind == "official":
+            # Opening the same official test again carries on with the unfinished attempt (and
+            # its saved answers) while its time lasts, instead of piling up copies.
+            unfinished = self._unfinished_official(user_id, exam.id)
+            if unfinished is not None:
+                return unfinished
         paper = self._paper(user_id, exam)
         if kind == "official":
             questions = [dict(q) for q in paper.sheet["questions"]]
@@ -872,6 +878,28 @@ class NationalExamService:
         attempt = self._session.get(NationalExamAttempt, attempt_id)
         if attempt is None or attempt.user_id != user_id:
             raise NotFoundError("Test not found.")
+        return attempt
+
+    def _unfinished_official(self, user_id: uuid.UUID, exam_id: str) -> NationalExamAttempt | None:
+        attempt = self._session.scalar(
+            select(NationalExamAttempt)
+            .where(
+                NationalExamAttempt.user_id == user_id,
+                NationalExamAttempt.exam_id == exam_id,
+                NationalExamAttempt.kind == "official",
+                NationalExamAttempt.status == "in_progress",
+            )
+            .order_by(NationalExamAttempt.created_at.desc())
+            .limit(1)
+        )
+        if attempt is None:
+            return None
+        if attempt.time_limit_minutes:
+            started = attempt.created_at
+            if started.tzinfo is None:
+                started = started.replace(tzinfo=UTC)
+            if (datetime.now(UTC) - started).total_seconds() >= attempt.time_limit_minutes * 60:
+                return None
         return attempt
 
     def list_attempts(self, user_id: uuid.UUID, *, limit: int = 50) -> list[NationalExamAttempt]:
