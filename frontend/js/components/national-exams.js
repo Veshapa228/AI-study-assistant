@@ -8,11 +8,34 @@ import { el, icon, setBusy } from '../utils/dom.js';
 import { errorMessage } from '../utils/errors.js';
 import { attemptHref, attemptTitle, subjectName, variantLabel } from './national-labels.js';
 
-function step(number, title) {
-  return el('h3', { className: 'national__step' }, [
-    el('span', { className: 'national__step-number', text: String(number) }),
-    el('span', { text: title }),
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function svg(tag, attrs) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+  return node;
+}
+
+/** GiLu's bird flying up from a graduation cap along a dashed trail. */
+function heroArt() {
+  const trail = svg('svg', {
+    class: 'national-art__trail',
+    viewBox: '0 0 200 140',
+    'aria-hidden': 'true',
+  });
+  trail.append(svg('path', { d: 'M 26 118 C 70 124, 92 70, 118 64' }));
+  return el('div', { className: 'national-art', attrs: { 'aria-hidden': 'true' } }, [
+    trail,
+    el('span', { className: 'national-art__cap' }, [icon('school', 'icon--sm')]),
+    el('img', {
+      className: 'national-art__bird',
+      attrs: { src: '/assets/logo-mark.png', alt: '', width: '96', height: '96' },
+    }),
   ]);
+}
+
+function sectionTitle(text) {
+  return el('h3', { className: 'national__label', text });
 }
 
 /**
@@ -52,7 +75,7 @@ export function mountNationalExams(container) {
   const yourTests = () => {
     if (!attempts.length) return null;
     return el('div', { className: 'national__mine' }, [
-      el('h3', { className: 'national__mine-title', text: t('national.yourTests') }),
+      sectionTitle(t('national.yourTests')),
       el(
         'ul',
         { className: 'national__mine-list' },
@@ -87,7 +110,7 @@ export function mountNationalExams(container) {
   const subjectGrid = (items) =>
     el(
       'div',
-      { className: 'national__subjects', attrs: { role: 'list' } },
+      { className: 'national__chips', attrs: { role: 'list' } },
       catalog.subjects
         .filter((key) => items.some((item) => item.subject === key))
         .map((key) => {
@@ -95,7 +118,7 @@ export function mountNationalExams(container) {
           return el(
             'button',
             {
-              className: `national-subject${key === subject ? ' is-selected' : ''}`,
+              className: `national-chip${key === subject ? ' is-selected' : ''}`,
               attrs: { type: 'button', role: 'listitem', 'aria-pressed': String(key === subject) },
               on: {
                 click: () => {
@@ -110,10 +133,11 @@ export function mountNationalExams(container) {
               },
             },
             [
-              el('span', { className: 'national-subject__name', text: subjectName(key) }),
+              el('span', { text: subjectName(key) }),
               el('span', {
-                className: 'national-subject__count',
-                text: t('national.testCount', { count }),
+                className: 'national-chip__count',
+                text: String(count),
+                attrs: { title: t('national.testCount', { count }) },
               }),
             ],
           );
@@ -126,7 +150,7 @@ export function mountNationalExams(container) {
     const exams = items.filter((item) => item.subject === subject && item.year === year);
     return el('div', { className: 'national__tests-panel' }, [
       el('div', { className: 'national__panel-head' }, [
-        step(2, t('national.stepYear')),
+        el('h3', { className: 'national__panel-title', text: subjectName(subject) }),
         el(
           'div',
           {
@@ -151,7 +175,6 @@ export function mountNationalExams(container) {
           ),
         ),
       ]),
-      step(3, t('national.stepTest')),
       el(
         'ul',
         { className: 'national__variants' },
@@ -171,10 +194,12 @@ export function mountNationalExams(container) {
           return el('li', { className: 'national-variant' }, [
             el('div', { className: 'national-variant__head' }, [
               el('strong', { text: variantLabel(exam.variant) }),
-              el('span', { className: 'national-variant__meta' }, [
-                `${subjectName(exam.subject)} · ${exam.year}`,
-                exam.has_audio ? icon('headphones', 'icon--sm') : null,
-              ]),
+              exam.has_audio
+                ? el('span', { className: 'national-variant__meta' }, [
+                    icon('headphones', 'icon--sm'),
+                    el('span', { text: t('national.audio') }),
+                  ])
+                : null,
             ]),
             el('div', { className: 'national-variant__actions' }, [similar, real]),
           ]);
@@ -183,6 +208,29 @@ export function mountNationalExams(container) {
       startError,
       el('p', { className: 'national__hint', text: t('national.startHint') }),
     ]);
+  };
+
+  const stats = () => {
+    const graded = attempts.filter((attempt) => attempt.status === 'graded');
+    const open = attempts.length - graded.length;
+    if (!attempts.length) return null;
+    const average = graded.length
+      ? Math.round(graded.reduce((sum, attempt) => sum + attempt.percent, 0) / graded.length)
+      : null;
+    const stat = (value, label) =>
+      el('div', { className: 'national-stat' }, [
+        el('strong', { text: value }),
+        el('span', { text: label }),
+      ]);
+    return el(
+      'div',
+      { className: 'national__stats' },
+      [
+        stat(String(graded.length), t('national.statDone')),
+        average === null ? null : stat(`${average}%`, t('national.statAverage')),
+        open ? stat(String(open), t('national.statOpen')) : null,
+      ].filter(Boolean),
+    );
   };
 
   const render = () => {
@@ -194,18 +242,27 @@ export function mountNationalExams(container) {
     const source = catalog.sources[0];
     container.replaceChildren(
       ...[
-        el('div', { className: 'national__head' }, [
-          el('div', {}, [
+        el('div', { className: 'national__hero' }, [
+          el('div', { className: 'national__intro' }, [
+            el('p', {
+              className: 'national__eyebrow',
+              text: t('national.eyebrow', {
+                years: [...new Set(items.map((item) => item.year))].sort().join(' · '),
+                count: items.length,
+              }),
+            }),
             el('h2', {
               className: 'national__title',
               text: t('national.title'),
               attrs: { id: 'national-title' },
             }),
             el('p', { className: 'national__subtitle', text: t('national.subtitle') }),
+            stats(),
           ]),
+          heroArt(),
         ]),
         yourTests(),
-        step(1, t('national.stepSubject')),
+        sectionTitle(t('national.stepSubject')),
         subjectGrid(items),
         subject ? testsPanel(items) : null,
         el('p', { className: 'national__note' }, [

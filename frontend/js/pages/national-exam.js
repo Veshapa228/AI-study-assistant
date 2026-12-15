@@ -209,6 +209,12 @@ function generatedSheet() {
   );
 }
 
+// Google's document viewer shows the PDF from naec.ge as page images, which works on phones
+// (their browsers cannot show a PDF inside a page). The file still comes from naec.ge itself.
+function viewerUrl(url) {
+  return `https://docs.google.com/viewer?embedded=true&url=${encodeURIComponent(url)}`;
+}
+
 function paperPanel() {
   const openLink = el(
     'a',
@@ -229,43 +235,91 @@ function paperPanel() {
         }),
       ])
     : null;
-  // Phones (and browsers without a PDF viewer) cannot show a PDF in the page: open it instead.
-  const inline =
+  // Wide screens with a PDF viewer show naec.ge's file directly; phones get Google's viewer.
+  const native =
     navigator.pdfViewerEnabled !== false && window.matchMedia('(min-width: 900px)').matches;
-  return el('section', { className: 'ne-paper', attrs: { 'aria-label': t('national.test') } }, [
-    el('div', { className: 'ne-paper__bar' }, [
-      el('span', { className: 'ne-paper__source' }, [
-        icon('description', 'icon--sm'),
-        el('span', { text: t('national.fromNaec') }),
-      ]),
-      openLink,
-    ]),
-    audio,
-    inline
-      ? el('iframe', {
-          className: 'ne-paper__frame',
-          attrs: {
-            src: `${attempt.test_url}#view=FitH`,
-            title: t('national.test'),
-            referrerpolicy: 'no-referrer',
-          },
-        })
-      : el('div', { className: 'ne-paper__open' }, [
-          icon('picture_as_pdf'),
-          el('p', { text: t('national.openOnPhone') }),
-          el(
-            'a',
-            {
-              className: 'button button--primary',
-              attrs: { href: attempt.test_url, target: '_blank', rel: 'noopener noreferrer' },
-            },
-            [icon('open_in_new', 'icon--sm'), el('span', { text: t('national.openTest') })],
-          ),
+  const src = native ? `${attempt.test_url}#view=FitH` : viewerUrl(attempt.test_url);
+  const frame = el('iframe', {
+    className: 'ne-paper__frame',
+    attrs: { src, title: t('national.test'), referrerpolicy: 'no-referrer' },
+  });
+  const reload = el(
+    'button',
+    {
+      className: 'icon-button icon-button--sm',
+      attrs: {
+        type: 'button',
+        'aria-label': t('national.reloadTest'),
+        title: t('national.reloadTest'),
+      },
+    },
+    [icon('refresh', 'icon--sm')],
+  );
+  reload.addEventListener('click', () => {
+    frame.src = 'about:blank';
+    window.setTimeout(() => {
+      frame.src = src;
+    }, 50);
+  });
+  return el(
+    'section',
+    { className: 'ne-paper', attrs: { 'aria-label': t('national.test') } },
+    [
+      el('div', { className: 'ne-paper__bar' }, [
+        el('span', { className: 'ne-paper__source' }, [
+          icon('description', 'icon--sm'),
+          el('span', { text: t('national.fromNaec') }),
         ]),
-  ]);
+        el(
+          'div',
+          { className: 'ne-paper__actions' },
+          [native ? null : reload, openLink].filter(Boolean),
+        ),
+      ]),
+      audio,
+      frame,
+      native ? null : el('p', { className: 'ne-paper__hint', text: t('national.viewerHint') }),
+    ].filter(Boolean),
+  );
+}
+
+/** Phones: switch between the test and the answer sheet without leaving the page. */
+function phoneTabs(layout) {
+  const make = (tab, iconName, label) => {
+    const button = el(
+      'button',
+      {
+        className: 'ne-tabs__tab',
+        attrs: { type: 'button', role: 'tab', 'data-tab': tab },
+      },
+      [icon(iconName, 'icon--sm'), el('span', { text: label })],
+    );
+    button.addEventListener('click', () => select(tab));
+    return button;
+  };
+  const tabs = [
+    make('test', 'description', t('national.tabTest')),
+    make('answers', 'edit', t('national.tabAnswers')),
+  ];
+  const select = (tab) => {
+    layout.dataset.tab = tab;
+    for (const button of tabs) {
+      const on = button.dataset.tab === tab;
+      button.classList.toggle('is-active', on);
+      button.setAttribute('aria-selected', String(on));
+    }
+    window.scrollTo({ top: 0 });
+  };
+  select('test');
+  return el(
+    'div',
+    { className: 'ne-tabs', attrs: { role: 'tablist', 'aria-label': t('national.test') } },
+    tabs,
+  );
 }
 
 let progressEl = null;
+let tabsEl = null;
 let clockEl = null;
 
 function updateProgress() {
@@ -322,14 +376,20 @@ function renderTaking() {
     submitButton,
   ]);
   const official = attempt.kind === 'official';
+  const layout = el('div', { className: `ne-layout${official ? ' ne-layout--split' : ''}` }, [
+    ...[official ? paperPanel() : null, official ? officialSheet() : generatedSheet()].filter(
+      Boolean,
+    ),
+  ]);
   root.replaceChildren(
     bar,
     el('p', { className: 'form-error ne-error', attrs: { role: 'alert' } }),
-    el('div', { className: `ne-layout${official ? ' ne-layout--split' : ''}` }, [
-      official ? paperPanel() : null,
-      official ? officialSheet() : generatedSheet(),
-    ]),
+    layout,
   );
+  // On the body: the page's fade-in transform would otherwise stop it staying in place.
+  tabsEl?.remove();
+  tabsEl = official ? phoneTabs(layout) : null;
+  if (tabsEl) document.body.append(tabsEl);
   root.querySelector('.ne-error').hidden = true;
   updateProgress();
   if (clockEl) {
@@ -458,6 +518,8 @@ function resultRow(question, result) {
 }
 
 function renderResults() {
+  tabsEl?.remove();
+  tabsEl = null;
   const value = attempt.percent ?? 0;
   const results = attempt.results ?? [];
   const byNumber = new Map(attempt.questions.map((q) => [q.number, q]));
